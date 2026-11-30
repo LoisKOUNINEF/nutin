@@ -66,9 +66,10 @@ The builder passes esbuild these `define`s (`tools/builder/core/prod-bundle/bund
 | Constant | Value | Bundles | Used for |
 |---|---|---|---|
 | `globalThis.__NUTIN_PROD__` | `true` in prod, `false` in dev | browser only | Dev-only diagnostics: a check wrapped in `if (!globalThis.__NUTIN_PROD__)` is left out of prod bundles, with the work that builds its message. The SSR bundle doesn't get it, so prerendering keeps them. |
-| `globalThis.__NUTIN_I18N__` | `i18n` is on | browser, SSR, extension worker | The i18n code is left out when i18n is off. |
-| `globalThis.__NUTIN_SEO__` | `generateSEOFiles` is on | browser, SSR, extension worker | The seo.json title lookup is left out without `generateSEOFiles`. |
-| `globalThis.__NUTIN_DATA_FILES__` | JSON string: each runtime JSON file's content-hashed URL (`{}` in dev) | browser, SSR, extension worker | `dataFileUrl()` and `fetchDataFile()` (see [Tabs left open across a deploy](#tabs-left-open-across-a-deploy)). |
+| `globalThis.__NUTIN_TRUSTED_TYPES__` | the Trusted Types policy's name (`"nutin"`) with `trustedTypes`, else `false` | browser only | The policy core parses HTML through (see [Trusted Types](../API/COMPONENTS/HOWDOI_CONTROL_HTML_SANITIZATION.md#trusted-types)). Without `trustedTypes`, none of its code is bundled. |
+| `globalThis.__NUTIN_I18N__` | `i18n` is on | browser, SSR (web apps) | The i18n code is left out when i18n is off. |
+| `globalThis.__NUTIN_SEO__` | `generateSEOFiles` is on | browser, SSR (web apps) | The seo.json title lookup is left out without `generateSEOFiles`. |
+| `globalThis.__NUTIN_DATA_FILES__` | JSON string: each runtime JSON file's content-hashed URL (`{}` in dev) | browser, SSR (web apps) | `dataFileUrl()` and `fetchDataFile()` (see [Tabs left open across a deploy](#tabs-left-open-across-a-deploy)). |
 | `globalThis.__NUTIN_MARKDOWN_SOURCES__` | JSON string: the markdown feature's `markdownSources.sourceFolders` | browser, SSR, extension worker | The markdown feature's runtime, so `markdownSources` itself stays out of the bundle. |
 | `process.env.NODE_ENV` | `"production"` in prod, `"development"` in dev | browser, SSR, extension worker | Libraries that read it. Core doesn't, and generated projects have no `@types/node` to type it: use `__NUTIN_PROD__` in app code. |
 

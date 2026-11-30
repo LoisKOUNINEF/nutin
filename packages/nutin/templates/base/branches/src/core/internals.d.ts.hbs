@@ -248,3 +248,7 @@ declare var __NUTIN_DATA_FILES__: string | undefined;
 // Set by the builder's esbuild `define` for the client bundle only.
 // Undefined in tests, tsc output and the SSR bundle, which keep the diagnostics.
 declare var __NUTIN_PROD__: boolean | undefined;
+
+// Set by the builder's esbuild `define` for the client bundle only: the Trusted Types policy's name
+// with nutin.config.js "trustedTypes", false otherwise. Undefined in tests, tsc output and the SSR bundle.
+declare var __NUTIN_TRUSTED_TYPES__: string | false | undefined;

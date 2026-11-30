@@ -121,6 +121,18 @@ It returns `''` for `null`/`undefined` and stringifies other values first. Don't
 - `stripBindings(markup)` / `stripBindingsFrom(root)` — remove Nutin's binding attributes (`data-event`, `data-component`, `data-bind`, …) from a string, or in place from a DOM tree.
 - `stripClobberingNamesFrom(root)` — removes, in place, the `id`/`name` values that would shadow a `document` or `<form>` property. `stripRawMarkup(markup)` does both steps on a string, like `raw()`.
 
+## Trusted Types
+
+A page whose CSP has `require-trusted-types-for 'script'` blocks every HTML string assigned to `innerHTML` (and the other HTML sinks), unless it comes from a Trusted Types policy. That stops DOM XSS from any code that writes HTML outside `html` templates.
+
+Set `trustedTypes: true` in `nutin.config.js` to make Nutin work on such a page:
+
+- Core parses HTML through one policy, named `nutin`. Each string goes into an inert `<template>` and is sanitized before anything is attached, so the policy lets it through as it is. It's created the first time core parses HTML.
+- The page's CSP has to allow the name: `trusted-types nutin`. With the [Docker feature](../../OPTIONS_AND_FEATURES/HOWDOI_USE_DOCKER_FEATURE.md#trusted-types), nginx's CSP gets both directives.
+- Without `trustedTypes`, none of the policy's code is in the bundle.
+
+What the CSP then blocks is your code's own HTML strings: `el.innerHTML = …`, libraries that do the same (Alpine's `x-html`, for example), and a `sanitizeTemplate()` string assigned to `innerHTML` (insert `sanitizeToFragment()`'s nodes instead). Browsers without Trusted Types don't enforce it.
+
 ## Token values are raw
 
 [`data-event`](../EVENTS/HOWDOI_HANDLE_DOM_EVENTS.md) tokens (`@value`, `@textContent`, `@attr:name`, ...) and `getValues()` pass raw values to your handlers: typing `a & b` gives `a & b`. They're escaped when you render them through an `html` template.

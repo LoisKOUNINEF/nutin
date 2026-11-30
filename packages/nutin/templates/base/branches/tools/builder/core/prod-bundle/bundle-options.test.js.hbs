@@ -1,4 +1,4 @@
-import { sharedDefine, slimNutinConfig, {{#if seo}}slimSeoConfig, {{/if}}isPlainData, NATIVE_CLASS_FEATURES, classFeatureSupport, clientDefine } from './bundle-options.js';
+import { sharedDefine, slimNutinConfig, {{#if seo}}slimSeoConfig, {{/if}}isPlainData, NATIVE_CLASS_FEATURES, classFeatureSupport, clientDefine, TRUSTED_TYPES_POLICY } from './bundle-options.js';
 
 describe('bundle-options', () => {
   it('classFeatureSupport marks every native class feature as supported by default', () => {
@@ -48,9 +48,16 @@ describe('bundle-options', () => {
     expect(clientDefine({ isProd: true, i18n: false })).toEqual({
       ...sharedDefine({ isProd: true, i18n: false }),
       'globalThis.__NUTIN_PROD__': 'true',
+      'globalThis.__NUTIN_TRUSTED_TYPES__': 'false',
     });
     expect(clientDefine({ isProd: false, i18n: false })['globalThis.__NUTIN_PROD__']).toBe('false');
     expect('globalThis.__NUTIN_PROD__' in sharedDefine({ isProd: true, i18n: false })).toBe(false);
+  });
+
+  it('clientDefine names the Trusted Types policy with trustedTypes, which the SSR bundle does not get', () => {
+    expect(clientDefine({ isProd: true, trustedTypes: true })['globalThis.__NUTIN_TRUSTED_TYPES__']).toBe(JSON.stringify(TRUSTED_TYPES_POLICY));
+    expect(TRUSTED_TYPES_POLICY).toBe('nutin');
+    expect('globalThis.__NUTIN_TRUSTED_TYPES__' in sharedDefine({ isProd: true, trustedTypes: true })).toBe(false);
   });
 
 {{#if i18n}}
@@ -70,6 +77,7 @@ describe('bundle-options', () => {
       builder: { esbuild: { minify: true } },
       testinNutin: { includeApp: false },
       dockerPorts: [9090],
+      trustedTypes: true,
     });
 
     expect(slim).toEqual({

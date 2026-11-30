@@ -25,8 +25,9 @@ export function generateCatalog(config: Nutin.CatalogConfig, scope: Element = do
 }
 
 function getComponentConfigItems(config: Nutin.CatalogConfig, items: readonly unknown[], container: HTMLElement): Nutin.ComponentConfig[] {
-  // SafeDom: a container that is a <form> may hold a control named innerHTML/appendChild.
-  SafeDom.assign(container, 'innerHTML', '');
+  // SafeDom: a container that is a <form> may hold a control named textContent/appendChild.
+  // Not innerHTML = '': a Trusted Types CSP blocks even that. textContent isn't a Trusted Types sink.
+  SafeDom.assign(container, 'textContent', '');
   const componentConfigs: Nutin.ComponentConfig[] = [];
   for (let i = 0; i < items.length; i++) {
     createElements(i, config, container);

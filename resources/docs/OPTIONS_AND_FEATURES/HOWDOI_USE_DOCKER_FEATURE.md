@@ -137,6 +137,10 @@ map $uri $csp_policy {
 }
 ```
 
+### Trusted Types
+
+With `trustedTypes: true` in `nutin.config.js`, the build adds `require-trusted-types-for 'script'; trusted-types nutin;` to the CSP (in place of the `__TRUSTED_TYPES_PLACEHOLDER__` token at the end of the map). See [Trusted Types](../API/COMPONENTS/HOWDOI_CONTROL_HTML_SANITIZATION.md#trusted-types) for what it blocks.
+
 ### Gzip
 
 Gzip is globally enabled.
