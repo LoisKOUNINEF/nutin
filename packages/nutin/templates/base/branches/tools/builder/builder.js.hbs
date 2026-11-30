@@ -34,9 +34,11 @@ if (builderConfig.typecheckOnly) {
 
 print.boldHead(`\nStarting build...`);
 
+{{#if i18n}}
 if (builderConfig.i18nListsNoLanguage) {
   print.warn('nutin.config.js "i18n: true" lists no language: building for English only. List them instead, the default first: i18n: [\'en\', ...].');
 }
+{{/if}}
 
 // runScript forwards env vars but not argv, so -y/--yes is passed through the env.
 if (process.argv.includes('-y') || process.argv.includes('--yes')) process.env.NUTIN_ASSUME_YES = '1';
@@ -48,9 +50,9 @@ runScript(path.join(scriptsDir, 'markdown', 'generate-markdown-pages.js'), 'Comp
 {{/if}}
 
 runScript(path.join(scriptsDir, 'html-index', 'validate-html.js'), 'Processing index.html...');
-{{#unless extension}}
+{{#if router}}
 runScript(path.join(scriptsDir, 'app', 'validate-routes.js'), 'Validating app routes...');
-{{/unless}}
+{{/if}}
 
 runScript(path.join(scriptsDir, 'html-templates', 'process-html-templates.js'), 'Processing HTML templates...');
 {{#unless (eq lang "js")}}
@@ -61,13 +63,13 @@ runScript(path.join(scriptsDir, 'html-templates', 'minify-templates.js'), 'Minif
 
 runScript(path.join(scriptsDir, 'styles', 'sass.js'), 'Compiling styles...');
 if (builderConfig.tailwind) runScript(path.join(scriptsDir, 'styles', 'tailwind.js'), 'Compiling Tailwind CSS...');
+{{#if i18n}}
 
 if (builderConfig.i18n) runScript(path.join(scriptsDir, 'i18n', 'build-i18n.js'), 'Combining locales...');
-{{#unless extension}}
 
 // After every runtime JSON file is written, before the bundles that get their hashed URLs.
 if (builderConfig.isProd) runScript(path.join(scriptsDir, 'prod-bundle', 'hash-data-files.js'), 'Hashing data files...');
-{{/unless}}
+{{/if}}
 
 runScript(path.join(scriptsDir, 'prod-bundle', 'esbuild.js'), 'Running esbuild...');
 
@@ -80,8 +82,10 @@ runScript(path.join(scriptsDir, 'extension', 'build-extension.js'), 'Building th
 {{else}}
 if (builderConfig.isProd) {
   runScript(path.join(scriptsDir, 'prod-bundle', 'hash-files.js'), 'Hashing files...');
+{{#if seo}}
   if (builderConfig.generateSEO) runScript(path.join(scriptsDir, 'seo', 'generate-seo-files.js'), 'Generating SEO Files...');
   // Last, so the prerendered SEO pages, sitemap.xml and robots.txt get compressed too.
+{{/if}}
   runScript(path.join(scriptsDir, 'prod-bundle', 'compress-files.js'), 'Compressing files...');
 }
 {{/if}}

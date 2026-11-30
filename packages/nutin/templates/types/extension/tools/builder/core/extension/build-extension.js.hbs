@@ -9,9 +9,9 @@ import { BROWSER_TARGETS, buildManifest } from './manifest.js';
 
 const SOURCE = path.join(PATHS.source, 'extension');
 const WORKER_SOURCE = path.join(SOURCE, 'background.{{#if (eq lang "js")}}js{{else}}ts{{/if}}');
-// dist-build/src's copied sources: they only feed the bundles. config/ and nutin.config.js are
+// dist-build/src's copied sources: they only feed the bundles. nutin.config.js is
 // there in dev, for testin-nutin.
-const NOT_SHIPPED = new Set(['app', 'core', 'extension', 'config', 'nutin.config.js']);
+const NOT_SHIPPED = new Set(['app', 'core', 'extension', 'nutin.config.js']);
 
 // Each browser's unpacked extension goes next to dist-build/src, so finalize-build.js moves it to
 // dist/<browser>. dist/src stays as built: testin-nutin runs against it.

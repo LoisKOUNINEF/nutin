@@ -2,27 +2,37 @@
 // No import needed: the app extends it in src/app/globals.d.ts.
 // This file must stay free of top-level import/export, so runtime classes go through import().
 declare namespace Nutin {
+{{#if router}}
   interface RouterEventMap {
     'navigate': { path: string };
     'reload': undefined;
   }
 
+{{/if}}
   interface LifecycleEventMap {
     'before-render': undefined;
     'after-render': undefined;
     'before-destroy': undefined;
     'after-destroy': undefined;
+{{#if router}}
     'view-mount': { viewName: string };
     'view-unmount': { viewName: string };
+{{/if}}
   }
 
+{{#if i18n}}
   interface I18nEventMap {
     'language-changed': {
       lang: string;
     };
   }
 
+{{/if}}
+{{#if router}}
   interface FrameworkEventMap extends RouterEventMap, LifecycleEventMap, I18nEventMap {}
+{{else}}
+  interface FrameworkEventMap extends LifecycleEventMap {}
+{{/if}}
 
   interface AppEventMap {}
 
@@ -78,10 +88,12 @@ declare namespace Nutin {
     normalizeKeys?: (keyof K)[];
   }
 
+{{#if router}}
   interface ViewOptions extends BaseComponentOptions {
     viewName: string;
   }
 
+{{/if}}
   interface CatalogConfig extends ComponentOptions {
     // An array: Array.from() a Set, a Map's values or another iterable. null/undefined are empty.
     items?: readonly unknown[] | null;
@@ -106,6 +118,7 @@ declare namespace Nutin {
   type CatalogItemConfig<T = any> =
     T extends object ? CatalogItemObject<T> : CatalogItemPrimitive;
 
+{{#if router}}
   // Router
 
   /**
@@ -142,8 +155,11 @@ declare namespace Nutin {
     pattern: string;
   }
 
+{{/if}}
   // Instance types of the framework services
+{{#if router}}
   type Router = ReturnType<typeof import('./index.js').AppRouter>;
+{{/if}}
   type EventBus = InstanceType<typeof import('./index.js').EventBus>;
   type HttpClient = InstanceType<typeof import('./index.js').HttpClient>;
 
@@ -176,12 +192,18 @@ declare namespace Nutin {
     trustedAPIs?: string[];
   }
 
+{{#if i18n}}
   // i18n & pipes
 
   type Language = typeof import('./services/i18n/languages.js').LANGUAGES[number];
   type Translations = Record<string, any>;
 
+{{else}}
+  // Pipes
+
+{{/if}}
   type PipeFunction = (value: any, ...args: any[]) => string;
+{{#if router}}
 
   // Globals
 
@@ -203,18 +225,25 @@ declare namespace Nutin {
     /** Rendered and appended to `<body>`, in the given order (e.g. a footer). */
     after?: GlobalConfig[];
   }
+{{/if}}
 }
+{{#if i18n}}
 
 // Set by the builder's esbuild `define` so prod bundles can drop i18n code when it's
 // disabled; undefined in tests and tsc output, which fall back to CONFIG.i18n.
 declare var __NUTIN_I18N__: boolean | undefined;
+{{/if}}
+{{#if seo}}
 
 // Same, for `generateSEOFiles`: lets prod bundles without it drop the seo.json title lookup.
 declare var __NUTIN_SEO__: boolean | undefined;
+{{/if}}
+{{#if i18n}}
 
 // Set by the builder's esbuild `define` (tools/builder/core/prod-bundle/bundle-options.js): the
 // runtime JSON files' content-hashed URLs, as JSON, `{}` in dev. Undefined in tests and tsc output.
 declare var __NUTIN_DATA_FILES__: string | undefined;
+{{/if}}
 
 // Set by the builder's esbuild `define` for the client bundle only.
 // Undefined in tests, tsc output and the SSR bundle, which keep the diagnostics.

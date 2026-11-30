@@ -111,7 +111,7 @@ export function getExtensionScripts() {
 }
 
 export function getAllScripts(context) {
-  const { docker, markdown, lang, extension } = context;
+  const { docker, markdown, lang, extension, dev } = context;
   const build = 'node tools/builder/builder.js';
 
   const baseScripts = {
@@ -132,12 +132,12 @@ export function getAllScripts(context) {
 
   let scripts = { ...baseScripts };
 
-  // An extension page needs the browser's extension APIs (chrome.*), so there's no dev server.
-  // Build, then reload the extension in the browser.
-  if (extension) {
+  // Types without dev mode (an extension page needs the browser's extension APIs, chrome.*):
+  // no dev server. Build, then reload the extension in the browser.
+  if (!dev) {
     ['serve', 'serve:only', 'serve:prod', 'dev'].forEach((name) => delete scripts[name]);
-    scripts = { ...scripts, ...getExtensionScripts() };
   }
+  if (extension) scripts = { ...scripts, ...getExtensionScripts() };
 
   if (docker) scripts = { ...scripts, ...getDockerScripts() };
   if (markdown) scripts = { ...scripts, ...getMarkdownScripts() };

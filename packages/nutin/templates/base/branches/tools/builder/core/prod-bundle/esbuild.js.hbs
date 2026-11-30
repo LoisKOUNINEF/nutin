@@ -4,7 +4,9 @@ import { errorExit, UserError } from '../../../utils/index.js';
 import { PATHS } from '../app/paths.js';
 import { builderConfig } from '../../builder.config.js';
 import { clientDefine, slimConfigPlugin, DEV_OVERRIDES, classFeatureSupport } from './bundle-options.js';
+{{#if i18n}}
 import { readDataFilesMap } from './data-files.js';
+{{/if}}
 
 {{#if (eq lang "js")}}
 // Bundles the copied .js sources; in dev they're also kept on disk for testin-nutin.
@@ -26,8 +28,16 @@ async function build() {
     loader: {
       '.json': 'json',
     },
+{{#if i18n}}
     define: clientDefine({ ...builderConfig, dataFiles: readDataFilesMap() }),
+{{else}}
+    define: clientDefine(builderConfig),
+{{/if}}
+{{#if seo}}
     plugins: [slimConfigPlugin({ generateSEO: builderConfig.generateSEO })],
+{{else}}
+    plugins: [slimConfigPlugin()],
+{{/if}}
     // Code splitting: each dynamic import() becomes a chunk in chunks/, only fetched
     // the first time it runs. The entry still comes out as bundle.js (see add-tags.js).
     splitting: true,

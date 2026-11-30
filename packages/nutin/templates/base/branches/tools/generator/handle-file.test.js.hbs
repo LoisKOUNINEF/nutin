@@ -1,8 +1,12 @@
 import fs from 'fs';
 import os from 'os';
 import path from 'path';
+{{#if i18n}}
 import { generateFile, generateLocalesJson } from './handle-file.js';
 import { LANGUAGES } from '../utils/languages.js';
+{{else}}
+import { generateFile } from './handle-file.js';
+{{/if}}
 
 describe('handle-file', () => {
   let tmpDir;
@@ -62,6 +66,7 @@ describe('handle-file', () => {
     expect(fs.readFileSync(path.join(targetPath, 'widget.component.{{#if (eq lang "js")}}js{{else}}ts{{/if}}'), 'utf8')).toBe('fixed content');
   });
 
+{{#if i18n}}
   it('generateLocalesJson with dryRun returns one path per language without writing', () => {
     const targetPath = path.join(tmpDir, 'components', 'widget');
     const name = { kebab: 'widget', pascal: 'Widget', camel: 'widget', capitalized: 'Widget' };
@@ -71,6 +76,7 @@ describe('handle-file', () => {
     expect(filePaths).toEqual(LANGUAGES.map((lang) => `${targetPath}/locales/${lang}.json`));
     expect(fs.existsSync(targetPath)).toBeFalsy();
   });
+{{/if}}
 
   it('generateFile calls process.exit(1) instead of overwriting an existing file', () => {
     const targetPath = path.join(tmpDir, 'components', 'widget');

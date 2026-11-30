@@ -260,7 +260,7 @@ This is where you can:
 - Turn on [Tailwind CSS](https://www.nutin.dev/docs/options-and-features/use-tailwind-css) by setting `tailwind: true`. The CSS ships in the extension, and Tailwind v4's browser baseline (Chrome 111, Firefox 128) is below the manifest's minimums.
 - Configure the builder and the built-in testing toolkit.
 
-The build refuses `i18n` and `generateSEOFiles`: i18n puts the language in the URL (`/<lang>/...`), and SEO files prerender routes, neither of which an extension page has.
+There's no `i18n` or `generateSEOFiles` option: i18n puts the language in the URL (`/<lang>/...`), and SEO files prerender routes, neither of which an extension page has. Core doesn't include them either.
 {{else}}
 - Toggle options ([Tailwind CSS](https://www.nutin.dev/docs/options-and-features/use-tailwind-css), [SEO file generation](https://www.nutin.dev/docs/options-and-features/use-seo-file-generation)).
 - List your languages to enable [i18n](https://www.nutin.dev/docs/options-and-features/use-i18n): `i18n: ['en', 'fr']`, the default first (`[]` disables it).

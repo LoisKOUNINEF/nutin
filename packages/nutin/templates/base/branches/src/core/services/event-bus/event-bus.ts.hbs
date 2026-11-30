@@ -87,7 +87,11 @@ export const AppEventBus = /* @__PURE__ */ EventBus.getInstance();
 
 /**
  * For tests: routes every subscribe/once/emit/off made through AppEventBus to `bus`.
+{{#if router}}
  * That covers components' `listen()`, the Navigation and Lifecycle facades, the router, i18n and app services alike.
+{{else}}
+ * That covers components' `listen()`, the Lifecycle facade and app services alike.
+{{/if}}
  * Pass null to restore the real bus.
  * A subscription stays on the bus it was made on: set it before mounting, restore after destroying.
  */

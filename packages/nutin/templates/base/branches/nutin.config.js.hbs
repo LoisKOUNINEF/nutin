@@ -1,10 +1,12 @@
 export default {
   // Nutin options
   tailwind: false,         // Enable Tailwind CSS v4
-{{#unless extension}}
+{{#if i18n}}
   i18n: [],                // Supported languages, default first (`['en', 'fr']`). `[]` means disabled.
+{{/if}}
+{{#if seo}}
   generateSEOFiles: false, // Generate per-route HTML, robots.txt and sitemap.xml; configure SEO data in config/seo.json
-{{/unless}}
+{{/if}}
 {{#if extension}}
 
   // Browser extension ({{extension}}): the build writes one unpacked extension per browser, in dist/<browser>

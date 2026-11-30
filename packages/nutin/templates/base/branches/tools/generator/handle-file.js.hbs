@@ -1,8 +1,10 @@
 import fs from 'fs';
 import { print } from '../utils/index.js';
+{{#if i18n}}
 // Imported directly, not via the utils barrel: it reads nutin.config.js "i18n" on load.
 import { LANGUAGES } from '../utils/languages.js';
 import { localeTemplate } from './templates/index.js';
+{{/if}}
 
 export function generateFile({
   name,
@@ -27,6 +29,7 @@ export function generateFile({
   }
   return filePath;
 }
+{{#if i18n}}
 
 export function generateLocalesJson({ targetPath, name, isView, dryRun = false }) {
   const localesDir = `${targetPath}/locales`;
@@ -52,3 +55,4 @@ export function generateLocalesJson({ targetPath, name, isView, dryRun = false }
   }
   return filePaths;
 }
+{{/if}}

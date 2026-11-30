@@ -20,15 +20,15 @@ export class JsonManager {
 
   // Also used by nutin-update to compare an existing project's files with the current defaults.
   buildPackageJson(context) {
-    const { projectName, lang, extension } = context;
+    const { projectName, lang, extension, seo } = context;
 
     const devDependencies = {
       "chokidar": "^6.0.0",
       "esbuild": "^0.28.2",
       "html-minifier-terser": "^7.2.0",
       "jsdom": "^31.0.1",
-      // SEO prerendering's DOM, which extensions don't have.
-      ...(extension ? {} : { "linkedom": "^0.18.15" }),
+      // SEO prerendering's DOM: only types with SEO (not extensions).
+      ...(seo ? { "linkedom": "^0.18.15" } : {}),
       "sass": "^1.108.2",
       ...(lang === 'js' ? {} : { "typescript": "^7.0.2" }),
       // chrome.* types: Firefox implements the same namespace for most of it.
@@ -57,9 +57,9 @@ export class JsonManager {
 
   // devDependencies older nutin versions generated for this kind of project and this one no longer does.
   // nutin-update reports them (it never edits package.json).
-  retiredDevDependencies(context = {}) {
-    // Only SEO prerendering used it, and extensions have none.
-    return context.extension ? ['linkedom'] : [];
+  retiredDevDependencies(context) {
+    // Only SEO prerendering used it, and types without SEO (extensions) have none.
+    return context.seo ? [] : ['linkedom'];
   }
 
   buildTsconfigJson(context = {}) {

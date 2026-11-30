@@ -1,5 +1,9 @@
 import { EventBus } from '#root/dist/src/core/services/index.js'
+{{#if router}}
 import { AppEventBus, BaseComponent, Navigation, useEventBus } from '#root/dist/src/core/index.js';
+{{else}}
+import { AppEventBus, BaseComponent, useEventBus } from '#root/dist/src/core/index.js';
+{{/if}}
 import { MockEventBus } from '#root/tools/testin-nutin/mocks/mock-event-bus.js';
 
 describe('EventBus', () => {
@@ -311,10 +315,14 @@ describe('useEventBus', () => {
     expect(received).toEqual([{ path: '/a' }]);
   });
 
+{{#if router}}
   it('covers the facades and components\' listen(), which go through AppEventBus', () => {
     Navigation.navigateTo('/about');
     expect(mock.emit).toHaveBeenCalledWith('navigate', { path: '/about' });
 
+{{else}}
+  it('covers components\' listen(), which goes through AppEventBus', () => {
+{{/if}}
     class Listener extends BaseComponent {
       constructor() {
         super({});

@@ -1,4 +1,4 @@
-import { sharedDefine, slimNutinConfig, slimSeoConfig, isPlainData, NATIVE_CLASS_FEATURES, classFeatureSupport, clientDefine } from './bundle-options.js';
+import { sharedDefine, slimNutinConfig, {{#if seo}}slimSeoConfig, {{/if}}isPlainData, NATIVE_CLASS_FEATURES, classFeatureSupport, clientDefine } from './bundle-options.js';
 
 describe('bundle-options', () => {
   it('classFeatureSupport marks every native class feature as supported by default', () => {
@@ -16,6 +16,7 @@ describe('bundle-options', () => {
     expect(support['class-private-field']).toBe(true);
   });
 
+{{#if i18n}}
   it('sharedDefine sets NODE_ENV, the i18n and SEO flags, the markdown sources and an empty data files map from the build config', () => {
     expect(sharedDefine({ isProd: true, i18n: false })).toEqual({
       'process.env.NODE_ENV': '"production"',
@@ -33,6 +34,16 @@ describe('bundle-options', () => {
     });
   });
 
+{{else}}
+  it('sharedDefine sets NODE_ENV and the markdown sources from the build config', () => {
+    expect(sharedDefine({ isProd: true })).toEqual({
+      'process.env.NODE_ENV': '"production"',
+      'globalThis.__NUTIN_MARKDOWN_SOURCES__': JSON.stringify('[]'),
+    });
+    expect(sharedDefine({ isProd: false })['process.env.NODE_ENV']).toBe('"development"');
+  });
+
+{{/if}}
   it('clientDefine adds the prod flag to sharedDefine, which the SSR bundle does not get', () => {
     expect(clientDefine({ isProd: true, i18n: false })).toEqual({
       ...sharedDefine({ isProd: true, i18n: false }),
@@ -42,12 +53,14 @@ describe('bundle-options', () => {
     expect('globalThis.__NUTIN_PROD__' in sharedDefine({ isProd: true, i18n: false })).toBe(false);
   });
 
+{{#if i18n}}
   it('sharedDefine passes the data files map as a JSON string', () => {
     const dataFiles = { '/locales/en.json': '/locales/en.0123abcd.json' };
     expect(sharedDefine({ isProd: true, i18n: true, dataFiles })['globalThis.__NUTIN_DATA_FILES__'])
       .toBe(JSON.stringify(JSON.stringify(dataFiles)));
   });
 
+{{/if}}
   it('slimNutinConfig drops tooling-only keys and keeps everything app code may read', () => {
     const slim = slimNutinConfig({
       i18n: true,
@@ -75,6 +88,7 @@ describe('bundle-options', () => {
     expect(slimNutinConfig({ i18n: false, builder: { plugin: () => {} } })).toEqual({ i18n: false });
   });
 
+{{#if seo}}
   it('slimSeoConfig keeps only each route\'s path and title when SEO generation is enabled', () => {
     const seo = {
       baseUrl: 'https://example.com',
@@ -90,6 +104,7 @@ describe('bundle-options', () => {
     expect(slimSeoConfig({}, true)).toEqual({ routes: [] });
   });
 
+{{/if}}
   it('isPlainData accepts JSON-like values only', () => {
     expect(isPlainData({ a: [1, 'b', true, null, { c: 2 }] })).toBeTruthy();
     expect(isPlainData(undefined)).toBeFalsy();

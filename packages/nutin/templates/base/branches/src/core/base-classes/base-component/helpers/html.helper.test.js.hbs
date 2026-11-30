@@ -1,4 +1,8 @@
+{{#if router}}
 import { Component, View, html, raw, trustedRaw, nutinIf, nutinFor, SafeHtml } from '#root/dist/src/core/index.js';
+{{else}}
+import { Component, html, raw, trustedRaw, nutinIf, nutinFor, SafeHtml } from '#root/dist/src/core/index.js';
+{{/if}}
 
 class TestComponent extends Component {
   constructor(options = {}) {
@@ -30,12 +34,14 @@ function renderedHtml(templateFn) {
   return out;
 }
 
+{{#if router}}
 class TestView extends View {
   constructor(template) {
     super({ template, viewName: 'html-test' });
   }
 }
 
+{{/if}}
 describe('html', () => {
   let app;
 
@@ -462,6 +468,7 @@ describe('html', () => {
     expect(component.getElement().querySelector('span').textContent).toBe(payload);
   });
 
+{{#if router}}
   it('a view accepts an html template', () => {
     const view = new TestView(html`<h1>${'<Title>'}</h1>`);
 
@@ -470,6 +477,7 @@ describe('html', () => {
     expect(view.getElement().querySelector('h1').textContent).toBe('<Title>');
   });
 
+{{/if}}
   it('raw returned directly from a template is parsed in place, stripped of bindings and sanitized', () => {
     const component = new TestComponent({
       templateFn: () => raw('<button class="evil" data-event="click:_remove">x</button><script>x()</script>'),

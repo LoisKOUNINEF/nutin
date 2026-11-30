@@ -1,6 +1,8 @@
 import * as DomHelper from './helpers/dom.helper.js';
 import * as EventHelper from './helpers/event.helper.js';
+{{#if i18n}}
 import * as I18nHelper from './helpers/i18n.helper.js';
+{{/if}}
 import * as PipeHelper from './helpers/pipe.helper.js';
 import * as ChildrenHelper from './helpers/children.helper.js';
 import type { ChildRegistry } from './helpers/children.helper.js';
@@ -125,7 +127,9 @@ export abstract class BaseComponent<T extends HTMLElement = HTMLElement> {
   }
 
   protected parseDataAttributes(): void {
+{{#if i18n}}
     I18nHelper.parseI18nAttributes(this.element);
+{{/if}}
     PipeHelper.parsePipeAttributes(this.element);
   }
 

@@ -45,7 +45,7 @@ nutin.config.js   build/feature config — see below
 - Build: `{{packageManager}} run build` (dev) or `{{packageManager}} run build:prod` (production). Opt-in dependencies (Tailwind, `markdown`) are installed after a prompt in an interactive terminal (`-- -y` skips it). Outside one, a dev build installs them only with `-- -y` (or `NUTIN_ASSUME_YES`), and a prod build never does: install them first (CI, Docker).
 {{#if (eq lang "ts")}}- Type check only: `{{packageManager}} run typecheck` (`tsc --noEmit` on the merged templates; `dist/` is left as it is). Use it in CI instead of a plain `tsc --noEmit`, which reports every template-only `data-event` handler as unused.
 {{/if}}{{#if extension}}- Extension: `{{packageManager}} run build` writes `dist/chrome` and `dist/firefox` (load them unpacked). `{{packageManager}} run package:extension` (or `:chrome`/`:firefox`) runs a prod build and writes the store ZIPs `dist/<name>-<browser>-<version>.zip` + `.sha256` (needs the `zip` command); `{{packageManager}} run validate:extension` checks them (`-- --tag vX.Y.Z` on a release); `{{packageManager}} run lint:extension` runs `web-ext lint` on `dist/firefox`.
-{{/if}}- Generate: `{{packageManager}} run generate ELEMENT ELEMENT_NAME` (`ELEMENT` = `component`/`view`/`service`; `ELEMENT_NAME` may be a nested path, generated in `src/app/<path>/`; fails if that folder already exists and isn't empty; `--dry-run` lists the files without writing them).
+{{/if}}- Generate: `{{packageManager}} run generate ELEMENT ELEMENT_NAME` (`ELEMENT` = `component`/{{#if router}}`view`/{{/if}}`service`; `ELEMENT_NAME` may be a nested path, generated in `src/app/<path>/`; fails if that folder already exists and isn't empty; `--dry-run` lists the files without writing them).
 - Test: `{{packageManager}} run testin-nutin` (build + run), `{{packageManager}} run testin-nutin:only` (no rebuild: it warns when sources changed after the last successful build, e.g. after a failed one), `{{packageManager}} run testin-nutin:watch`, `{{packageManager}} run testin-nutin:coverage`, `{{packageManager}} run testin-nutin:verbose`.
 - Update Nutin: `nutin-update` refuses to run unless the project is committed (no changes, no untracked files; `--allow-dirty` skips the check). Files edited here that also changed upstream are merged three-way; overlapping edits get `diff3` conflict markers, and the project won't build, nor will `nutin-update` run again, until they're resolved (listed in `.nutin-meta.json`'s `unmergedFiles` and `NUTIN-UPDATE-REPORT.md`).
 
@@ -58,7 +58,7 @@ nutin.config.js   build/feature config — see below
 - Files the extension needs (icons, `_locales/`, fonts and their licenses) go in `public/` or `src/assets/` (see "Architecture"). Bundle everything: no remote scripts or fonts.
 - `src/extension/background.ts` is bundled separately with `builder.esbuild`'s settings (its `console` calls are dropped in prod). Firefox runs it as a background script, Chrome as a service worker: no DOM, and no state kept between events.
 - No dev server: `chrome.*` doesn't exist on an `http://` page. After a build, reload the extension (`chrome://extensions`, or `about:debugging` in Firefox) and reopen the {{#if (eq extension "popup")}}popup{{else}}panel{{/if}}.
-- `i18n` and `generateSEOFiles` must stay off (the build refuses them; `i18n: []` is off).
+- No i18n, SEO files, `View`, `Navigation` or `registerGlobals`: an extension's core doesn't have them, and its `nutin.config.js` has no `i18n` or `generateSEOFiles` (i18n puts the language in the URL, SEO files prerender routes).
 
 {{/if}}
 ## Base classes
@@ -75,7 +75,7 @@ BaseComponent<T>     — render/destroy engine, data-* parsing, children
 - Across a parent's re-render, focus only survives inside kept children (see "Children components"): the component's own controls are new elements. When a render must happen while one of them has focus (a toggle, a save button), mark the controls with an attribute (`data-focus="save"`), read the focused one's value before `render()` (`document.activeElement?.closest('[data-focus]')?.getAttribute('data-focus')`), and focus the matching new element right after. Fall back to the next one when it's gone or disabled.
 - `destroy()`: unbinds events, unsubscribes bus listeners, destroys children, removes the element. A second call does nothing. After it, `render()` and `listen()` are ignored (with a warning in development), so a late render can't compose children nothing would destroy. Check `this.isDestroyed` after an `await` (or in a timer or `window` callback) before using the result.
 - `Service`: direct `new` throws — always use `MyService.getInstance()` (or the exported const). Auto-binds all methods to the instance. `registerCleanup(fn)` callbacks run on `dispose()`, `MyService.destroy()` and `Service.destroyAll()` (tests, SSR) — nothing is torn down on page unload.
-- Overridable hooks (all no-op by default): `onBeforeRender`, `onAfterRender`, `onBeforeDestroy`, `onAfterDestroy`, `onKept`, `generateTemplate()`, `registerChildren()`.{{#if (eq lang "ts")}} Mark each override with `override` (`noImplicitOverride` is on).{{/if}} `View` adds router-only `onEnter()`/`onExit()`. `Component` itself uses `onBeforeRender` (applies `props.className`/`props.style`) and `onAfterRender` (fills `data-bind` fields): call `super.onBeforeRender()`/`super.onAfterRender()` when overriding them.
+- Overridable hooks (all no-op by default): `onBeforeRender`, `onAfterRender`, `onBeforeDestroy`, `onAfterDestroy`, `onKept`, `generateTemplate()`, `registerChildren()`.{{#if (eq lang "ts")}} Mark each override with `override` (`noImplicitOverride` is on).{{/if}}{{#if router}} `View` adds router-only `onEnter()`/`onExit()`.{{/if}} `Component` itself uses `onBeforeRender` (applies `props.className`/`props.style`) and `onAfterRender` (fills `data-bind` fields): call `super.onBeforeRender()`/`super.onAfterRender()` when overriding them.
 
 ## Children components
 
@@ -98,7 +98,9 @@ BaseComponent<T>     — render/destroy engine, data-* parsing, children
 | Attribute | Purpose |
 |---|---|
 | `data-event="event:handler[:args]"` | Declarative event binding, see below. |
+{{#if i18n}}
 | `data-i18n="key"` | Sets translated text/placeholder via `I18nService`. |
+{{/if}}
 | `data-pipe="name[:args]\|name2..."` | Pipes value/text through registered pipes, chainable with `\|`. |
 | `data-pipe-source="..."` | Overrides the raw value fed into `data-pipe`. |
 | `data-optional` | Removes the element post-render if it ends up empty *after hydration* (tag-specific check: `src`/`value`/`textContent`): text from `data-i18n`/`data-pipe`, an `<input>`'s value, an `<img>` whose `src` ends up empty. For a decision made from data before render (either/or markup, a flag, which child placeholder to render), use `nutinIf`. |
@@ -133,9 +135,12 @@ Only defaults that leave the page are cancelled: link clicks (`<a href>`, unless
 
 ## Core services
 
-- `AppEventBus` — `subscribe`/`once`/`emit`/`off`.{{#if (eq lang "ts")}} Declare app events in `src/app/globals.d.ts`'s `Nutin.AppEventMap`: `emit()` requires the declared payload, and an event declared `undefined` takes none.{{/if}} Inside a component, prefer `this.listen(event, cb)` (auto-unsubscribes on `destroy()`) or `this.listenToRenderEvents([event1, event2, ...])` (re-runs `this.render()` whenever any of the given events fire) over calling the bus directly. Typed facades — each `on*` subscriber returns a closure you call directly to unsubscribe (`const off = Navigation.onNavigate(cb); ...; off();`), no need to keep the original callback reference around for `off()`:
+- `AppEventBus` — `subscribe`/`once`/`emit`/`off`.{{#if (eq lang "ts")}} Declare app events in `src/app/globals.d.ts`'s `Nutin.AppEventMap`: `emit()` requires the declared payload, and an event declared `undefined` takes none.{{/if}} Inside a component, prefer `this.listen(event, cb)` (auto-unsubscribes on `destroy()`) or `this.listenToRenderEvents([event1, event2, ...])` (re-runs `this.render()` whenever any of the given events fire) over calling the bus directly. {{#if router}}Typed facades — each `on*` subscriber returns a closure you call directly to unsubscribe (`const off = Navigation.onNavigate(cb); ...; off();`), no need to keep the original callback reference around for `off()`:
   - `Navigation` — `navigateTo(path)`/`onNavigate`, `reload()`/`onReload`.
   - `Lifecycle` — `viewMount(viewName)`/`onViewMount`, `viewUnmount(viewName)`/`onViewUnmount`, plus generic `beforeRender`/`afterRender`/`beforeDestroy`/`afterDestroy`.
+{{else}}Typed facade — each `on*` subscriber returns a closure you call directly to unsubscribe (`const off = Lifecycle.onAfterRender(cb); ...; off();`), no need to keep the original callback reference around for `off()`:
+  - `Lifecycle` — `beforeRender`/`afterRender`/`beforeDestroy`/`afterDestroy`, each with its `on*` subscriber.
+{{/if}}
 {{#unless extension}}
 - `AppRouter(routes)` — call once in `main.ts` (optional: without it, mount components into any element with `new X(el).render()`; the build then skips the `routes` and `#app` checks, unless `generateSEOFiles` is on; a mount target that isn't found logs a `console.error` in development; testin-nutin's framework tests still mount into `#app`, see "Testing"). Routes support `:param`/`:param?`, per-route guards and lazy views:
   - Route params (`/users/:id`): in the view, `this.getRouteParam('id')`, `getRouteParams()`, `hasRouteParam(key)`. Values are URL-decoded.
@@ -147,8 +152,8 @@ Only defaults that leave the page are cancelled: link clicks (`<a href>`, unless
   - `/404`: rendered when no route matches. Keep it: without one, an unknown URL loaded directly shows a blank page and an in-app link to one does nothing. `build` warns when `src/app/routes.{{#if (eq lang "js")}}js{{else}}ts{{/if}}` has no `'/404'` key; ignore it only if `appRoutes` gets `/404` from another file (spread in), which the check can't see.
   - Focus: after each in-app navigation (not the first load or `Navigation.reload()`), focus moves to the view's `<h1>`, else the `<h1>` in `<main>`, else the view element, with `document.title` announced in a polite live region in that last case only (a focused heading is read by screen readers). Give each view an `<h1>`.
   - `document.title` comes from `View.documentTitle()` if overridden, else `config/seo.json`'s title (with `generateSEOFiles`), the `<viewName>.title` translation, then `viewName`.
-{{/unless}}
 - `registerGlobals({ before?, after? })` — each entry is `{ component, id }` (a bare class, constructed internally); mounts them outside `<main id="app">` (`before`/`after` control placement relative to it), stamping each root element with `id`. `hideGlobals(ids)`/`revealGlobals(ids)` (same module) toggle visibility by those ids from any component or view. Call once in `main.ts`.
+{{/unless}}
 - `AppHttpClient` — `get<T>(endpoint, config?)`, `delete<T>(endpoint, config?)`, `post/put/patch<T>(endpoint, data?, config?)`; non-OK responses throw `HttpError` (from core).
   - `config`{{#if (eq lang "ts")}} (`Nutin.RequestConfig`){{/if}}: `queryParams` (`{ page: 2, tag: ['a', 'b'] }` → `?page=2&tag=a&tag=b`; `null`/`undefined` values are left out; build URLs this way rather than by concatenating a query string), `headers`, `timeout` (ms), `signal`, and `credentials`/`cache`/`referrerPolicy`/`redirect`, passed to `fetch` as-is.
   - For an API with its own base URL or headers, subclass it: `class ApiClient extends HttpClient` (constructor `(baseUrl, defaultHeaders, { trustedAPIs })`), used through `ApiClient.getInstance(…)`. Relative endpoints resolve against the page origin, or against the base URL, which rejects endpoints leaving it. Build paths from values with ``path`/users/${id}` `` (encoded `/` and `\` in paths are rejected unless the API is in the `trustedAPIs` option).

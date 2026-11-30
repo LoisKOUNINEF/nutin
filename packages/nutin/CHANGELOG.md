@@ -89,6 +89,8 @@
 
 - **`nutin-new --type <type>`:** `webapp` (default) or `extension`. `--extension [surface]` still works, with a deprecation warning: it's an alias of `--type extension [--surface <surface>]`. `.nutin-meta.json` now records `"type"` (next to `"extension"`, which older versions read).
 
+- **Browser extensions no longer get router, view, i18n or SEO code.** `generate` makes no views, and `src/core/config.ts` isn't generated. The extension bundle is 142 B smaller (gzip). Web apps are unchanged. **Existing extension projects**, after `nutin-update`: delete the files it lists as no longer generated, and remove `initI18n` from `src/app/main.ts`.
+
 - **CLI templates are organized by project type:** a shared `base/`, `types/<type>/`, and `branches/` folders for the files that vary by type or feature. Generated projects are unchanged.
 
 ### Fixes

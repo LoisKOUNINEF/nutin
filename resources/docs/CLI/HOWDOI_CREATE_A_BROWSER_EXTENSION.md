@@ -31,6 +31,7 @@ tools/
 Compared with a web app:
 
 - **No router.** A side panel or popup only ever shows that one page. `main.ts` mounts `AppComponent` instead of calling `AppRouter()`. Compose the page from child components (`registerChildren()`).
+- **No view, i18n or SEO code either.** Core has no `AppRouter`, `View`, `Navigation`, `registerGlobals` or `I18nService`, `nutin.config.js` has no `i18n` or `generateSEOFiles`, and `generate` makes components and services (no views).
 - **No dev server.** The extension APIs (`chrome.*`) don't exist on an `http://` page, so there are no `serve`/`dev` scripts. Build, then reload the extension.
 - **`nutin-add docker` and `nutin-add markdown` are refused.** There's no server, and Markdown pages need the router.
 

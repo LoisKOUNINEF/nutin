@@ -80,6 +80,7 @@ describe('Lifecycle', () => {
     Lifecycle.afterDestroy();
     expect(called).toBe(1);
   });
+{{#if router}}
 
   it('viewMount emits "view-mount" with { viewName }', () => {
     const emit = spyOn(AppEventBus, 'emit');
@@ -120,4 +121,5 @@ describe('Lifecycle', () => {
     Lifecycle.viewUnmount('other');
     expect(received).toBe(null);
   });
+{{/if}}
 });

@@ -1,5 +1,7 @@
+{{#if seo}}
 import fs from 'fs';
 import path from 'path';
+{{/if}}
 import { pathToFileURL } from 'url';
 
 // nutin.config.js keys only the tooling reads — never worth shipping to the browser.
@@ -8,9 +10,11 @@ import { pathToFileURL } from 'url';
 const TOOLING_ONLY_KEYS = ['builder', 'testinNutin', 'dockerPorts', 'markdownSources', 'extension'];
 
 const NUTIN_CONFIG_FILTER = /[\\/]nutin\.config\.js$/;
+{{#if seo}}
 const SEO_JSON_FILTER = /[\\/]seo\.json$/;
 const CORE_CONFIG_IMPORTER = /[\\/]core[\\/]config\.(ts|js)$/;
 const SLIM_SEO_NAMESPACE = 'nutin-slim-seo';
+{{/if}}
 
 // Dev builds: readable output with source maps, and console calls kept.
 export const DEV_OVERRIDES = {
@@ -44,23 +48,37 @@ export function classFeatureSupport(lowered = []) {
 }
 
 /**
+{{#if i18n}}
  * esbuild `define`s shared by the client and SSR bundles. `globalThis.__NUTIN_I18N__`
  * lets esbuild fold core's i18n guards to a constant and drop the i18n code when it's off;
+{{else}}
+ * esbuild `define`s shared by every bundle.
+{{/if}}
+{{#if seo}}
  * `globalThis.__NUTIN_SEO__` does the same for the seo.json title lookup (`generateSEOFiles`).
+{{/if}}
  * `globalThis.__NUTIN_MARKDOWN_SOURCES__` (the markdown feature's source folders) is only
  * emitted where code reads it, so an app without that code ships none of it.
+{{#if i18n}}
  * `globalThis.__NUTIN_DATA_FILES__`: the runtime JSON files' content-hashed URLs (data-files.js),
  * `{}` in dev builds, read by core's dataFileUrl().
+{{/if}}
  */
-export function sharedDefine({ isProd, i18n, generateSEO, markdownSources, dataFiles = {} }) {
+export function sharedDefine({ isProd{{#if i18n}}, i18n{{/if}}{{#if seo}}, generateSEO{{/if}}, markdownSources{{#if i18n}}, dataFiles = {}{{/if}} }) {
   return {
     'process.env.NODE_ENV': isProd ? '"production"' : '"development"',
+{{#if i18n}}
     'globalThis.__NUTIN_I18N__': JSON.stringify(Boolean(i18n)),
+{{/if}}
+{{#if seo}}
     'globalThis.__NUTIN_SEO__': JSON.stringify(Boolean(generateSEO)),
+{{/if}}
     // A JSON *string* literal: esbuild inlines and folds it (`define ?? fallback`), while
     // an array define is hoisted into a variable and keeps the fallback code around.
     'globalThis.__NUTIN_MARKDOWN_SOURCES__': JSON.stringify(JSON.stringify(markdownSources?.sourceFolders ?? [])),
+{{#if i18n}}
     'globalThis.__NUTIN_DATA_FILES__': JSON.stringify(JSON.stringify(dataFiles)),
+{{/if}}
   };
 }
 
@@ -79,9 +97,11 @@ export function clientDefine(config) {
 /**
  * Keeps tooling-only config out of the client bundle:
  * - nutin.config.js loses its TOOLING_ONLY_KEYS;
+{{#if seo}}
  * - config/seo.json, as imported by core/config.ts, keeps only each route's path and title.
+{{/if}}
  */
-export function slimConfigPlugin({ generateSEO }) {
+export function slimConfigPlugin({{#if seo}}{ generateSEO }{{/if}}) {
   return {
     name: 'nutin-slim-config',
     setup(build) {
@@ -92,6 +112,7 @@ export function slimConfigPlugin({ generateSEO }) {
         if (!slim) return undefined;
         return { contents: `export default ${JSON.stringify(slim)};`, loader: 'js' };
       });
+{{#if seo}}
 
       build.onResolve({ filter: SEO_JSON_FILTER }, (args) => {
         if (!CORE_CONFIG_IMPORTER.test(args.importer)) return undefined;
@@ -102,6 +123,7 @@ export function slimConfigPlugin({ generateSEO }) {
         const seo = JSON.parse(fs.readFileSync(args.path, 'utf-8'));
         return { contents: JSON.stringify(slimSeoConfig(seo, generateSEO)), loader: 'json' };
       });
+{{/if}}
     },
   };
 }
@@ -113,12 +135,14 @@ export function slimNutinConfig(config) {
   return isPlainData(slim) ? slim : null;
 }
 
+{{#if seo}}
 // The client only reads seo.json to resolve document titles (see NavigationManager.updateDocumentTitle).
 export function slimSeoConfig(seo, generateSEO) {
   if (!generateSEO) return {};
   const routes = Array.isArray(seo?.routes) ? seo.routes : [];
   return { routes: routes.map(({ path, title }) => ({ path, title })) };
 }
+{{/if}}
 
 export function isPlainData(value) {
   if (value === null || ['string', 'number', 'boolean'].includes(typeof value)) return true;

@@ -1,8 +1,16 @@
+{{#if i18n}}
 export * from './data-files/data-files.js';
+{{/if}}
 export * from './event-bus/index.js';
+{{#if router}}
 export * from './globals/globals.js';
+{{/if}}
 export * from './http-client/http-client.js';
+{{#if i18n}}
 export * from './i18n/i18n.js';
+{{/if}}
 export * from './pipe-registry/pipe-registry.js';
 export * from './pipe-registry/pipes.js';
+{{#if router}}
 export * from './router/router.js';
+{{/if}}
