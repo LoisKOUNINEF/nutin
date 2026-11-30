@@ -30,3 +30,5 @@ A Nutin component is a plain class that renders into an element of the page, in 
 Web Components still work inside Nutin templates, but Nutin doesn't force you to adopt them. Your markup stays plain HTML, styled by your stylesheets, and data is passed as constructor arguments.
 
 See [How to use a11y-elements?](https://nutin.dev/guides/a11y-elements) for an usage example of custom elements inside Nutin.
+
+A [widget](../../CLI/HOWDOI_CREATE_A_WIDGET.md) works the other way around: custom elements on a host page, each one a thin shell that mounts a plain Nutin component inside it (no shadow DOM). The custom element is only how a page someone else owns includes it; the components stay Nutin components.
