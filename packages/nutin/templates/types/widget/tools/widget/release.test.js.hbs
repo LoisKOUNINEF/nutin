@@ -1,0 +1,39 @@
+import { isVersionedUrl, sriHash, embedSnippet, sizes, checkShippedFiles } from './release.js';
+
+describe('widget release', () => {
+  it('isVersionedUrl: a version or a content hash in the URL', () => {
+    expect(isVersionedUrl('https://cdn.example.com/my-widget/v1/widget.js')).toBe(true);
+    expect(isVersionedUrl('https://cdn.example.com/my-widget/1.2.3/widget.js')).toBe(true);
+    expect(isVersionedUrl('https://cdn.jsdelivr.net/npm/my-widget@1.2.3/widget.js')).toBe(true);
+    expect(isVersionedUrl('https://example.com/widget.0123abcd.js')).toBe(true);
+    expect(isVersionedUrl('https://widgets.example.com/widget.js')).toBe(false);
+  });
+
+  it('embedSnippet: SRI only for a versioned URL', () => {
+    const content = Buffer.from('console.log(1)');
+    const versioned = embedSnippet('https://cdn.example.com/v2/widget.js', ['my-widget'], content);
+    expect(versioned.versioned).toBe(true);
+    expect(versioned.html).toBe(`<script src="https://cdn.example.com/v2/widget.js" integrity="${sriHash(content)}" crossorigin="anonymous" defer></script>\n<my-widget></my-widget>`);
+    const stable = embedSnippet('https://example.com/widget.js', ['my-widget'], content);
+    expect(stable.html).toBe('<script src="https://example.com/widget.js" defer></script>\n<my-widget></my-widget>');
+    expect(sriHash(content).startsWith('sha384-')).toBe(true);
+  });
+
+  it('sizes: minified, gzip and brotli bytes', () => {
+    const result = sizes(Buffer.from('a'.repeat(1000)));
+    expect(result.min).toBe(1000);
+    expect(result.gzip < 100).toBe(true);
+    expect(result.brotli < 100).toBe(true);
+  });
+
+  it('checkShippedFiles: source maps, sources, main.css and dev builds', () => {
+    expect(checkShippedFiles(['widget.js', 'index.html', 'assets/logo.svg'], 'x')).toEqual([]);
+    expect(checkShippedFiles(['index.html'], null)).toEqual(['no widget.js: run the production build first']);
+    expect(checkShippedFiles(['widget.js', 'widget.js.map', 'core/index.js', 'main.css'], '//# sourceMappingURL=widget.js.map')).toEqual([
+      'widget.js.map: a source map',
+      'core/index.js: a source file',
+      'main.css: the styles are inside widget.js',
+      'widget.js is a dev build: run the production build',
+    ]);
+  });
+});

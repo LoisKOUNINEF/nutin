@@ -1,9 +1,14 @@
 import { execFileSync } from 'child_process';
 import * as fs from 'fs';
 import path from 'path';
-import { ensureDeps, errorExit, UserError } from '../../../utils/index.js';
+import { ensureDeps, errorExit, UserError{{#if widget}}, print{{/if}} } from '../../../utils/index.js';
 import { PATHS } from '../app/paths.js';
 import { builderConfig } from '../../builder.config.js';
+{{#if widget}}
+import * as sass from 'sass';
+import { readWidgetTags } from '../widget/widget-tags.js';
+import { widgetScope, compileScoped } from '../widget/widget-css.js';
+{{/if}}
 {{#if markdown}}
 import { writeMarkdownTailwindInput } from '../markdown/markdown-tailwind-sources.js';
 {{/if}}
@@ -57,7 +62,15 @@ if (markdownInput) fs.rmSync(markdownInput, { force: true });
 
 // Tailwind's @layer blocks always lose to unlayered SCSS in the cascade regardless of order,
 // so prepending here is only for readable file ordering, not precedence.
+{{#if widget}}
+// Under the widget's tags, like the SCSS (see sass.js).
+if (/@layer base\b/.test(fs.readFileSync(output, 'utf-8'))) {
+  print.warn('src/styles/tailwind.css imports Tailwind\'s preflight (@layer base): it targets the host page\'s html and body. Import only tailwindcss/theme.css and tailwindcss/utilities.css.');
+}
+const tailwindCss = await compileScoped(sass, output, widgetScope(readWidgetTags()));
+{{else}}
 const tailwindCss = fs.readFileSync(output, 'utf-8');
+{{/if}}
 const existingCss = fs.readFileSync(mainCss, 'utf-8');
 fs.writeFileSync(mainCss, tailwindCss + '\n' + existingCss);
 fs.unlinkSync(output);

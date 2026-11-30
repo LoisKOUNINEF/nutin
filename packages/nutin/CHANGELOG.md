@@ -29,7 +29,10 @@
     - The shell (`src/core/widget/`, updated by `nutin-update` like the rest of core) mounts a root component inside each element (light DOM), passes attribute changes to its `onConfigChanged()` (`WidgetComponent`; once per microtask), keeps it through a move, and destroys it once removed. The host gets `ready` and `error` events on the element; components dispatch their own.
     - One IIFE `widget.js`, its CSS inside (a constructed stylesheet, or a `<style>` with the script's nonce), that keeps its name. Loading it twice defines the elements once.
     - Trusted Types are on, with a policy named after the widget's tag. No router, views, i18n or SEO. `src/index.html` is a demo host page for `dev`/`serve`.
-    - The starter widget is 24 KB *(minified)* / 8.8 KB *(gzip)* / 8.0 KB *(brotli)*.
+    - Styles stay inside the elements: each stylesheet (a component's too) is compiled under the widget's tags, after a reset that stops the host page's inherited styles and bare-element rules. The build fails on CSS that would leak or never apply (`html`/`body`/`:root` rules, unprefixed `@keyframes`/`@font-face`/`@property` names, `@import`, root-relative `url()`), and on invalid or duplicate tags. With `tailwind: true`, `src/styles/tailwind.css` is set up for it (prefixed `tw:` utilities, theme values inlined, no preflight).
+    - `validate:widget` checks the production build (no source maps or sources) and prints widget.js's size and the `<script>` snippet for a host page, with an integrity hash for a versioned URL (`-- --url https://cdn.example.com/my-widget/v1/widget.js`).
+    - With `nutin-add docker`, the image serves `widget.js` and its assets only, with CORS (`Access-Control-Allow-Origin: *`, `Cross-Origin-Resource-Policy: cross-origin`), a plain-text 404 for anything else, and a 5-minute cache on `widget.js`. See [Widget servers](https://www.nutin.dev/docs/options-and-features/use-docker-feature#widget-servers).
+    - The starter widget is 24.5 KB *(minified)* / 8.9 KB *(gzip)* / 8.1 KB *(brotli)*.
 
 - **`trustedTypes` in `nutin.config.js`:** parses HTML through a Trusted Types policy named `nutin`, so the app runs on a page whose CSP has `require-trusted-types-for 'script'` (it blocks DOM XSS from HTML strings written outside `html` templates). Off by default, and then none of its code is bundled. With the `docker` feature, nginx's CSP gets `require-trusted-types-for 'script'; trusted-types nutin;` (new `__TRUSTED_TYPES_PLACEHOLDER__` token in `nginx.conf.template`). See [Trusted Types](https://www.nutin.dev/docs/api/control-html-sanitization#trusted-types).
     - A catalog now empties its container with `textContent` instead of `innerHTML`, which Trusted Types block even for `''`.
@@ -100,6 +103,8 @@
 - **`nutin-new --type <type>`:** `webapp` (default) or `extension`. `--extension [surface]` still works, with a deprecation warning: it's an alias of `--type extension [--surface <surface>]`. `.nutin-meta.json` now records `"type"` (next to `"extension"`, which older versions read).
 
 - **Browser extensions no longer get router, view, i18n or SEO code.** `generate` makes no views, and `src/core/config.ts` isn't generated. The extension bundle is 142 B smaller (gzip). Web apps are unchanged. **Existing extension projects**, after `nutin-update`: delete the files it lists as no longer generated, and remove `initI18n` from `src/app/main.ts`.
+
+- **Docker: the security headers are in one file.** `tools/docker/security.conf` holds them, and each location of `nginx.conf.template` that sets a header includes it, instead of repeating six lines (a location's own `add_header` still drops its parent's). The image copies it to `/etc/nginx/nutin/`. `nutin-update` adds the file, and merges the change into your `nginx.conf.template` and `Dockerfile.template`. See [Headers](https://www.nutin.dev/docs/options-and-features/use-docker-feature#headers).
 
 - **CLI templates are organized by project type:** a shared `base/`, `types/<type>/`, and `branches/` folders for the files that vary by type or feature. Generated projects are unchanged.
 

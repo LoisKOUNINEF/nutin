@@ -110,6 +110,8 @@ RUN apk add --no-cache nginx nginx-mod-http-brotli
 - Includes an optional container healthcheck
 - Exposes ports for reverse proxies
 
+In a [widget](../CLI/HOWDOI_CREATE_A_WIDGET.md) project, the image serves `widget.js` and its assets only: the demo page isn't copied. See [Widget servers](#widget-servers).
+
 If the [Markdown feature](./HOWDOI_USE_MARKDOWN_FEATURE.md) is added, every folder listed in `markdownSources.sourceFolders` is copied into the build stage. These folders must be inside the project: `docker:build` fails with a clear error otherwise.
 
 ## Nginx config
@@ -162,11 +164,19 @@ brotli on; # compresses anything not precompressed
 brotli_static on; # serves .br files if present
 ```
 
+### Widget servers
+
+*With `docker` feature:* a widget project's `nginx.conf.template` is its own:
+
+- **Files only.** No SPA fallback and no page: anything else is a plain-text 404, so a mistyped `widget.js` URL fails clearly instead of returning HTML.
+- **CORS** on every response (`tools/docker/cors.conf`, included like `security.conf`): `Access-Control-Allow-Origin: *`, and `Cross-Origin-Resource-Policy: cross-origin` for host pages that set `Cross-Origin-Embedder-Policy`. Fonts always need it, and a `<script crossorigin integrity>` too.
+- **`widget.js` keeps its name**, so it's cached for 5 minutes (`public, max-age=300, stale-while-revalidate=86400`): a deploy shows within 5 minutes, with no request on the host page's critical path in between. Serve versioned URLs (`/v1/widget.js`) from a CDN to cache it for longer; `validate:widget` prints an integrity hash for those.
+
 ### Headers
 
-- *Reminder: when you use `add_header` in a child location block, it replaces ALL headers from the parent context rather than merging them.*
+*Reminder: when you use `add_header` in a child location block, it replaces ALL headers from the parent context rather than merging them.*
 
-You need to repeat the security headers in each location block that uses add_header. 
+So each location block that uses `add_header` repeats the security headers: they're in `tools/docker/security.conf`, and every such location has `include /etc/nginx/nutin/security.conf;`, which pastes them into it. Change a security header there, and every location gets it. Add the `include` to a location of your own that sets a header. Their values are the maps at the top of `nginx.conf.template`.
 
 ### Caching
 

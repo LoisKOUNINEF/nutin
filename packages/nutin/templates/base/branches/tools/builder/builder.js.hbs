@@ -53,6 +53,9 @@ runScript(path.join(scriptsDir, 'html-index', 'validate-html.js'), 'Processing i
 {{#if router}}
 runScript(path.join(scriptsDir, 'app', 'validate-routes.js'), 'Validating app routes...');
 {{/if}}
+{{#if widget}}
+runScript(path.join(scriptsDir, 'widget', 'validate-widgets.js'), 'Validating widget tags...');
+{{/if}}
 
 runScript(path.join(scriptsDir, 'html-templates', 'process-html-templates.js'), 'Processing HTML templates...');
 {{#unless (eq lang "js")}}
@@ -63,6 +66,9 @@ runScript(path.join(scriptsDir, 'html-templates', 'minify-templates.js'), 'Minif
 
 runScript(path.join(scriptsDir, 'styles', 'sass.js'), 'Compiling styles...');
 if (builderConfig.tailwind) runScript(path.join(scriptsDir, 'styles', 'tailwind.js'), 'Compiling Tailwind CSS...');
+{{#if widget}}
+runScript(path.join(scriptsDir, 'widget', 'check-widget-css.js'), 'Checking widget styles...');
+{{/if}}
 {{#if i18n}}
 
 if (builderConfig.i18n) runScript(path.join(scriptsDir, 'i18n', 'build-i18n.js'), 'Combining locales...');

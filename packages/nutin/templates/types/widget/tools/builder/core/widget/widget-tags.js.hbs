@@ -1,0 +1,44 @@
+import fs from 'fs';
+import path from 'path';
+import { UserError } from '../../../utils/index.js';
+import { PATHS } from '../app/paths.js';
+
+export const WIDGETS_FILE = path.join(PATHS.sourceApp, 'widgets.{{#if (eq lang "js")}}js{{else}}ts{{/if}}');
+
+// Names the HTML spec keeps from custom elements, though they have a hyphen.
+const RESERVED = new Set(['annotation-xml', 'color-profile', 'font-face', 'font-face-src', 'font-face-uri', 'font-face-format', 'font-face-name', 'missing-glyph']);
+
+// The keys of src/app/widgets's defineWidgets({ ... }) map, read from its source: written as quoted
+// strings at the start of a line ('my-widget': ...), as a tag with a hyphen has to be.
+export function parseWidgetTags(source) {
+  const start = source.indexOf('defineWidgets(');
+  if (start === -1) return [];
+  return [...source.slice(start).matchAll(/^\s*(['"])([^'"]+)\1\s*:/gm)].map((match) => match[2]);
+}
+
+// What makes these tags unusable as custom element names, or [].
+export function widgetTagProblems(tags) {
+  if (tags.length === 0) return ['defineWidgets() lists no element (each key is a quoted tag: \'my-widget\': ...)'];
+  const problems = [];
+  const seen = new Set();
+  for (const tag of tags) {
+    if (!/^[a-z][a-z0-9._-]*$/.test(tag) || !tag.includes('-')) {
+      problems.push(`"${tag}" isn't a custom element name: lowercase letters, digits, ".", "_" and "-", starting with a letter, with a hyphen`);
+    } else if (RESERVED.has(tag)) {
+      problems.push(`"${tag}" is reserved by HTML: pick another name`);
+    }
+    if (seen.has(tag)) problems.push(`"${tag}" is listed twice`);
+    seen.add(tag);
+  }
+  return problems;
+}
+
+// The widget's tags, checked: throws a UserError listing the problems.
+export function readWidgetTags(file = WIDGETS_FILE) {
+  const tags = parseWidgetTags(fs.readFileSync(file, 'utf-8'));
+  const problems = widgetTagProblems(tags);
+  if (problems.length) {
+    throw new UserError(`${path.relative(process.cwd(), file)}:\n  - ${problems.join('\n  - ')}`);
+  }
+  return tags;
+}

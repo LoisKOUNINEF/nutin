@@ -1,0 +1,42 @@
+#!/usr/bin/env node
+
+// Checks the production build before it's released, and prints how to embed it: what dist/src
+// ships, widget.js's size, and the snippet for a host page. `--url <where widget.js is served>`
+// sets the snippet's URL (with an integrity hash when the URL is versioned).
+import fs from 'fs';
+import path from 'path';
+import { print, errorExit, UserError } from '../utils/index.js';
+import { readWidgetTags } from '../builder/core/widget/widget-tags.js';
+import { embedSnippet, sizes, checkShippedFiles } from './release.js';
+
+const DIST = path.resolve('dist', 'src');
+
+function validateWidget() {
+  if (!fs.existsSync(DIST)) throw new UserError('No dist/src: run "{{packageManager}} run build:prod" first.');
+  const files = fs.readdirSync(DIST, { recursive: true, withFileTypes: true })
+    .filter((entry) => entry.isFile() && !/\.(gz|br)$/.test(entry.name))
+    .map((entry) => path.relative(DIST, path.join(entry.parentPath, entry.name)).split(path.sep).join('/'));
+  const widgetPath = path.join(DIST, 'widget.js');
+  const content = fs.existsSync(widgetPath) ? fs.readFileSync(widgetPath) : null;
+
+  const problems = checkShippedFiles(files, content?.toString('utf-8') ?? null);
+  if (problems.length) throw new UserError(`dist/src isn't releasable:\n  - ${problems.join('\n  - ')}`);
+
+  const { min, gzip, brotli } = sizes(content);
+  print.boldSuccess(`widget.js: ${min} B (minified) / ${gzip} B (gzip) / ${brotli} B (brotli), ${files.length} file(s) in dist/src`);
+
+  const urlIndex = process.argv.indexOf('--url');
+  const url = urlIndex === -1 ? 'https://your-cdn.example.com/widget.js' : process.argv[urlIndex + 1];
+  const snippet = embedSnippet(url, readWidgetTags(), content);
+  print.info('\nFor a host page:\n');
+  console.log(snippet.html);
+  if (!snippet.versioned) {
+    print.gray('\nNo integrity hash: this URL serves each new build under the same name, and a pasted hash would block it. Serve a versioned URL (/v1/widget.js) to get one.');
+  }
+}
+
+try {
+  validateWidget();
+} catch (err) {
+  errorExit(err, 'validate-widget');
+}

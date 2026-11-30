@@ -138,6 +138,7 @@ export function getAllScripts(context) {
     ['serve', 'serve:only', 'serve:prod', 'dev'].forEach((name) => delete scripts[name]);
   }
   if (extension) scripts = { ...scripts, ...getExtensionScripts() };
+  if (context.type === 'widget') scripts = { ...scripts, "validate:widget": "node tools/widget/validate-widget.js" };
 
   if (docker) scripts = { ...scripts, ...getDockerScripts() };
   if (markdown) scripts = { ...scripts, ...getMarkdownScripts() };

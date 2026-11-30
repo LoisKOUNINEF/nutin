@@ -1,0 +1,43 @@
+import crypto from 'crypto';
+import zlib from 'zlib';
+
+// A URL whose file never changes once published: a version or a content hash in it
+// (/v1/, /1.2.3/, @1.2.3, widget.0123abcd.js). Only those can carry an integrity hash.
+export function isVersionedUrl(url) {
+  return /\/v?\d+(\.\d+)*\//.test(url) || /@\d+(\.\d+)*/.test(url) || /\.[0-9a-f]{8,}\.js(\?|$)/.test(url);
+}
+
+export function sriHash(content) {
+  return `sha384-${crypto.createHash('sha384').update(content).digest('base64')}`;
+}
+
+// What a host page pastes. With SRI only for a versioned URL: a stable widget.js changes on each
+// deploy, and a pasted integrity hash would then block it.
+export function embedSnippet(url, tags, content) {
+  const element = `<${tags[0]}></${tags[0]}>`;
+  if (isVersionedUrl(url)) {
+    return { versioned: true, html: `<script src="${url}" integrity="${sriHash(content)}" crossorigin="anonymous" defer></script>\n${element}` };
+  }
+  return { versioned: false, html: `<script src="${url}" defer></script>\n${element}` };
+}
+
+export function sizes(content) {
+  return {
+    min: content.length,
+    gzip: zlib.gzipSync(content, { level: 9 }).length,
+    brotli: zlib.brotliCompressSync(content, { params: { [zlib.constants.BROTLI_PARAM_QUALITY]: 11 } }).length,
+  };
+}
+
+// What shouldn't ship in dist/src (paths relative to it, with "/"), and a dev build's widget.js.
+export function checkShippedFiles(files, widgetJs) {
+  const problems = [];
+  if (!files.includes('widget.js')) problems.push('no widget.js: run the production build first');
+  for (const file of files) {
+    if (file.endsWith('.map')) problems.push(`${file}: a source map`);
+    else if (/^(app|core)\//.test(file)) problems.push(`${file}: a source file`);
+    else if (file === 'main.css') problems.push('main.css: the styles are inside widget.js');
+  }
+  if (widgetJs && widgetJs.includes('sourceMappingURL=')) problems.push('widget.js is a dev build: run the production build');
+  return problems;
+}

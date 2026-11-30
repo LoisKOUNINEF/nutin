@@ -3,7 +3,9 @@ import { print } from '../utils/print.mjs';
 
 import { realWriter } from '../common/project-writer.mjs';
 
-const GENERATE_SEO_LINE_RE = /^([ \t]*generateSEOFiles:[^\n]*\n)/m;
+// The block goes after the last "Nutin options" line: trustedTypes (every type, since 3.2.0), else
+// generateSEOFiles (web apps from before it), else tailwind.
+const OPTION_LINE_RES = ['trustedTypes', 'generateSEOFiles', 'tailwind'].map((key) => new RegExp(`^([ \\t]*${key}:[^\\n]*\\n)`, 'm'));
 const FEATURES_HEADER_RE = /^([ \t]*\/\/ Nutin features[^\n]*\n)/m;
 const FEATURES_HEADER = '\n  // Nutin features\n';
 
@@ -39,12 +41,13 @@ export async function updateNutinConfig(projectPath, feature, writer = realWrite
 
   // Features share one "// Nutin features" block, created by whichever feature is added first.
   let updated;
+  const optionLine = OPTION_LINE_RES.find((re) => re.test(content));
   if (FEATURES_HEADER_RE.test(content)) {
     updated = content.replace(FEATURES_HEADER_RE, `$1${featureConfig.lines}`);
-  } else if (GENERATE_SEO_LINE_RE.test(content)) {
-    updated = content.replace(GENERATE_SEO_LINE_RE, `$1${FEATURES_HEADER}${featureConfig.lines}`);
+  } else if (optionLine) {
+    updated = content.replace(optionLine, `$1${FEATURES_HEADER}${featureConfig.lines}`);
   } else {
-    print.warn(`Could not find a "generateSEOFiles:" line in nutin.config.js — ${featureConfig.manual}`);
+    print.warn(`Could not find the "Nutin options" lines (trustedTypes, generateSEOFiles or tailwind) in nutin.config.js — ${featureConfig.manual}`);
     return;
   }
 

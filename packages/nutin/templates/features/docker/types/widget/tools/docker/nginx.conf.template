@@ -1,0 +1,105 @@
+# ---------------------------
+# HEADER VARIABLES (outside server block)
+# ---------------------------
+map $uri $frame_options {
+    default "SAMEORIGIN";
+}
+
+map $uri $content_type_options {
+    default "nosniff";
+}
+
+map $uri $xss_protection {
+    default "0";
+}
+
+map $uri $referrer_policy {
+    default "strict-origin-when-cross-origin";
+}
+
+map $uri $permissions_policy {
+    default "geolocation=(), microphone=(), camera=()";
+}
+
+# The server sends JavaScript, CSS and assets, no HTML page: this CSP constrains nothing they do on a
+# host page (the host page's own CSP does). Kept, as for any response.
+map $uri $csp_policy {
+    default "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; font-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none';__TRUSTED_TYPES_PLACEHOLDER__";
+}
+
+# ---------------------------
+# COMPRESSION (applies globally)
+# ---------------------------
+gzip on;
+gzip_static on;
+gzip_proxied any;
+
+brotli on;
+brotli_static on;
+
+server {
+    # ---------------------------
+    # LISTEN PORTS
+    # ---------------------------
+    __PORTS_PLACEHOLDER__
+    server_name _;
+
+    # Keep nginx's own automatic redirects relative, so they never leak this container's
+    # internal port/scheme when served behind a reverse proxy or a remapped port.
+    absolute_redirect off;
+
+    root /usr/share/nginx/html;
+
+    # Hide nginx version
+    server_tokens off;
+
+    # Files only: no page, no fallback. A mistyped widget.js URL gets a 404, not an HTML page
+    # that nosniff would then refuse to run, with a confusing error on the host page.
+    location / {
+        try_files $uri =404;
+
+        # Every file that keeps its name (assets, fonts...): revalidated on each use (304 while its ETag matches).
+        add_header Cache-Control "no-cache" always;
+
+        # Security headers: a location's own add_header drops its parent's, so each one includes them.
+        include /etc/nginx/nutin/security.conf;
+        include /etc/nginx/nutin/cors.conf;
+    }
+
+    # widget.js keeps its name, and host pages load it on each of their page views: a short cache,
+    # so a deploy shows within 5 minutes with no request on the host page's critical path in between,
+    # then a stale copy while it revalidates. Versioned URLs (/v1/widget.js) can be cached for longer at a CDN.
+    location = /widget.js {
+        add_header Cache-Control "public, max-age=300, stale-while-revalidate=86400" always;
+
+        include /etc/nginx/nutin/security.conf;
+        include /etc/nginx/nutin/cors.conf;
+    }
+
+    # ---------------------------
+    # HEALTH ENDPOINT
+    # ---------------------------
+    location = /health {
+        access_log off;
+        # The type of `return`'s body. add_header would send a second Content-Type,
+        # after nginx's own application/octet-stream.
+        default_type text/plain;
+        add_header Cache-Control "no-store" always;
+        return 200 "healthy\n";
+    }
+
+    # ---------------------------
+    # ERROR PAGE 404: plain text (there's no 404 page)
+    # ---------------------------
+    error_page 404 @not_found;
+
+    location @not_found {
+        # No type from the URL's extension (a missing .js would say application/javascript): plain text.
+        types { }
+        default_type text/plain;
+        add_header Cache-Control "no-cache" always;
+        include /etc/nginx/nutin/security.conf;
+        include /etc/nginx/nutin/cors.conf;
+        return 404 "Not found\n";
+    }
+}

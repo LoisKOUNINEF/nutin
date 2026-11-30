@@ -1,0 +1,146 @@
+// The widget CSS leak check: what in the compiled styles would reach, or never reach, outside the
+// widget's elements. Parses the CSS into rules, without a dependency.
+
+const NESTING_AT_RULES = /^@(media|supports|layer|container|scope|document|starting-style)\b/;
+
+// [{ prelude, body? , children? }]: an at-rule with a block of rules gets children.
+export function parseCss(css) {
+  let i = 0;
+  function readUntil(stops) {
+    let out = '';
+    let depth = 0;
+    while (i < css.length) {
+      const c = css[i];
+      if (c === '"' || c === "'") {
+        const end = css.indexOf(c, i + 1);
+        const stop = end === -1 ? css.length : end + 1;
+        out += css.slice(i, stop);
+        i = stop;
+        continue;
+      }
+      if (c === '/' && css[i + 1] === '*') {
+        const end = css.indexOf('*/', i + 2);
+        i = end === -1 ? css.length : end + 2;
+        continue;
+      }
+      if (c === '(') depth++;
+      if (c === ')') depth--;
+      if (depth === 0 && stops.includes(c)) break;
+      out += c;
+      i++;
+    }
+    return out;
+  }
+  function skipBlock() {
+    let depth = 1;
+    const start = i;
+    while (depth > 0 && i < css.length) {
+      const c = css[i];
+      if (c === '"' || c === "'") {
+        const end = css.indexOf(c, i + 1);
+        i = end === -1 ? css.length : end + 1;
+        continue;
+      }
+      if (c === '{') depth++;
+      else if (c === '}') depth--;
+      i++;
+    }
+    return css.slice(start, i - 1);
+  }
+  function block() {
+    const rules = [];
+    while (i < css.length) {
+      const prelude = readUntil('{};').trim();
+      const c = css[i++];
+      if (c === '}' || c === undefined) break;
+      if (c === ';') {
+        if (prelude) rules.push({ prelude });
+        continue;
+      }
+      if (NESTING_AT_RULES.test(prelude)) rules.push({ prelude, children: block() });
+      else rules.push({ prelude, body: skipBlock() });
+    }
+    return rules;
+  }
+  return block();
+}
+
+function splitSelectors(selector) {
+  const parts = [];
+  let depth = 0;
+  let current = '';
+  for (const c of selector) {
+    if (c === '(' || c === '[') depth++;
+    if (c === ')' || c === ']') depth--;
+    if (c === ',' && depth === 0) {
+      parts.push(current.trim());
+      current = '';
+    } else {
+      current += c;
+    }
+  }
+  parts.push(current.trim());
+  return parts;
+}
+
+// One space for a descendant combinator, none around the others, nor inside parentheses.
+const compact = (selector) => selector.replace(/\s+/g, ' ').replace(/\s*([>+~,])\s*/g, '$1').replace(/\( /g, '(').replace(/ \)/g, ')').trim();
+
+/**
+ * The problems in the widget's compiled CSS, as messages ([] when none).
+ * - every selector starts with one of the tags, or with :is(…the tags);
+ * - none targets html, body, :root or :host under them, which never match inside the element;
+ * - global names (@keyframes, @font-face families, @property, @counter-style) start with one of the tags:
+ *   they're document-wide, and would clash with the host page's;
+ * - no @import (it loads for the whole page), no root-relative url() (it resolves against the host page).
+ * options.tailwind: Tailwind's own `@property --tw-*` are accepted (every Tailwind v4 build registers the same).
+ */
+export function findLeaks(css, { tags, tailwind = false }) {
+  const scopes = [...tags, `:is(${tags.join(',')})`];
+  const problems = [];
+
+  const scopedRest = (selector) => {
+    const flat = compact(selector);
+    for (const scope of scopes) {
+      if (flat === scope) return '';
+      if (flat.startsWith(scope) && /^[ >+~.#:[]/.test(flat.slice(scope.length))) return flat.slice(scope.length);
+    }
+    return null;
+  };
+  const checkGlobalName = (kind, name) => {
+    const clean = name.trim().replace(/^["']|["']$/g, '');
+    if (kind === '@property' && tailwind && clean.startsWith('--tw-')) return;
+    const prefixes = kind === '@property' ? tags.map((tag) => `--${tag}`) : tags;
+    if (!prefixes.some((prefix) => clean.startsWith(prefix))) {
+      problems.push(`${kind} "${clean}" is document-wide: start its name with ${prefixes[0]}`);
+    }
+  };
+
+  (function walk(rules) {
+    for (const rule of rules) {
+      const { prelude } = rule;
+      if (rule.children) {
+        walk(rule.children);
+        continue;
+      }
+      const rootRelative = rule.body?.match(/url\((["']?)\/(?!\/)[^)]*\)/);
+      if (rootRelative) problems.push(`${rootRelative[0]} resolves against the host page: write it relative (url('assets/…')), it then resolves against widget.js`);
+      if (prelude.startsWith('@')) {
+        const [, kind = '', rest = ''] = prelude.match(/^@([\w-]+)\s*(.*)$/) ?? [];
+        if (kind === 'keyframes' || kind === '-webkit-keyframes') checkGlobalName('@keyframes', rest);
+        else if (kind === 'property') checkGlobalName('@property', rest);
+        else if (kind === 'counter-style') checkGlobalName('@counter-style', rest);
+        else if (kind === 'font-face') checkGlobalName('@font-face family', rule.body?.match(/font-family:\s*([^;]+)/)?.[1] ?? '');
+        else if (kind === 'import' || kind === 'namespace' || kind === 'page') problems.push(`@${kind} applies to the whole page`);
+        continue;
+      }
+      for (const selector of splitSelectors(prelude)) {
+        const rest = scopedRest(selector);
+        if (rest === null) problems.push(`"${selector}" isn't under ${tags.join(', ')}: it would style the host page`);
+        else if (/^ ?(html|body|:root|:host)\b/.test(rest)) problems.push(`"${selector}" never matches: ${rest.trim().split(/[ >+~]/)[0]} is outside the widget`);
+      }
+    }
+  })(parseCss(css));
+
+  return problems;
+}

@@ -1,18 +1,24 @@
 import path from 'path';
 import { errorExit, isDryRun } from '../../utils/index.js';
 import nutinConfig from '../../../nutin.config.js';
-// Imported directly, not via the utils barrel: it validates nutin.config.js "i18n" on load.
-import { I18N_ENABLED, LANGUAGES, DEFAULT_LANGUAGE } from '../../utils/languages.js';
 import { validateDockerPorts } from './docker-ports.js';
 import { renderTemplate, renderFromTemplate } from './render-docker-template.js';
+{{#if router}}
 import { markdownSourcesCopy } from './markdown-sources-copy.js';
-import { localeRedirects } from './locale-redirects.js';
+{{/if}}
+{{#if i18n}}
+import { rootRedirect } from './root-redirect.js';
+{{/if}}
 import { TRUSTED_TYPES_POLICY } from '../../builder/core/prod-bundle/bundle-options.js';
 
 const DOCKER_DIR = path.join(process.cwd(), 'tools', 'docker');
 const PLACEHOLDER = '__PORTS_PLACEHOLDER__';
+{{#if i18n}}
 const ROOT_REDIRECT_PLACEHOLDER = '__ROOT_REDIRECT_PLACEHOLDER__';
+{{/if}}
+{{#if router}}
 const MARKDOWN_SOURCES_PLACEHOLDER = '__MARKDOWN_SOURCES_PLACEHOLDER__';
+{{/if}}
 const TRUSTED_TYPES_PLACEHOLDER = '__TRUSTED_TYPES_PLACEHOLDER__';
 
 // docker:build --dry-run (NUTIN_DRY_RUN): everything is checked, but Dockerfile and nginx.conf aren't rewritten.
@@ -24,10 +30,6 @@ function render(templateName, outputName, replacements) {
     : renderFromTemplate(DOCKER_DIR, templateName, outputName, replacements);
 }
 
-function rootRedirect() {
-  return localeRedirects({ i18n: I18N_ENABLED, languages: LANGUAGES, defaultLanguage: DEFAULT_LANGUAGE });
-}
-
 async function validateDocker() {
   let ports;
   try {
@@ -36,6 +38,7 @@ async function validateDocker() {
     errorExit(err.message, 'validate-docker');
   }
 
+{{#if router}}
   let markdownCopy;
   try {
     markdownCopy = markdownSourcesCopy(nutinConfig.markdownSources?.sourceFolders);
@@ -43,11 +46,15 @@ async function validateDocker() {
     errorExit(err.message, 'validate-docker');
   }
 
+{{/if}}
   await render('Dockerfile.template', 'Dockerfile', [
     [PLACEHOLDER, ports.join(' ')],
     ['__PRIMARY_PORT_PLACEHOLDER__', String(ports[0])],
+{{#if router}}
     [MARKDOWN_SOURCES_PLACEHOLDER, markdownCopy],
+{{/if}}
   ]).catch((err) => errorExit(err.message, 'validate-docker'));
+{{#if i18n}}
 
   let redirects;
   try {
@@ -55,10 +62,13 @@ async function validateDocker() {
   } catch (err) {
     errorExit(err.message, 'validate-docker');
   }
+{{/if}}
 
   await render('nginx.conf.template', 'nginx.conf', [
     [PLACEHOLDER, ports.map((port) => `listen ${port};`).join('\n    ')],
+{{#if i18n}}
     [ROOT_REDIRECT_PLACEHOLDER, redirects],
+{{/if}}
     // nutin.config.js "trustedTypes": the CSP enforces the policy core parses HTML through.
     [TRUSTED_TYPES_PLACEHOLDER, nutinConfig.trustedTypes === true ? ` require-trusted-types-for 'script'; trusted-types ${TRUSTED_TYPES_POLICY};` : ''],
   ]).catch((err) => errorExit(err.message, 'validate-docker'));

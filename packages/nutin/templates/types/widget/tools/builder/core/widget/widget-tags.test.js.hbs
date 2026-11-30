@@ -1,0 +1,26 @@
+import { parseWidgetTags, widgetTagProblems } from './widget-tags.js';
+
+describe('widget-tags', () => {
+  it('parseWidgetTags reads the quoted keys of the defineWidgets() map', () => {
+    const source = `import { defineWidgets } from '../core/index.js';
+// 'commented-out': Nope,
+export const widgets = defineWidgets({
+  'shop-cart': { component: CartComponent, attributes: { currency: 'string' } },
+  "shop-badge": BadgeComponent,
+});`;
+    expect(parseWidgetTags(source)).toEqual(['shop-cart', 'shop-badge']);
+    expect(parseWidgetTags('export const widgets = {};')).toEqual([]);
+  });
+
+  it('widgetTagProblems: custom element names, not reserved, unique', () => {
+    expect(widgetTagProblems(['shop-cart', 'shop-badge'])).toEqual([]);
+    expect(widgetTagProblems([])).toEqual(["defineWidgets() lists no element (each key is a quoted tag: 'my-widget': ...)"]);
+    const problems = widgetTagProblems(['Shop-Cart', 'shop', '1-shop', 'font-face', 'a-b', 'a-b']);
+    expect(problems.length).toBe(5);
+    expect(problems[0]).toContain('"Shop-Cart" isn\'t a custom element name');
+    expect(problems[1]).toContain('"shop"');
+    expect(problems[2]).toContain('"1-shop"');
+    expect(problems[3]).toContain('"font-face" is reserved');
+    expect(problems[4]).toContain('"a-b" is listed twice');
+  });
+});
