@@ -15,7 +15,7 @@ export class UpdateContextBuilder {
       projectName: packageJson.name,
       packageManager,
       lang: meta.lang ?? 'ts',
-      ...buildTypeContext(meta),
+      ...buildTypeContext(meta, packageJson.name),
       ...meta.features,
       ciCommand: getCiCommand(packageManager),
     };

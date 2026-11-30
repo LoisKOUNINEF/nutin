@@ -16,6 +16,24 @@ describe('addTags', () => {
     fs.rmSync(tmpDir, { recursive: true, force: true });
   });
 
+{{#if widget}}
+  it('inserts the deferred widget.js script before </head>, with no stylesheet', async () => {
+    const html = '<html><head><title>T</title></head><body></body></html>';
+
+    const result = await addTags(html, filePath);
+
+    expect(result).toBe('<html><head><title>T</title><script src="/widget.js" defer></script></head><body></body></html>');
+  });
+
+  it('falls back to inserting the script before <title> when there is no </head>', async () => {
+    const html = '<html><title>T</title><body></body></html>';
+
+    const result = await addTags(html, filePath);
+
+    expect(result).toBe('<html><script src="/widget.js" defer></script><title>T</title><body></body></html>');
+  });
+
+{{else}}
   it('inserts the stylesheet before </head> and the script before </body>', async () => {
     const html = '<html><head><title>T</title></head><body></body></html>';
 
@@ -46,6 +64,7 @@ describe('addTags', () => {
     );
   });
 
+{{/if}}
   it('writes the modified html to filePath', async () => {
     const html = '<html><head></head><body></body></html>';
 

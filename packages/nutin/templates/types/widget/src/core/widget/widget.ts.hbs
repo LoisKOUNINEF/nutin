@@ -1,0 +1,188 @@
+// The widget shell: one light-DOM custom element per src/app/widgets.ts entry, each mounting a root component.
+// The host page talks to an element through its attributes (in) and DOM events (out): `ready`, `error`,
+// and whatever the components dispatch. Components inside are plain Nutin components.
+import { Component } from '../base-classes/component/component.js';
+
+// A root component, as the shell drives it.
+interface WidgetRoot {
+  render(): HTMLElement;
+  destroy(): void;
+}
+
+type RootWithConfig<C> = new (mountTarget: HTMLElement, config: C) => WidgetRoot & {
+  onConfigChanged(config: C, changed: string[]): void;
+};
+
+// An element with attributes: a root that takes the parsed config (a WidgetComponent).
+// One without: any root component, constructed with its mount target only.
+type WidgetEntry<A extends Nutin.WidgetAttributes> =
+  | { component: RootWithConfig<Nutin.WidgetConfig<A>>; attributes: A }
+  | (new (mountTarget: HTMLElement) => WidgetRoot);
+
+// The script that loaded the widget, read once while it runs: assets resolve against it.
+// document.currentScript is null for a module or some loaders: then the last script named widget.js.
+const SCRIPT = (document.currentScript as HTMLScriptElement | null)
+  ?? Array.from(document.querySelectorAll<HTMLScriptElement>('script[src$="/widget.js"]')).pop()
+  ?? null;
+const SCRIPT_BASE = new URL('.', SCRIPT?.src || location.href).href;
+
+/** The URL of a file shipped with the widget (`assetUrl('assets/logo.svg')`), from the script's folder. */
+export function assetUrl(relativePath: string): string {
+  return new URL(relativePath, SCRIPT_BASE).href;
+}
+
+/**
+ * The root of an element with attributes. When the host changes them, the shell calls
+ * `onConfigChanged(config, changed)` once per microtask, with the whole parsed config and the
+ * keys that changed. By default it takes the new config and re-renders: override it to patch instead.
+ */
+export abstract class WidgetComponent<K extends object = Record<string, unknown>> extends Component<HTMLElement, K> {
+  public onConfigChanged(config: K, _changed: string[]): void {
+    this.config = config;
+    this.render();
+  }
+}
+
+/**
+ * The app's elements: `defineWidgets({ 'my-widget': { component: MyComponent, attributes: { name: 'string' } } })`.
+ * Each entry's attributes give its component's config type (`Nutin.WidgetConfig<typeof attributes>`),
+ * and the compiler checks the component takes it.
+ */
+export function defineWidgets<const M extends Record<string, Nutin.WidgetAttributes>>(
+  map: { [Tag in keyof M]: WidgetEntry<M[Tag]> },
+): { [Tag in keyof M]: WidgetEntry<M[Tag]> } {
+  return map;
+}
+
+// accountId ↔ account-id
+const toAttributeName = (key: string): string => key.replace(/[A-Z]/g, (letter) => `-${letter.toLowerCase()}`);
+
+function parseAttribute(type: Nutin.WidgetAttributeType, value: string | null): unknown {
+  if (type === 'boolean') return value !== null && value !== 'false';
+  if (value === null) return undefined;
+  if (type === 'number') {
+    const number = Number(value);
+    return value.trim() === '' || Number.isNaN(number) ? undefined : number;
+  }
+  if (type === 'json') {
+    try {
+      return JSON.parse(value);
+    } catch {
+      return undefined;
+    }
+  }
+  return value;
+}
+
+// Errors stay inside the widget: the host gets an `error` event on the element, not an exception.
+function report(element: HTMLElement, error: unknown): void {
+  if (!globalThis.__NUTIN_PROD__) console.error(`<${element.localName}>:`, error);
+  element.dispatchEvent(new CustomEvent('error', { detail: { error } }));
+}
+
+// Relative url()s would resolve against the host page: make them absolute, from the script's folder.
+function withAbsoluteUrls(css: string): string {
+  return css.replace(/url\((["']?)(?![a-z][\w+.-]*:|\/|#)/gi, (_match, quote: string) => `url(${quote}${SCRIPT_BASE}`);
+}
+
+// Once per document. A constructed stylesheet needs no `style-src 'unsafe-inline'`, and comes after
+// the page's own stylesheets (it wins their ties). Appended: the host may have its own.
+// Else a <style> at the end of <head>, with the script's nonce for a CSP that uses nonces.
+function installStyles(id: string, css: string): void {
+  const styles = withAbsoluteUrls(css);
+  try {
+    const sheet = new CSSStyleSheet();
+    sheet.replaceSync(styles);
+    document.adoptedStyleSheets = [...document.adoptedStyleSheets, sheet];
+    return;
+  } catch {
+    // No constructable stylesheets: the <style> below.
+  }
+  const style = document.createElement('style');
+  style.id = id;
+  if (SCRIPT?.nonce) style.nonce = SCRIPT.nonce;
+  style.textContent = styles;
+  document.head.append(style);
+}
+
+// Either kind of entry, as the element drives it: a bare component ignores the config argument.
+type AnyRoot = new (mountTarget: HTMLElement, config: Record<string, unknown>) => WidgetRoot & {
+  onConfigChanged?(config: Record<string, unknown>, changed: string[]): void;
+};
+
+function defineElement(tag: string, entry: WidgetEntry<Nutin.WidgetAttributes>): void {
+  const { component, attributes } = typeof entry === 'function'
+    ? { component: entry as unknown as AnyRoot, attributes: {} as Nutin.WidgetAttributes }
+    : { component: entry.component as unknown as AnyRoot, attributes: entry.attributes };
+  const keys = Object.keys(attributes);
+  const keyOf = new Map(keys.map((key) => [toAttributeName(key), key]));
+
+  customElements.define(tag, class extends HTMLElement {
+    static observedAttributes = [...keyOf.keys()];
+    #root: InstanceType<AnyRoot> | null = null;
+    #changed = new Set<string>();
+    #destroying = false;
+
+    #config(): Record<string, unknown> {
+      return Object.fromEntries(keys.map((key) => [key, parseAttribute(attributes[key]!, this.getAttribute(toAttributeName(key)))]));
+    }
+
+    connectedCallback(): void {
+      this.#destroying = false;
+      // Moved by a remove and an insert (appendChild elsewhere): the same instance carries on.
+      if (this.#root) return;
+      // The root's element takes this placeholder's place, inside the custom element.
+      const placeholder = document.createElement('div');
+      this.append(placeholder);
+      try {
+        this.#root = new component(placeholder, this.#config());
+        this.#root.render();
+        this.dispatchEvent(new CustomEvent('ready'));
+      } catch (error) {
+        report(this, error);
+      }
+    }
+
+    // An atomic move (moveBefore()): the element isn't disconnected, so nothing to do.
+    connectedMoveCallback(): void {}
+
+    // Destroyed at the next microtask, unless it's back in the document by then (a move).
+    disconnectedCallback(): void {
+      this.#destroying = true;
+      queueMicrotask(() => {
+        if (!this.#destroying || this.isConnected) return;
+        this.#root?.destroy();
+        this.#root = null;
+      });
+    }
+
+    attributeChangedCallback(name: string, oldValue: string | null, newValue: string | null): void {
+      // Before the first render, the attributes are all read then.
+      if (!this.#root || oldValue === newValue) return;
+      if (this.#changed.size === 0) queueMicrotask(() => this.#applyChanges());
+      this.#changed.add(keyOf.get(name)!);
+    }
+
+    #applyChanges(): void {
+      const changed = [...this.#changed];
+      this.#changed.clear();
+      if (!this.#root?.onConfigChanged) return;
+      try {
+        this.#root.onConfigChanged(this.#config(), changed);
+      } catch (error) {
+        report(this, error);
+      }
+    }
+  });
+}
+
+/**
+ * Defines the map's elements, and installs the widget's styles. Does nothing when one of its tags
+ * is already defined: the script was loaded twice (two script tags, two versions), the first one wins.
+ */
+export function registerWidgets(map: Record<string, WidgetEntry<any>>, css = ''): void {
+  const tags = Object.keys(map);
+  if (tags.some((tag) => customElements.get(tag))) return;
+  if (css) installStyles(`${tags[0]}-styles`, css);
+  for (const tag of tags) defineElement(tag, map[tag]!);
+}

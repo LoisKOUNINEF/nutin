@@ -1,0 +1,8 @@
+// The bundle's entry (tools/builder/core/prod-bundle/esbuild.js, out as widget.js):
+// the app's elements, with the compiled styles inside, as text.
+// Kept out of widget.ts, which tests import: Node can't import a .css file.
+import css from '../../main.css';
+import { registerWidgets } from './widget.js';
+import { widgets } from '../../app/widgets.js';
+
+registerWidgets(widgets, css);

@@ -1,0 +1,135 @@
+import { registerWidgets, WidgetComponent, defineWidgets, assetUrl } from '#root/dist/src/core/widget/widget.js';
+import { Component, html } from '#root/dist/src/core/index.js';
+
+const flush = () => new Promise((resolve) => setTimeout(resolve));
+// Each onConfigChanged call's changed keys, across Greeting instances.
+const configChanges = [];
+
+class Greeting extends WidgetComponent {
+  constructor(mountTarget, config) {
+    super({ mountTarget, config, templateFn: (c) => html`<p>${c.name ?? '-'}:${c.count ?? 0}:${c.on ? 'on' : 'off'}:${c.data?.a ?? ''}</p>` });
+  }
+
+  onConfigChanged(config, changed) {
+    configChanges.push(changed);
+    super.onConfigChanged(config, changed);
+  }
+}
+
+class Badge extends Component {
+  constructor(mountTarget) {
+    super({ mountTarget, templateFn: () => html`<b>badge</b>` });
+  }
+}
+
+class Broken extends WidgetComponent {
+  constructor(mountTarget, config) {
+    super({ mountTarget, config, templateFn: () => html`<i>broken</i>` });
+  }
+
+  onConfigChanged() {
+    throw new Error('cannot change');
+  }
+}
+
+
+function mount(tag, attributes = {}) {
+  const element = document.createElement(tag);
+  for (const [name, value] of Object.entries(attributes)) element.setAttribute(name, value);
+  document.body.append(element);
+  return element;
+}
+
+describe('widget shell', () => {
+  // In the test's own window: custom elements are per window, and the import ran before it.
+  beforeAll(() => {
+    registerWidgets(defineWidgets({
+      'test-greeting': { component: Greeting, attributes: { name: 'string', count: 'number', on: 'boolean', data: 'json', accountId: 'string' } },
+      'test-badge': Badge,
+      'test-broken': { component: Broken, attributes: { mode: 'string' } },
+    }));
+  });
+
+  afterEach(() => {
+    document.querySelectorAll('test-greeting, test-badge, test-broken').forEach((element) => element.remove());
+  });
+
+  it('renders the root inside the element, from its typed attributes', () => {
+    const element = mount('test-greeting', { name: 'a', count: '2', on: '', data: '{"a":"x"}' });
+    expect(element.children.length).toBe(1);
+    expect(element.querySelector('p').textContent).toBe('a:2:on:x');
+  });
+
+  it('observes the kebab-case attribute of a camelCase key', () => {
+    expect(customElements.get('test-greeting').observedAttributes).toEqual(['name', 'count', 'on', 'data', 'account-id']);
+  });
+
+  it('parses invalid numbers and JSON as missing, and "false" as false', () => {
+    const element = mount('test-greeting', { count: 'x', data: '{', on: 'false' });
+    expect(element.querySelector('p').textContent).toBe('-:0:off:');
+  });
+
+  it('batches attribute changes into one onConfigChanged call per microtask', async () => {
+    const element = mount('test-greeting', { name: 'a' });
+    configChanges.length = 0;
+    element.setAttribute('name', 'b');
+    element.setAttribute('count', '3');
+    element.setAttribute('count', '3');
+    await flush();
+    expect(configChanges).toEqual([['name', 'count']]);
+    expect(element.querySelector('p').textContent).toBe('b:3:off:');
+  });
+
+  it('dispatches ready after the first render', () => {
+    const element = document.createElement('test-badge');
+    let ready = 0;
+    element.addEventListener('ready', () => ready++);
+    document.body.append(element);
+    expect(ready).toBe(1);
+    expect(element.querySelector('b').textContent).toBe('badge');
+  });
+
+  it('keeps the instance through a move, and destroys it once removed', async () => {
+    const element = mount('test-greeting', { name: 'kept' });
+    const rendered = element.firstElementChild;
+    const parent = document.createElement('section');
+    document.body.append(parent);
+    parent.append(element);
+    await flush();
+    expect(element.firstElementChild).toBe(rendered);
+    element.remove();
+    await flush();
+    expect(element.children.length).toBe(0);
+    document.body.append(element);
+    expect(element.firstElementChild).not.toBe(rendered);
+    parent.remove();
+  });
+
+  it('reports an error as an error event on the element, not an exception', async () => {
+    const errors = [];
+    const error = spyOn(console, 'error').andCallFake(() => {});
+    try {
+      const element = mount('test-broken', { mode: 'a' });
+      element.addEventListener('error', (event) => errors.push(event.detail.error.message));
+      element.setAttribute('mode', 'b');
+      await flush();
+    } finally {
+      error.restore();
+    }
+    expect(errors).toEqual(['cannot change']);
+  });
+
+  it('defines nothing when one of its tags already is (the script loaded twice)', () => {
+    class Other extends Component {
+      constructor(mountTarget) {
+        super({ mountTarget, templateFn: () => html`<i>other</i>` });
+      }
+    }
+    registerWidgets({ 'test-badge': Other, 'test-other': Other });
+    expect(customElements.get('test-other')).toBe(undefined);
+  });
+
+  it('resolves asset URLs from the script\'s folder', () => {
+    expect(assetUrl('assets/logo.svg')).toBe(new URL('assets/logo.svg', location.href).href);
+  });
+});

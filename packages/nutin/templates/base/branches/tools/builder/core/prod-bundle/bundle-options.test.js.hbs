@@ -56,7 +56,7 @@ describe('bundle-options', () => {
 
   it('clientDefine names the Trusted Types policy with trustedTypes, which the SSR bundle does not get', () => {
     expect(clientDefine({ isProd: true, trustedTypes: true })['globalThis.__NUTIN_TRUSTED_TYPES__']).toBe(JSON.stringify(TRUSTED_TYPES_POLICY));
-    expect(TRUSTED_TYPES_POLICY).toBe('nutin');
+    expect(TRUSTED_TYPES_POLICY).toBe('{{#if widget}}{{widgetTag}}{{else}}nutin{{/if}}');
     expect('globalThis.__NUTIN_TRUSTED_TYPES__' in sharedDefine({ isProd: true, trustedTypes: true })).toBe(false);
   });
 

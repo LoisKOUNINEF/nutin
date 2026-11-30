@@ -16,7 +16,7 @@ export class ContextBuilder {
       projectName: preferences.projectName,
       packageManager: preferences.packageManager,
       lang: preferences.lang,
-      ...buildTypeContext(preferences),
+      ...buildTypeContext(preferences, preferences.projectName),
       ciCommand: ciCommand,
       version: version
     };

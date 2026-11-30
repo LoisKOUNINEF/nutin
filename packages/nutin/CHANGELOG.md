@@ -24,6 +24,13 @@
     - To tell apart two placeholders of the same class, match the attributes copied from them: `.find(panel => panel.getElement().matches('.sidebar'))`.
     - Use `getCatalogComponents()` for catalogs.
 
+- **`nutin-new --type widget`:** custom elements that other sites embed with one script: `<script src=".../widget.js" defer>`, then `<my-widget name="Ada">`. See [How do I create a widget?](https://www.nutin.dev/docs/cli/create-a-widget).
+    - `src/app/widgets.ts` maps each tag to its root component and the attributes it reads (`defineWidgets()`, typed: `'string'`, `'number'`, `'boolean'`, `'json'`). It starts with one element, named after the project.
+    - The shell (`src/core/widget/`, updated by `nutin-update` like the rest of core) mounts a root component inside each element (light DOM), passes attribute changes to its `onConfigChanged()` (`WidgetComponent`; once per microtask), keeps it through a move, and destroys it once removed. The host gets `ready` and `error` events on the element; components dispatch their own.
+    - One IIFE `widget.js`, its CSS inside (a constructed stylesheet, or a `<style>` with the script's nonce), that keeps its name. Loading it twice defines the elements once.
+    - Trusted Types are on, with a policy named after the widget's tag. No router, views, i18n or SEO. `src/index.html` is a demo host page for `dev`/`serve`.
+    - The starter widget is 24 KB *(minified)* / 8.8 KB *(gzip)* / 8.0 KB *(brotli)*.
+
 - **`trustedTypes` in `nutin.config.js`:** parses HTML through a Trusted Types policy named `nutin`, so the app runs on a page whose CSP has `require-trusted-types-for 'script'` (it blocks DOM XSS from HTML strings written outside `html` templates). Off by default, and then none of its code is bundled. With the `docker` feature, nginx's CSP gets `require-trusted-types-for 'script'; trusted-types nutin;` (new `__TRUSTED_TYPES_PLACEHOLDER__` token in `nginx.conf.template`). See [Trusted Types](https://www.nutin.dev/docs/api/control-html-sanitization#trusted-types).
     - A catalog now empties its container with `textContent` instead of `innerHTML`, which Trusted Types block even for `''`.
 
@@ -97,6 +104,9 @@
 - **CLI templates are organized by project type:** a shared `base/`, `types/<type>/`, and `branches/` folders for the files that vary by type or feature. Generated projects are unchanged.
 
 ### Fixes
+
+- **testin-nutin without `#app`:** an `index.html` with no `id="app"` element (a router-less app, a widget) made core's own tests fail. The test DOM now adds one.
+- **testin-nutin and DOM events:** `element.dispatchEvent(new CustomEvent(...))` (or `new Event(...)`) in app code threw in tests: they were Node's classes, not the test DOM's. They're now the test DOM's.
 
 - **`nutin-add` on a browser extension without `.nutin-meta.json`:** `nutin-add docker`, `markdown` or `all` added the feature anyway. It now detects the extension first and refuses, as with a meta.
 

@@ -1,10 +1,17 @@
 import { writeFile } from 'fs/promises';
 
 export async function addTags(htmlContent, filePath) {
+{{#if widget}}
+  // widget.js carries its styles. A classic deferred script, as a host page includes it.
+  const tags = [
+    { type: 'script', src: 'widget.js', position: 'head' }
+  ];
+{{else}}
   const tags = [
     { type: 'stylesheet', href: 'main.css', position: 'head' },
     { type: 'script', src: 'bundle.js', position: 'body' }
   ];
+{{/if}}
 
   let modifiedHtml = htmlContent;
   
@@ -21,7 +28,11 @@ function addTag(htmlContent, { type, src, href, position }) {
   if (type !== 'stylesheet' && type !== 'script') return htmlContent;
 
   const tagMap = {
+{{#if widget}}
+    script: `<script src="/${src}" defer></script>`,
+{{else}}
     script: `<script type="module" src="/${src}"></script>`,
+{{/if}}
     stylesheet: `<link rel="stylesheet" href="/${href}">`
   };
 

@@ -17,7 +17,7 @@ export class FeatureContextBuilder {
       projectName: packageJson.name,
       packageManager,
       lang: meta.lang ?? 'ts',
-      ...buildTypeContext(meta),
+      ...buildTypeContext(meta, packageJson.name),
       ciCommand: getCiCommand(packageManager),
       version: PACKAGE_VERSION,
       ...(meta.features ?? {}),

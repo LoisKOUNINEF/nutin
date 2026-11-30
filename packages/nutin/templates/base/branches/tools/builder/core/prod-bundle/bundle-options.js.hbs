@@ -10,8 +10,14 @@ import { pathToFileURL } from 'url';
 const TOOLING_ONLY_KEYS = ['builder', 'testinNutin', 'dockerPorts', 'markdownSources', 'extension', 'trustedTypes'];
 
 // The Trusted Types policy core parses HTML through, with nutin.config.js "trustedTypes".
+{{#if widget}}
+// A host page's CSP lists it: `trusted-types {{widgetTag}}`. Named after the widget, so two widgets
+// on one page don't ask for the same name.
+export const TRUSTED_TYPES_POLICY = '{{widgetTag}}';
+{{else}}
 // A host page's (or nginx's) CSP lists it: `trusted-types nutin`.
 export const TRUSTED_TYPES_POLICY = 'nutin';
+{{/if}}
 
 const NUTIN_CONFIG_FILTER = /[\\/]nutin\.config\.js$/;
 {{#if seo}}

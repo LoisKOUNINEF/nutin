@@ -11,16 +11,19 @@ import { UserError } from '../utils/errors.mjs';
 
 const fs = fsExtra.default;
 
-// `--js-only` apps have src/app/main.js and no main.ts.
+// `--js-only` apps have src/app/main.js (widgets: widgets.js) and no .ts one.
 async function detectLang(projectPath) {
   const appDir = path.join(projectPath, 'src', 'app');
-  const hasMainJs = await fs.pathExists(path.join(appDir, 'main.js'));
-  const hasMainTs = await fs.pathExists(path.join(appDir, 'main.ts'));
-  return hasMainJs && !hasMainTs ? 'js' : 'ts';
+  const has = (file) => fs.pathExists(path.join(appDir, file));
+  const hasJs = (await has('main.js')) || (await has('widgets.js'));
+  const hasTs = (await has('main.ts')) || (await has('widgets.ts'));
+  return hasJs && !hasTs ? 'js' : 'ts';
 }
 
-// { type, extension }: a browser extension project has src/extension/manifest.json (extension: its surface).
+// { type, extension }: a browser extension project has src/extension/manifest.json (extension: its surface),
+// a widget project the widget shell in src/core/widget/.
 export async function detectType(projectPath) {
+  if (await fs.pathExists(path.join(projectPath, 'src', 'core', 'widget'))) return { type: 'widget', extension: false };
   const manifestPath = path.join(projectPath, 'src', 'extension', 'manifest.json');
   if (await fs.pathExists(manifestPath)) {
     const manifest = await fs.readFile(manifestPath, 'utf-8');
@@ -38,7 +41,7 @@ export async function bootstrapProjectMeta(projectPath, writer) {
       {
         hint: `Run this command again in a terminal to answer a couple of questions, or create ${META_FILE_NAME} yourself, e.g. ` +
           `{ "version": "${PACKAGE_VERSION}", "packageManager": "npm", "lang": "ts", "type": "webapp", "extension": false, "features": { "docker": false, "markdown": false } } ` +
-          '("lang": "js" for a --js-only project; "type": "extension" with "extension": "popup" or "side-panel" for a browser extension).',
+          '("lang": "js" for a --js-only project; "type": "extension" with "extension": "popup" or "side-panel" for a browser extension, "type": "widget" for a widget).',
       },
     );
   }

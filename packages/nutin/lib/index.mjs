@@ -43,7 +43,7 @@ export function createAppCommand(command) {
     // Restricted to known managers: the value ends up in shell commands and package.json scripts.
     .addOption(new Option('-p, --package-manager <manager>', 'Specify package manager').choices(PACKAGE_MANAGERS))
     .option('--js-only', 'Generate a plain JavaScript project (no TypeScript)')
-    .addOption(new Option('--type <type>', 'Project type: webapp (the default), or extension (a Chrome and Firefox browser extension)').choices(OFFERED_TYPES))
+    .addOption(new Option('--type <type>', 'Project type: webapp (the default), extension (a Chrome and Firefox browser extension) or widget (custom elements other sites embed with one script)').choices(OFFERED_TYPES))
     .addOption(new Option('--surface <surface>', 'With --type extension: the app is the extension\'s side panel or popup (asked when not given)').choices(EXTENSION_SURFACES))
     /* DEPRECATED: Will be removed in the next major version. */
     .addOption(new Option('--extension [surface]', 'Deprecated: use --type extension [--surface <surface>]').choices(EXTENSION_SURFACES))

@@ -62,3 +62,22 @@ test('no two layers generate the same file, for every type and every feature com
     }
   }
 });
+
+test('every type, capability or feature a template branches on is a context key', async () => {
+  const known = new Set([
+    ...Object.keys(buildTypeContext({ type: 'widget' }, 'x')),
+    ...FEATURES.map((f) => f.key),
+    'hasAnyFeature', // a helper (template-compiler.mjs)
+  ]);
+  const unknown = new Set();
+  for (const file of await listFiles(TEMPLATES)) {
+    if (!file.endsWith('.hbs')) continue;
+    for (const condition of governedConditions(await fs.readFile(file, 'utf8'))) {
+      for (const name of GOVERNED) {
+        if (new RegExp(`(^|[\\s(])${name}([\\s)]|$)`).test(condition) && !known.has(name)) unknown.add(`${name} (${path.relative(TEMPLATES, file)})`);
+      }
+    }
+  }
+  assert.deepEqual([...unknown], []);
+});
+

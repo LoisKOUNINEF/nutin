@@ -26,6 +26,7 @@ npx @nutin/cli
 nutin-new my-app -p pnpm   # package manager (npm, yarn, pnpm or bun), asked otherwise
 nutin-new my-app --js-only # plain JavaScript project (TypeScript is the default)
 nutin-new my-app --type extension # Chrome and Firefox extension (--surface side-panel|popup, asked otherwise)
+nutin-new my-app --type widget    # custom elements other sites embed with one script
 ```
 
 ## Add Feature

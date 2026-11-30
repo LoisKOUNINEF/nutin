@@ -34,12 +34,18 @@ async function validateHtml() {
 
   htmlContent = await addTags(htmlContent, filePath).catch(err => errorExit(err.message, 'validate-html'));
 
+{{#if widget}}
+  if (!/<script[^>]*src=["']\/widget\.js["']/.test(htmlContent)) {
+    errorExit('No widget.js script found in index.html.', 'validate-html');
+  }
+{{else}}
   if (!/<script[^>]*type=["']module["']/.test(htmlContent)) {
     errorExit('No module script found in index.html.', 'validate-html');
   }
   if (!/<link[^>]*rel=["']stylesheet["']/.test(htmlContent)) {
     errorExit('No stylesheet found in index.html.', 'validate-html');
   }
+{{/if}}
 }
 
 validateHtml().catch((err) => {

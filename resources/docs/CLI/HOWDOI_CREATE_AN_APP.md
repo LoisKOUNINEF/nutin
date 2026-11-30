@@ -15,7 +15,7 @@ The project is created in a new `my-app` folder in the current directory. The co
 | `[projectName]` | The project's folder and `package.json` name: lowercase letters, numbers, `-` and `_`. Asked if omitted (default `my-nutin-app`) |
 | `-p, --package-manager <manager>` | `npm`, `yarn`, `pnpm` or `bun`. Asked if omitted (default `npm`) |
 | `--js-only` | A plain JavaScript project. TypeScript is the default |
-| `--type <type>` | `webapp` (the default), or `extension`: a Chrome and Firefox extension. See [How do I create a browser extension?](./HOWDOI_CREATE_A_BROWSER_EXTENSION.md) |
+| `--type <type>` | `webapp` (the default), `extension`: a Chrome and Firefox extension (see [How do I create a browser extension?](./HOWDOI_CREATE_A_BROWSER_EXTENSION.md)), or `widget`: custom elements other sites embed with one script |
 | `--surface <surface>` | With `--type extension`: the extension shows the app in the `side-panel` or a `popup`. Asked if omitted |
 | `--extension [surface]` | Deprecated: same as `--type extension [--surface <surface>]` |
 

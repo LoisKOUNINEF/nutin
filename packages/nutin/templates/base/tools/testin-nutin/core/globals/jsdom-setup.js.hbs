@@ -7,9 +7,13 @@ import config from '#root/nutin.config.js';
 let currentDom = null;
 let initialDocument = null;
 const nativeGlobalKeys = new Set(Object.getOwnPropertyNames(global));
+// Node's own, put back by teardownJsdom().
+const nodeEvents = { Event: global.Event, CustomEvent: global.CustomEvent };
 
 export function setupJsdom(htmlPath = 'dist/src/index.html') {
-  const html = fs.readFileSync(path.resolve(process.cwd(), htmlPath), 'utf8');
+  let html = fs.readFileSync(path.resolve(process.cwd(), htmlPath), 'utf8');
+  // Tests mount into #app: added when index.html has none (a widget's demo page, a router-less app's own page).
+  if (!/\sid=["']app["']/.test(html)) html = html.replace(/<\/body>/i, '<main id="app"></main></body>');
 
   const {
     runScripts,
@@ -36,12 +40,18 @@ export function setupJsdom(htmlPath = 'dist/src/index.html') {
 
   // DOM globals — re-synced every call so classes like HTMLInputElement always
   // match the current jsdom realm, not whichever realm happened to run first.
-  // Real Node globals (console, setTimeout, fetch, Event, ...) are left untouched.
+  // Real Node globals (console, setTimeout, fetch, ...) are left untouched, but for Event and
+  // CustomEvent below.
   Object.getOwnPropertyNames(dom.window)
     .filter(prop => !nativeGlobalKeys.has(prop))
     .forEach(prop => {
       global[prop] = dom.window[prop];
   });
+
+  // jsdom's: an element only dispatches its own realm's events, so `el.dispatchEvent(new CustomEvent(...))`
+  // in app code would throw with Node's.
+  global.Event = dom.window.Event;
+  global.CustomEvent = dom.window.CustomEvent;
 
   global.localStorage = dom.window.localStorage;
 
@@ -99,6 +109,7 @@ export function teardownJsdom() {
   delete global.window;
   delete global.document;
   delete global.localStorage;
+  Object.assign(global, nodeEvents);
 }
 
 export function resetDom() {

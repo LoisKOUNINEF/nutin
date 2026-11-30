@@ -81,7 +81,11 @@ if (builderConfig.isProd) runScript(path.join(scriptsDir, 'prod-bundle', 'hash-f
 runScript(path.join(scriptsDir, 'extension', 'build-extension.js'), 'Building the browser extension...');
 {{else}}
 if (builderConfig.isProd) {
+{{#unless widget}}
   runScript(path.join(scriptsDir, 'prod-bundle', 'hash-files.js'), 'Hashing files...');
+{{else}}
+  // widget.js keeps its name: host pages link to it.
+{{/unless}}
 {{#if seo}}
   if (builderConfig.generateSEO) runScript(path.join(scriptsDir, 'seo', 'generate-seo-files.js'), 'Generating SEO Files...');
   // Last, so the prerendered SEO pages, sitemap.xml and robots.txt get compressed too.
