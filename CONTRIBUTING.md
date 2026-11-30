@@ -109,6 +109,8 @@ New functionality and bug fixes should include appropriate tests.
 
 Nutin is tested with testin-nutin, its own lightweight testing toolkit with a Jest-inspired syntax.
 
+The CLI itself (`packages/nutin/lib`) is tested with Node's built-in test runner: `npm test` in `packages/nutin` runs `lib/**/*.test.mjs`.
+
 When changing existing behavior, update the relevant tests rather than relying solely on manual verification.
 
 ## Documentation

@@ -85,6 +85,8 @@
 
 - **Dev Dependencies:** new apps get `jsdom` 31, `sass` 1.108, `linkedom` 0.18.15. Extensions get `@types/chrome` 0.3.8. The markdown feature installs `marked` 18.3, and Tailwind CSS installs `tailwindcss` and `@tailwindcss/cli` 4.3.5. *Note: Since sass 1.92, declarations written after a nested rule are emitted after it, in source order, like native CSS nesting.*
 
+- **CLI tests:** the `@nutin/cli` package now has its own tests (`npm test` in `packages/nutin`, Node's built-in test runner). They aren't published.
+
 ### Fixes
 
 - **Catalogs warn instead of rendering nothing silently:** `createCatalogComponents()` given a `Set`, a `Map`, a generator or another value without a numeric `length` rendered an empty catalog with no warning. Dev builds now warn and point to `Array.from(set)` / `[...map.values()]`, and do the same for a string.

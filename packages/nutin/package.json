@@ -16,7 +16,7 @@
     "patch": "npm version patch -m 'CI/CD: Bump version to %s'",
     "minor": "npm version minor -m 'CI/CD: Bump version to %s'",
     "major": "npm version major -m 'CI/CD: Bump version to %s'",
-    "test": "echo \"Error: no test specified\" && exit 1",
+    "test": "node --test \"lib/**/*.test.mjs\"",
     "release": "npm publish --access public"
   },
   "keywords": [
