@@ -45,7 +45,7 @@ Only the project folder is checked, so a project inside a larger repository isn'
 
 ## How it works
 
-Your project's `.nutin-meta.json` records the Nutin version it was last generated or updated with, its package manager, language and features. `nutin-update` downloads that version from npm, regenerates the files it produced as a baseline, and compares three versions of each file: the old baseline, your file, and the new version.
+Your project's `.nutin-meta.json` records the Nutin version it was last generated or updated with, its package manager, language, project type and features. `nutin-update` downloads that version from npm, regenerates the files it produced as a baseline, and compares three versions of each file: the old baseline, your file, and the new version.
 
 | Your file | Result |
 |-----------|--------|

@@ -8,6 +8,7 @@ import { PACKAGE_VERSION } from './src/common/package-data.mjs';
 import { FEATURES, findFeatureByCli } from './src/common/feature-registry.mjs';
 import { PACKAGE_MANAGERS } from './src/common/package-json-helper.mjs';
 import { EXTENSION_SURFACES } from './src/common/extension.mjs';
+import { OFFERED_TYPES } from './src/common/project-types.mjs';
 import { addFeatureToProject, addAllFeatures } from './src/add-feature/feature-adder.mjs';
 import { updateProject } from './src/update-app/project-updater.mjs';
 
@@ -42,7 +43,10 @@ export function createAppCommand(command) {
     // Restricted to known managers: the value ends up in shell commands and package.json scripts.
     .addOption(new Option('-p, --package-manager <manager>', 'Specify package manager').choices(PACKAGE_MANAGERS))
     .option('--js-only', 'Generate a plain JavaScript project (no TypeScript)')
-    .addOption(new Option('--extension [surface]', 'Generate a browser extension (Chrome and Firefox): the app is its side panel or popup (the surface is asked when not given)').choices(EXTENSION_SURFACES))
+    .addOption(new Option('--type <type>', 'Project type: webapp (the default), or extension (a Chrome and Firefox browser extension)').choices(OFFERED_TYPES))
+    .addOption(new Option('--surface <surface>', 'With --type extension: the app is the extension\'s side panel or popup (asked when not given)').choices(EXTENSION_SURFACES))
+    /* DEPRECATED: Will be removed in the next major version. */
+    .addOption(new Option('--extension [surface]', 'Deprecated: use --type extension [--surface <surface>]').choices(EXTENSION_SURFACES))
     .action(action('Error creating project', async (projectName, cliOptions) => {
       print.boldSuccess('\n🚀 Welcome to your new nutin app!\n');
       const preferences = await newAppPrompt(projectName, cliOptions);

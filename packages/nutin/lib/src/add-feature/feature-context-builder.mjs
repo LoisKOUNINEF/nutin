@@ -4,6 +4,7 @@ import { PACKAGE_VERSION } from '../common/package-data.mjs';
 import { readProjectMeta } from '../common/project-meta.mjs';
 import { bootstrapProjectMeta } from '../common/meta-bootstrap-prompt.mjs';
 import { realWriter } from '../common/project-writer.mjs';
+import { buildTypeContext } from '../common/project-types.mjs';
 
 export class FeatureContextBuilder {
   // Reads through the writer: with `nutin-add all`, the features added before this one count.
@@ -16,7 +17,7 @@ export class FeatureContextBuilder {
       projectName: packageJson.name,
       packageManager,
       lang: meta.lang ?? 'ts',
-      extension: meta.extension ?? false,
+      ...buildTypeContext(meta),
       ciCommand: getCiCommand(packageManager),
       version: PACKAGE_VERSION,
       ...(meta.features ?? {}),

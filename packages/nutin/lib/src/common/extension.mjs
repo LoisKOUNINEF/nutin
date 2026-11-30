@@ -1,10 +1,11 @@
-// `--extension [surface]`: a browser extension project instead of a web app.
-// The first surface is the default.
+// `--type extension --surface <surface>`: what the app is in the browser. The first surface is the default.
 export const EXTENSION_SURFACES = ['side-panel', 'popup'];
 
-// Base templates an extension project doesn't get.
-// Its page only ever shows index.html, which no route matches. It also can't run on a dev server.
-// Nor does it have SEO pages or i18n, which its build refuses, nor compressed files.
+/* DEPRECATED: Will be removed in the next major version. */
+// The legacy template layout's exclusions (templates/ with no types/ folder, before 3.2.0): base
+// templates an extension project didn't get. nutin-update still builds an older version's tree with them.
+// The current layout puts these files in templates/types/webapp/, and the type map (project-types.mjs)
+// lists what else a type leaves out.
 export const NOT_IN_EXTENSIONS = [
   'src/app/routes.ts.hbs',
   'src/app/guards.ts.hbs',
@@ -19,8 +20,3 @@ export const NOT_IN_EXTENSIONS = [
   'tools/builder/core/app/validate-routes.js.hbs', // no routes (route-keys.js stays: validate-html uses it)
 ];
 
-// Features that can't be added to an extension project, and why.
-export const EXTENSION_INCOMPATIBLE_FEATURES = {
-  docker: 'an extension has no server to containerize',
-  markdown: 'its pages need the router, which extension pages don\'t use',
-};

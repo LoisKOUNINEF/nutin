@@ -1,5 +1,6 @@
 import { getCiCommand } from '../common/package-json-helper.mjs';
 import { PACKAGE_VERSION } from '../common/package-data.mjs';
+import { buildTypeContext } from '../common/project-types.mjs';
 
 export const defaults = {
   projectName: 'my-nutin-app',
@@ -15,7 +16,7 @@ export class ContextBuilder {
       projectName: preferences.projectName,
       packageManager: preferences.packageManager,
       lang: preferences.lang,
-      extension: preferences.extension ?? false,
+      ...buildTypeContext(preferences),
       ciCommand: ciCommand,
       version: version
     };

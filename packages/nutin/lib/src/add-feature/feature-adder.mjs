@@ -10,7 +10,8 @@ import { FeatureContextBuilder } from './feature-context-builder.mjs';
 import { updatePackageJson } from './package-json-updater.mjs';
 import { updateNutinConfig } from './nutin-config-updater.mjs';
 import { patchBaseTemplates } from './base-template-patcher.mjs';
-import { EXTENSION_INCOMPATIBLE_FEATURES } from '../common/extension.mjs';
+import { typeOf, typeName, incompatibilityOf } from '../common/project-types.mjs';
+import { detectType } from '../common/meta-bootstrap-prompt.mjs';
 import { runScriptCommand } from '../common/package-json-helper.mjs';
 import { UserError, isDebug } from '../utils/errors.mjs';
 import { getWorkingTreeStatus, printUndoHint, dirtyTreeError, noGitWarning } from '../common/git.mjs';
@@ -33,8 +34,10 @@ export class FeatureAdder {
     await this.validateProject(projectPath);
 
     const meta = await readProjectMeta(projectPath);
-    if (meta?.extension && EXTENSION_INCOMPATIBLE_FEATURES[feature.key]) {
-      throw new UserError(`${feature.key} can't be added to a browser extension project: ${EXTENSION_INCOMPATIBLE_FEATURES[feature.key]}.`);
+    const type = await this.projectType(projectPath, meta);
+    const reason = incompatibilityOf(type, feature.key);
+    if (reason) {
+      throw new UserError(`${feature.key} can't be added to a ${typeName(type)} project: ${reason}.`);
     }
     if (this.isAlreadyEnabled(meta, feature)) return;
 
@@ -47,15 +50,22 @@ export class FeatureAdder {
     await this.validateProject(projectPath);
 
     const meta = await readProjectMeta(projectPath);
-    const compatible = FEATURES.filter((feature) => !(meta?.extension && EXTENSION_INCOMPATIBLE_FEATURES[feature.key]));
+    const type = await this.projectType(projectPath, meta);
+    const compatible = FEATURES.filter((feature) => !incompatibilityOf(type, feature.key));
     if (compatible.length === 0) {
-      print.gray('No feature can be added to a browser extension project: there is nothing to do.');
+      print.gray(`No feature can be added to a ${typeName(type)} project: there is nothing to do.`);
       return;
     }
     const features = compatible.filter((feature) => !this.isAlreadyEnabled(meta, feature));
     if (features.length === 0) return;
 
     await this.addFeatures(projectPath, features, options);
+  }
+
+  // Without .nutin-meta.json (rebuilt later, when the context is built), from the project's files:
+  // nothing is written before the git check.
+  async projectType(projectPath, meta) {
+    return meta ? typeOf(meta) : (await detectType(projectPath)).type;
   }
 
   isAlreadyEnabled(meta, feature) {
@@ -142,10 +152,9 @@ export class FeatureAdder {
   }
 
   async applyFeatureTemplate(projectPath, feature, context, writer) {
-    const featureTemplateDir = path.join(this.fileGenerator.getTemplatesRoot(), 'features', feature.key);
-
     const skipped = [];
-    await this.fileGenerator.processTemplateDirectory(featureTemplateDir, projectPath, context, { skipExisting: true, skipped, writer });
+    const layers = await this.fileGenerator.featureLayers(feature.key, context);
+    await this.fileGenerator.processLayers(layers, projectPath, context, { skipExisting: true, skipped, writer });
     if (skipped.length > 0) {
       print.gray(`Kept ${skipped.length} file(s) that already exist${isDebug() ? '' : ' (--debug lists them)'}.`);
     }

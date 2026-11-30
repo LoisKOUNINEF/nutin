@@ -87,7 +87,13 @@
 
 - **CLI tests:** the `@nutin/cli` package now has its own tests (`npm test` in `packages/nutin`, Node's built-in test runner). They aren't published.
 
+- **`nutin-new --type <type>`:** `webapp` (default) or `extension`. `--extension [surface]` still works, with a deprecation warning: it's an alias of `--type extension [--surface <surface>]`. `.nutin-meta.json` now records `"type"` (next to `"extension"`, which older versions read).
+
+- **CLI templates are organized by project type:** a shared `base/`, `types/<type>/`, and `branches/` folders for the files that vary by type or feature. Generated projects are unchanged.
+
 ### Fixes
+
+- **`nutin-add` on a browser extension without `.nutin-meta.json`:** `nutin-add docker`, `markdown` or `all` added the feature anyway. It now detects the extension first and refuses, as with a meta.
 
 - **Catalogs warn instead of rendering nothing silently:** `createCatalogComponents()` given a `Set`, a `Map`, a generator or another value without a numeric `length` rendered an empty catalog with no warning. Dev builds now warn and point to `Array.from(set)` / `[...map.values()]`, and do the same for a string.
 

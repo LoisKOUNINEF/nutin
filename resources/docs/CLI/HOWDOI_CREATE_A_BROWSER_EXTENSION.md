@@ -3,12 +3,12 @@
 Nutin can generate a Manifest V3 extension for Chrome and Firefox. Its UI is a normal Nutin app, shown in the browser's **side panel** (Firefox: the sidebar) or in a **popup** opened from the toolbar button. The choice is made when the project is created; it can't be added to an existing project.
 
 ```bash
-nutin-new my-extension --extension side-panel
-nutin-new my-extension --extension popup
-nutin-new my-extension --extension            # asks which one
+nutin-new my-extension --type extension --surface side-panel
+nutin-new my-extension --type extension --surface popup
+nutin-new my-extension --type extension                   # asks which one
 ```
 
-`--extension` takes an optional value, so the word after it is read as the surface: write the project's name first (`nutin-new my-app --extension`), or give the surface (`nutin-new --extension popup my-app`).
+`--extension [surface]`, from earlier versions, still works but is deprecated.
 
 `--js-only` works too.
 

@@ -5,6 +5,7 @@ import { print } from '../utils/print.mjs';
 import { UserError } from '../utils/errors.mjs';
 import { PACKAGE_VERSION as packageVersion, META_FILE_NAME, CHANGELOG_URL } from '../common/package-data.mjs';
 import { readProjectMeta, updateProjectMeta } from '../common/project-meta.mjs';
+import { typeOf } from '../common/project-types.mjs';
 import { fetchOldTemplates } from './fetch-old-templates.mjs';
 import { parseVersion, compareVersions, assertValidVersion } from './version-compare.mjs';
 import { bootstrapProjectMeta } from '../common/meta-bootstrap-prompt.mjs';
@@ -134,7 +135,7 @@ export class ProjectUpdater {
 
     if (toUpdate.length === 0 && toAdd.length === 0 && conflicts.length === 0 && !i18nMigration) {
       print.boldSuccess('\n✅ Nothing to update.');
-      await updateProjectMeta(projectPath, { version: packageVersion }, writer);
+      await updateProjectMeta(projectPath, { version: packageVersion, type: typeOf(meta) }, writer);
       if (dryRun) writer.printPlan(projectPath);
       return;
     }
@@ -204,8 +205,10 @@ export class ProjectUpdater {
       await writeUpdateReport(projectPath, { merged, conflicted, binaryConflicts, manualSteps }, meta.version, packageVersion, writer);
     }
 
+    // type: written for metas from before it existed (they only had `extension`).
     await updateProjectMeta(projectPath, {
       version: packageVersion,
+      type: typeOf(meta),
       unmergedFiles: conflicted.map(({ relPath }) => relPath),
     }, writer);
 

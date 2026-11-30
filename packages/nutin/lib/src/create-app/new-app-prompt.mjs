@@ -2,7 +2,9 @@ import inquirer from 'inquirer';
 import { defaults } from './context-builder.mjs';
 import { PACKAGE_MANAGERS } from '../common/package-json-helper.mjs';
 import { EXTENSION_SURFACES } from '../common/extension.mjs';
+import { DEFAULT_TYPE } from '../common/project-types.mjs';
 import { UserError } from '../utils/errors.mjs';
+import { print } from '../utils/print.mjs';
 
 export async function newAppPrompt(initialName, cliOptions = {}) {
 
@@ -39,9 +41,9 @@ export async function newAppPrompt(initialName, cliOptions = {}) {
     packageManager = pmPreference.packageManager;
   }
 
-  // --extension alone (commander gives `true`) asks which surface; without the flag it's a web app.
-  let extension = cliOptions.extension ?? false;
-  if (extension === true) {
+  const { type, surface } = resolveType(cliOptions);
+  let extension = surface ?? false;
+  if (type === 'extension' && !extension) {
     const surfacePreference = await inquirer.prompt([
       {
         type: 'select',
@@ -61,8 +63,34 @@ export async function newAppPrompt(initialName, cliOptions = {}) {
     projectName,
     packageManager,
     lang: cliOptions.jsOnly ? 'js' : 'ts',
+    type,
     extension,
   };
+}
+
+// --type, --surface and the deprecated --extension [surface] → { type, surface? }.
+// An extension without a surface asks for it.
+export function resolveType({ type, surface, extension } = {}) {
+  let legacySurface;
+  /* DEPRECATED: Will be removed in the next major version. */
+  if (extension !== undefined) {
+    print.warn('--extension is deprecated: use --type extension (and --surface <surface>).');
+    if (type && type !== 'extension') {
+      throw new UserError(`--extension can't be combined with --type ${type}.`);
+    }
+    if (typeof extension === 'string') {
+      if (surface && surface !== extension) {
+        throw new UserError(`--extension ${extension} and --surface ${surface} don't agree.`, { hint: 'Use --type extension --surface <surface>.' });
+      }
+      legacySurface = extension;
+    }
+  }
+
+  const resolvedType = type ?? (extension !== undefined ? 'extension' : DEFAULT_TYPE);
+  if (surface && resolvedType !== 'extension') {
+    throw new UserError(`--surface only applies to --type extension, not --type ${resolvedType}.`);
+  }
+  return { type: resolvedType, surface: surface ?? legacySurface };
 }
 
 function validateProjectName(input) {

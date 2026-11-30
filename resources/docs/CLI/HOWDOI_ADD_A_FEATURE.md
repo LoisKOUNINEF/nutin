@@ -60,4 +60,4 @@ Projects created before Nutin recorded it have no `.nutin-meta.json`. `nutin-add
 
 ## Browser extensions
 
-`docker` and `markdown` can't be added to a project created with `--extension`: an extension has no server, and Markdown pages need the router, which extension pages don't use.
+`docker` and `markdown` can't be added to a project created with `--type extension`: an extension has no server, and Markdown pages need the router, which extension pages don't use.

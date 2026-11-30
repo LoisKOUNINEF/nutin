@@ -6,7 +6,7 @@ import { realWriter } from '../common/project-writer.mjs';
 
 const fs = fsExtra.default;
 
-// Base templates may carry `{{#if <featureKey>}}` blocks.
+// The project's own templates may carry `{{#if <featureKey>}}` blocks.
 // New projects render them with the feature off.
 // This brings an existing project's files in line once the feature is added,
 // by rendering each gated template with and without the feature and applying the difference as a patch.
@@ -15,13 +15,14 @@ function gatesOnFeature(source, featureKey) {
   return new RegExp(`\\{\\{[#^]?(if|unless)\\s+${featureKey}\\b`).test(source);
 }
 
-async function findGatedTemplates(dir, featureKey, found = []) {
-  for (const entry of await fs.readdir(dir, { withFileTypes: true })) {
-    const entryPath = path.join(dir, entry.name);
-    if (entry.isDirectory()) {
-      await findGatedTemplates(entryPath, featureKey, found);
-    } else if (entry.name.endsWith('.hbs') && gatesOnFeature(await fs.readFile(entryPath, 'utf8'), featureKey)) {
-      found.push(entryPath);
+// [{ templatePath, relDir }]: the gated templates, with the folder they're generated in.
+async function findGatedTemplates(fileGenerator, featureKey, context) {
+  const layers = await fileGenerator.projectLayers(fileGenerator.getTemplatesRoot(), context);
+  const found = [];
+  for (const entry of await fileGenerator.listTemplates(layers, context)) {
+    if (!entry.templatePath?.endsWith('.hbs')) continue;
+    if (gatesOnFeature(await fs.readFile(entry.templatePath, 'utf8'), featureKey)) {
+      found.push({ templatePath: entry.templatePath, relDir: path.dirname(entry.relPath) });
     }
   }
   return found;
@@ -90,16 +91,15 @@ function applyInsertions(current, insertions) {
 }
 
 export async function patchBaseTemplates(projectPath, feature, context, fileGenerator, writer = realWriter) {
-  const baseDir = path.join(fileGenerator.getTemplatesRoot(), 'base');
-  const templates = await findGatedTemplates(baseDir, feature.key);
+  const templates = await findGatedTemplates(fileGenerator, feature.key, context);
 
-  for (const templatePath of templates) {
+  for (const { templatePath, relDir } of templates) {
     const fileName = path.basename(templatePath);
     const before = await fileGenerator.isRenderTemplateFile(templatePath, fileName, { ...context, [feature.key]: false });
     const after = await fileGenerator.isRenderTemplateFile(templatePath, fileName, context);
     if (!before || !after || before.content === after.content) continue;
 
-    const relativePath = path.join(path.relative(baseDir, path.dirname(templatePath)), after.outputFileName);
+    const relativePath = path.join(relDir, after.outputFileName);
     const targetPath = path.join(projectPath, relativePath);
     const patch = Diff.createPatch(relativePath, before.content, after.content);
 

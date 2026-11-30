@@ -2,6 +2,7 @@ import path from 'path';
 import * as fsExtra from 'fs-extra';
 import { getCiCommand, detectPackageManager, PACKAGE_MANAGERS } from '../common/package-json-helper.mjs';
 import { PACKAGE_VERSION as packageVersion } from '../common/package-data.mjs';
+import { buildTypeContext } from '../common/project-types.mjs';
 
 const fs = fsExtra.default;
 
@@ -14,7 +15,7 @@ export class UpdateContextBuilder {
       projectName: packageJson.name,
       packageManager,
       lang: meta.lang ?? 'ts',
-      extension: meta.extension ?? false,
+      ...buildTypeContext(meta),
       ...meta.features,
       ciCommand: getCiCommand(packageManager),
     };

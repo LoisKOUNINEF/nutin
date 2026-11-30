@@ -6,7 +6,7 @@ import { FEATURES } from './feature-registry.mjs';
 import { detectPackageManager } from './package-json-helper.mjs';
 import { writeProjectMeta } from './project-meta.mjs';
 import { META_FILE_NAME, PACKAGE_VERSION } from './package-data.mjs';
-import { EXTENSION_INCOMPATIBLE_FEATURES } from './extension.mjs';
+import { DEFAULT_TYPE, typeName, incompatibilityOf } from './project-types.mjs';
 import { UserError } from '../utils/errors.mjs';
 
 const fs = fsExtra.default;
@@ -19,12 +19,14 @@ async function detectLang(projectPath) {
   return hasMainJs && !hasMainTs ? 'js' : 'ts';
 }
 
-// A browser extension project has src/extension/manifest.json. false for a web app.
-async function detectExtension(projectPath) {
+// { type, extension }: a browser extension project has src/extension/manifest.json (extension: its surface).
+export async function detectType(projectPath) {
   const manifestPath = path.join(projectPath, 'src', 'extension', 'manifest.json');
-  if (!(await fs.pathExists(manifestPath))) return false;
-  const manifest = await fs.readFile(manifestPath, 'utf-8');
-  return manifest.includes('default_popup') ? 'popup' : 'side-panel';
+  if (await fs.pathExists(manifestPath)) {
+    const manifest = await fs.readFile(manifestPath, 'utf-8');
+    return { type: 'extension', extension: manifest.includes('default_popup') ? 'popup' : 'side-panel' };
+  }
+  return { type: DEFAULT_TYPE, extension: false };
 }
 
 // writer: see project-writer.mjs (a dry run asks the same questions, and records the write).
@@ -35,8 +37,8 @@ export async function bootstrapProjectMeta(projectPath, writer) {
       `No ${META_FILE_NAME} found for this project, and this shell is non-interactive, so it can't be reconstructed.`,
       {
         hint: `Run this command again in a terminal to answer a couple of questions, or create ${META_FILE_NAME} yourself, e.g. ` +
-          `{ "version": "${PACKAGE_VERSION}", "packageManager": "npm", "lang": "ts", "extension": false, "features": { "docker": false, "markdown": false } } ` +
-          '("lang": "js" for a --js-only project, "extension": "popup" or "side-panel" for a browser extension).',
+          `{ "version": "${PACKAGE_VERSION}", "packageManager": "npm", "lang": "ts", "type": "webapp", "extension": false, "features": { "docker": false, "markdown": false } } ` +
+          '("lang": "js" for a --js-only project; "type": "extension" with "extension": "popup" or "side-panel" for a browser extension).',
       },
     );
   }
@@ -53,9 +55,9 @@ export async function bootstrapProjectMeta(projectPath, writer) {
     },
   ]);
 
-  const extension = await detectExtension(projectPath);
-  // Features an extension can't have: nothing to ask.
-  const featureChoices = FEATURES.filter((feature) => !(extension && EXTENSION_INCOMPATIBLE_FEATURES[feature.key]));
+  const { type, extension } = await detectType(projectPath);
+  // Features this type can't have: nothing to ask.
+  const featureChoices = FEATURES.filter((feature) => !incompatibilityOf(type, feature.key));
   const { features } = featureChoices.length === 0 ? { features: [] } : await inquirer.prompt([
     {
       type: 'checkbox',
@@ -69,7 +71,7 @@ export async function bootstrapProjectMeta(projectPath, writer) {
   const lang = await detectLang(projectPath);
   const flags = Object.fromEntries(FEATURES.map((f) => [f.key, features.includes(f.key)]));
 
-  const kind = `${lang === 'js' ? 'a JavaScript' : 'a TypeScript'} ${extension ? `browser extension (${extension})` : 'project'}`;
+  const kind = `${lang === 'js' ? 'a JavaScript' : 'a TypeScript'} ${type === DEFAULT_TYPE ? 'project' : typeName(type)}${extension ? ` (${extension})` : ''}`;
   print.gray(`Detected ${kind} using ${packageManager} — edit ${META_FILE_NAME} if that's wrong.`);
-  return writeProjectMeta(projectPath, { version: version.trim(), packageManager, lang, extension, ...flags }, writer);
+  return writeProjectMeta(projectPath, { version: version.trim(), packageManager, lang, type, extension, ...flags }, writer);
 }

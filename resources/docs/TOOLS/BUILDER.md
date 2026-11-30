@@ -43,7 +43,7 @@
 
 ### Browser extension projects
 
-- *with `--extension`:* after esbuild (and hashing, in production), write one unpacked extension per browser in `extension.browsers` into `dist/<browser>`: the built page and assets (without the copied sources), `background.js` (bundled from `src/extension/background.ts` with `builder.esbuild`'s settings) and `manifest.json` (version from `package.json`, Firefox's derived from Chrome's). Nothing is compressed. See [How do I create a browser extension?](../CLI/HOWDOI_CREATE_A_BROWSER_EXTENSION.md)
+- *with `--type extension`:* after esbuild (and hashing, in production), write one unpacked extension per browser in `extension.browsers` into `dist/<browser>`: the built page and assets (without the copied sources), `background.js` (bundled from `src/extension/background.ts` with `builder.esbuild`'s settings) and `manifest.json` (version from `package.json`, Firefox's derived from Chrome's). Nothing is compressed. See [How do I create a browser extension?](../CLI/HOWDOI_CREATE_A_BROWSER_EXTENSION.md)
 
 ### Final step
 
