@@ -6,18 +6,17 @@ This project was generated with Nutin {{version}}.
 
 ```
 src/
-  app/            application code (components, views, services)
+  app/            application code (components, {{#if router}}views, {{/if}}services)
   assets/         images, fonts, … — copied as they are into dist/src/assets
   core/           Nutin framework internals — see "Nutin" section before editing
   styles/         project-level Sass
-{{#if extension}}
-  extension/      browser extension: manifest.json (Chrome's) and background.ts
-{{/if}}
-{{#unless extension}}
+{{#> agents-architecture}}
+{{/agents-architecture}}
+{{#if seo}}
 config/           SEO configuration (seo.json)
-{{/unless}}
+{{/if}}
 public/           copied as it is to the root of dist/src (favicon, robots.txt, .well-known/, …)
-tools/            builder, {{#unless extension}}dev server, {{/unless}}generator, testin-nutin runner, docker (optional)
+tools/            builder, {{#if dev}}dev server, {{/if}}generator, testin-nutin runner, docker (optional)
 nutin.config.js   build/feature config — see below
 .nutin-meta.json  Nutin version, package manager, enabled features (source of truth for what's installed)
 ```
@@ -25,49 +24,46 @@ nutin.config.js   build/feature config — see below
 ## Conventions
 
 - Favor small, composable components.
-{{#if extension}}
-- This is a browser extension ({{extension}}): no router and no views. `main.ts` mounts `AppComponent` (`src/app/components/app/`); build the page from its child components. See "Browser extension".
-{{else}}
+{{#if router}}
 - One `View` = one route.
 {{/if}}
+{{#> agents-conventions}}
+{{/agents-conventions}}
 - Import framework code from the `core/index.js` barrel — do not deep-import into `core/`. App elements have no barrels: import them by file path.
 {{#if (eq lang "ts")}}
-- Framework types (`Nutin.ComponentConfig`, `Nutin.ComponentOptions`, `Nutin.CatalogConfig`, `Nutin.Template`, `Nutin.Routes`, `Nutin.RouteGuard`, `Nutin.RequestConfig`, …) live in the global `Nutin` namespace declared in `core/internals.d.ts` — use them without importing. App events extend it in `src/app/globals.d.ts` (`declare namespace Nutin { interface AppEventMap { … } }`).
+- Framework types (`Nutin.ComponentConfig`, `Nutin.ComponentOptions`, `Nutin.CatalogConfig`, `Nutin.Template`, {{#if router}}`Nutin.Routes`, `Nutin.RouteGuard`, {{/if}}`Nutin.RequestConfig`, …) live in the global `Nutin` namespace declared in `core/internals.d.ts` — use them without importing. App events extend it in `src/app/globals.d.ts` (`declare namespace Nutin { interface AppEventMap { … } }`).
 {{/if}}
-- `src/app/` layout is free; `components/`, `views/`, `services/` is the default suggestion.
-- Each dynamic `import()` becomes its own chunk, fetched the first time it runs. Prod builds only give hashed names to `bundle.js`, `main.css` and `chunks/`: files from `public/` and `src/assets/` keep theirs.
+- `src/app/` layout is free; `components/`, {{#if router}}`views/`, {{/if}}`services/` is the default suggestion.
+{{#> agents-bundles}}
+{{/agents-bundles}}
 
 ## Commands
 
-{{#unless extension}}
+{{#if dev}}
 - Serve: `{{packageManager}} run serve` (build + serve), `{{packageManager}} run serve:prod` (prod build + serve), `{{packageManager}} run serve:only` (no rebuild), `{{packageManager}} run dev` (watch mode, reloads the page after each rebuild). Port defaults to 9090; override with `-- --port <n>` or `PORT=<n>`.
-{{/unless}}
+{{/if}}
 - Build: `{{packageManager}} run build` (dev) or `{{packageManager}} run build:prod` (production). Opt-in dependencies (Tailwind, `markdown`) are installed after a prompt in an interactive terminal (`-- -y` skips it). Outside one, a dev build installs them only with `-- -y` (or `NUTIN_ASSUME_YES`), and a prod build never does: install them first (CI, Docker).
 {{#if (eq lang "ts")}}- Type check only: `{{packageManager}} run typecheck` (`tsc --noEmit` on the merged templates; `dist/` is left as it is). Use it in CI instead of a plain `tsc --noEmit`, which reports every template-only `data-event` handler as unused.
-{{/if}}{{#if extension}}- Extension: `{{packageManager}} run build` writes `dist/chrome` and `dist/firefox` (load them unpacked). `{{packageManager}} run package:extension` (or `:chrome`/`:firefox`) runs a prod build and writes the store ZIPs `dist/<name>-<browser>-<version>.zip` + `.sha256` (needs the `zip` command); `{{packageManager}} run validate:extension` checks them (`-- --tag vX.Y.Z` on a release); `{{packageManager}} run lint:extension` runs `web-ext lint` on `dist/firefox`.
-{{/if}}- Generate: `{{packageManager}} run generate ELEMENT ELEMENT_NAME` (`ELEMENT` = `component`/{{#if router}}`view`/{{/if}}`service`; `ELEMENT_NAME` may be a nested path, generated in `src/app/<path>/`; fails if that folder already exists and isn't empty; `--dry-run` lists the files without writing them).
+{{/if}}
+{{#> agents-commands}}
+{{/agents-commands}}
+- Generate: `{{packageManager}} run generate ELEMENT ELEMENT_NAME` (`ELEMENT` = `component`/{{#if router}}`view`/{{/if}}`service`; `ELEMENT_NAME` may be a nested path, generated in `src/app/<path>/`; fails if that folder already exists and isn't empty; `--dry-run` lists the files without writing them).
 - Test: `{{packageManager}} run testin-nutin` (build + run), `{{packageManager}} run testin-nutin:only` (no rebuild: it warns when sources changed after the last successful build, e.g. after a failed one), `{{packageManager}} run testin-nutin:watch`, `{{packageManager}} run testin-nutin:coverage`, `{{packageManager}} run testin-nutin:verbose`.
 - Update Nutin: `nutin-update` refuses to run unless the project is committed (no changes, no untracked files; `--allow-dirty` skips the check). Files edited here that also changed upstream are merged three-way; overlapping edits get `diff3` conflict markers, and the project won't build, nor will `nutin-update` run again, until they're resolved (listed in `.nutin-meta.json`'s `unmergedFiles` and `NUTIN-UPDATE-REPORT.md`).
 
-{{#if extension}}
-## Browser extension
-
-- Surface: {{#if (eq extension "popup")}}the toolbar popup (`action.default_popup`){{else}}Chrome's side panel / Firefox's sidebar (`side_panel`, turned into `sidebar_action` for Firefox){{/if}}. The page is `chrome-extension://<id>/index.html` and never changes: don't add `AppRouter`, `routes.ts` or views. To show other screens, switch child components (`data-component="${config.screen}"`).
-- Use `chrome.*` only through `src/app/services/chrome-api/chrome-api.service.ts` (`chromeApiService`); add a method there for each new API. It reads `chrome` on every call, so tests can install a fake first (testin-nutin has one: `tools/testin-nutin/mocks/fake-chrome.js`, `installFakeChrome({ url })` / `uninstallFakeChrome()`). `chrome.*` calls can reject (extension reloaded under an open page, storage quota): report the error in the page.
-- `src/extension/manifest.json` is Chrome's; the build writes `dist/<browser>/manifest.json`, with `version` from `package.json`; Firefox's manifest is derived from Chrome's, with `extension.geckoId` from `nutin.config.js` (permanent once released). Keep permissions minimal: reading the active tab's URL needs `"tabs"`.
-- Files the extension needs (icons, `_locales/`, fonts and their licenses) go in `public/` or `src/assets/` (see "Architecture"). Bundle everything: no remote scripts or fonts.
-- `src/extension/background.ts` is bundled separately with `builder.esbuild`'s settings (its `console` calls are dropped in prod). Firefox runs it as a background script, Chrome as a service worker: no DOM, and no state kept between events.
-- No dev server: `chrome.*` doesn't exist on an `http://` page. After a build, reload the extension (`chrome://extensions`, or `about:debugging` in Firefox) and reopen the {{#if (eq extension "popup")}}popup{{else}}panel{{/if}}.
-- No i18n, SEO files, `View`, `Navigation` or `registerGlobals`: an extension's core doesn't have them, and its `nutin.config.js` has no `i18n` or `generateSEOFiles` (i18n puts the language in the URL, SEO files prerender routes).
-
-{{/if}}
+{{#> agents-type-section}}
+{{/agents-type-section}}
 ## Base classes
 
 ```
-Service<T>          — app-wide singleton (router, event bus, i18n, http client, pipe registry, app-specific services)
+Service<T>          — app-wide singleton ({{#if router}}router, {{/if}}event bus, {{#if i18n}}i18n, {{/if}}http client, pipe registry, app-specific services)
 BaseComponent<T>     — render/destroy engine, data-* parsing, children
+{{#if router}}
 ├── Component        — reusable, non-routed UI; config/props + data-bind
 └── View              — one per route; mounted/unmounted by the Router
+{{else}}
+└── Component        — reusable UI; config/props + data-bind
+{{/if}}
 ```
 
 - `render()`: `onBeforeRender()` → sanitize the template and insert the resulting nodes (`SecurityHelper.sanitizeToFragment()`, never assigned to `innerHTML`) → mount children (`data-component`/`data-catalog`) → parse `data-i18n`/`data-pipe` → bind `data-event` listeners → `onAfterRender()`. Runs in full on every `render()` call — no virtual DOM/diffing; only children with `keep`/`keepBy` are kept (see "Children components"). For many updates per second (animation frames, game loops, live data), don't call `render()`: give the component a public method that patches its own `this.element` (e.g. `paint(state)`) and call it from the loop, instead of writing into its DOM from outside. For panels fed by the same loop, have the method compare against the last value and only touch the DOM when it changed.
@@ -141,7 +137,7 @@ Only defaults that leave the page are cancelled: link clicks (`<a href>`, unless
 {{else}}Typed facade — each `on*` subscriber returns a closure you call directly to unsubscribe (`const off = Lifecycle.onAfterRender(cb); ...; off();`), no need to keep the original callback reference around for `off()`:
   - `Lifecycle` — `beforeRender`/`afterRender`/`beforeDestroy`/`afterDestroy`, each with its `on*` subscriber.
 {{/if}}
-{{#unless extension}}
+{{#if router}}
 - `AppRouter(routes)` — call once in `main.ts` (optional: without it, mount components into any element with `new X(el).render()`; the build then skips the `routes` and `#app` checks, unless `generateSEOFiles` is on; a mount target that isn't found logs a `console.error` in development; testin-nutin's framework tests still mount into `#app`, see "Testing"). Routes support `:param`/`:param?`, per-route guards and lazy views:
   - Route params (`/users/:id`): in the view, `this.getRouteParam('id')`, `getRouteParams()`, `hasRouteParam(key)`. Values are URL-decoded.
   - Query params (`?tab=settings`), on every route, `/` included: in the view, `this.getQueryParam('tab')`, `getQueryParams()`, `hasQueryParam(key)`. Values are decoded, and a repeated key keeps its last value. They are kept apart from route params. From anywhere else: `AppRouter`'s `getQueryParams()`/`getQueryParam(key)` and `getCurrentParams()`/`getParam(key)`.
@@ -153,18 +149,18 @@ Only defaults that leave the page are cancelled: link clicks (`<a href>`, unless
   - Focus: after each in-app navigation (not the first load or `Navigation.reload()`), focus moves to the view's `<h1>`, else the `<h1>` in `<main>`, else the view element, with `document.title` announced in a polite live region in that last case only (a focused heading is read by screen readers). Give each view an `<h1>`.
   - `document.title` comes from `View.documentTitle()` if overridden, else `config/seo.json`'s title (with `generateSEOFiles`), the `<viewName>.title` translation, then `viewName`.
 - `registerGlobals({ before?, after? })` — each entry is `{ component, id }` (a bare class, constructed internally); mounts them outside `<main id="app">` (`before`/`after` control placement relative to it), stamping each root element with `id`. `hideGlobals(ids)`/`revealGlobals(ids)` (same module) toggle visibility by those ids from any component or view. Call once in `main.ts`.
-{{/unless}}
+{{/if}}
 - `AppHttpClient` — `get<T>(endpoint, config?)`, `delete<T>(endpoint, config?)`, `post/put/patch<T>(endpoint, data?, config?)`; non-OK responses throw `HttpError` (from core).
   - `config`{{#if (eq lang "ts")}} (`Nutin.RequestConfig`){{/if}}: `queryParams` (`{ page: 2, tag: ['a', 'b'] }` → `?page=2&tag=a&tag=b`; `null`/`undefined` values are left out; build URLs this way rather than by concatenating a query string), `headers`, `timeout` (ms), `signal`, and `credentials`/`cache`/`referrerPolicy`/`redirect`, passed to `fetch` as-is.
   - For an API with its own base URL or headers, subclass it: `class ApiClient extends HttpClient` (constructor `(baseUrl, defaultHeaders, { trustedAPIs })`), used through `ApiClient.getInstance(…)`. Relative endpoints resolve against the page origin, or against the base URL, which rejects endpoints leaving it. Build paths from values with ``path`/users/${id}` `` (encoded `/` and `\` in paths are rejected unless the API is in the `trustedAPIs` option).
   - A followed redirect that ends outside the base URL (or the requested origin) throws. Custom headers (e.g. `X-Api-Key`, unlike `Authorization`) are forwarded on cross-origin redirects: pass `redirect: 'error'` to APIs using them.
   - FormData/Blob/`URLSearchParams` bodies are sent as-is, and `Content-Type: application/json` is only set for JSON bodies. 204/205 and empty bodies → `undefined`; `application/json` and `+json` responses are parsed.
   - `addRequestInterceptor((url, options) => …)` / `addResponseInterceptor((response) => …)`: each response interceptor gets its own clone, so reading its body is safe.
-{{#unless extension}}
+{{#if i18n}}
 - `I18nService` — `translate(key, fallback?)`, `setCurrentLanguage(lang)`, `onLanguageChange(cb)` (returns its unsubscribe function), `getTranslationObject(key)`, `currentLanguage`/`defaultLanguage`/`languages`. The language list comes from `nutin.config.js`'s `i18n` (the first language is the default). `initI18n()` (same module) loads the translations when `i18n` is enabled and does nothing otherwise; `main.ts` awaits it before starting the app. With `i18n: []` (or `false`), prod builds drop the i18n code unless app code references `I18nService`.
   - Translations live next to the element that uses them, in `<folder>/locales/<lang>.json`, and are keyed by the folder's name: `src/app/components/my-card/locales/en.json`'s `"title"` is `my-card.title` (`data-i18n="my-card.title"`). Two folders with the same name anywhere under `src/app/` fail the build. Lookup order: the current language, the default language, the element's own text, then the key itself.
   - Links: write root-relative `href`s without the language prefix (`<a href="/docs">`). With i18n on, the current `/<lang>` prefix and a trailing slash are added at render (`/en/docs/`), and `Navigation.navigateTo()` strips them again. External, relative and file links (`/files/guide.pdf`) are left as written.
-{{/unless}}
+{{/if}}
 - `AppPipeRegistry` — `register(name, fn)` / `apply(name, value, args)`; backs `data-pipe`.
 
 ## Styling
@@ -179,7 +175,7 @@ Only defaults that leave the page are cancelled: link clicks (`<a href>`, unless
 
 ## Pipes
 
-Built-in pipes (args in `data-pipe="name:arg1,arg2"`). A new app registers none: call `registerPipes()` in `main.ts` for all of them, or register only the ones used, e.g. `AppPipeRegistry.register('date', datePipe)`. Each one is exported from core as `<name>Pipe` (`datePipe`, `capitalizeAllPipe`…), and the bundle leaves out the ones never registered:
+Built-in pipes (args in `data-pipe="name:arg1,arg2"`). A new app registers none: call `registerPipes()` in {{#> agents-startup-file}}`main.ts`{{/agents-startup-file}} for all of them, or register only the ones used, e.g. `AppPipeRegistry.register('date', datePipe)`. Each one is exported from core as `<name>Pipe` (`datePipe`, `capitalizeAllPipe`…), and the bundle leaves out the ones never registered:
 
 - `currency:currency,locale` (defaults `USD`, the page's language), `date:locale,format,time,pattern` (defaults the page's language, `long`), `number:decimals` (`toFixed`, default `0`). The page's language is `<html lang>` (set by i18n), else `en`; leave the locale empty to keep it (`date:,short`). `date` formats: `long`, `short`, `numeric`, `time`. `numeric` follows the locale's order (`10/28/2026` in `en-US`) unless a pattern gives it, with `YYYY`/`YY`/`MM`/`DD` and any separator (`date:,numeric,false,DD/MM/YYYY`).
 - `uppercase`, `lowercase`, `capitalize`, `capitalizeAll`, `truncate:length,suffix` (defaults `50`, `...`)
@@ -192,20 +188,18 @@ Add your own with `AppPipeRegistry.register(name, (value, ...args) => string)`; 
 ### `nutin.config.js`
 
 Central options/tools config (see the inline comments for details):
-{{#if extension}}- `tailwind` — top-level feature toggle (styles the extension's pages).
-- `extension.{browsers, geckoId}` — the browsers to build for, and Firefox's add-on id.
-{{else}}- `i18n` — the language codes, the default first (`['en', 'fr']`); `[]` disables i18n. `true` still works but means English only (the build warns).
-- `tailwind`, `generateSEOFiles` — top-level feature toggles.
-{{/if}}- `dockerPorts`, `markdownSources` — options of the `docker`/`markdown` features, only present once added with `nutin-add <feature>`.
+{{#> agents-config}}
+{{/agents-config}}
+- `dockerPorts`, `markdownSources` — options of the `docker`/`markdown` features, only present once added with `nutin-add <feature>`.
 - `builder.{sass.paths, esbuild}` — build pipeline behavior.
 - `testinNutin.{includeFramework, includeTools, includeApp, isolate, jsdomOptions}` — test discovery/environment (`isolate.files`: test files run each in their own worker and jsdom window, e.g. for custom elements; `isolate.loadTimeout`: seconds each may take to load; an array is the files alone).
 
-{{#unless extension}}
+{{#if seo}}
 ### `config/seo.json`
 
 Consumed by builder (production only) to generate static HTML per route. Unused if `nutin.config.js -> generateSEOFiles` is disabled. Dynamic routes (`/blog/:slug`) are written at their real URL from `mockParams` (or `outputPath`). Route guards run first, as an anonymous visitor: a route they block or redirect isn't prerendered nor listed in `sitemap.xml`.
 
-{{/unless}}
+{{/if}}
 ## Security
 
 Write every template with the `html` tag (`import { html, raw } from` core): `templateFn = (task) => html\`<li>${task.name}</li>\``. Every `${}` is HTML-escaped, whatever the data's source (input, HTTP, localStorage). Nested `html` results are inserted as-is, and arrays are inserted item by item (no `.join('')`). For lists of markup, use `nutinFor` (below), with events bound to the component's own handlers (`data-event="click:_pick:@dataset:id"`). For items with their own behaviour or state, or that must be kept across renders, use `createCatalogComponents()` (see "Children components"). Unquoted attribute values (`title=${x}`) are quoted automatically. A plain value in tag position (`<input ${x}>`) is filtered like `raw()` there: plain attributes stay, handlers, bindings and script URLs are dropped. Wrap HTML you want rendered in `raw()`: it's parsed in place at render (works inside `<svg>`/`<table>`) and loses Nutin's binding attributes (`data-event`, `data-component`, `data-catalog`, `data-bind`, `data-i18n`, `data-pipe*`). `trustedRaw()` keeps them, for markup you wrote yourself (e.g. compiled Markdown). An untagged template literal escapes nothing, and the build warns about each one containing `${}`.
@@ -221,9 +215,9 @@ Every `render()` also sanitizes the template (`SecurityHelper.sanitizeToFragment
 Nutin's own hand-built test runner + jsdom - not Jest. Tests are plain JavaScript (`*.test.js` importing the compiled `#root/dist/...` output){{#if (eq lang "ts")}}, so they aren't type-checked{{/if}}. `describe`/`it` (`test` is an alias of `it`), `beforeAll`/`beforeEach`/`afterEach`/`afterAll` (one of each per suite, no stacking - anywhere inside the `describe` statement, not top-level). `it.todo(name)` lists a pending test; `it.skip`/`describe.skip` skip, `it.only`/`describe.only` run only those tests (any `.only` skips the rest of the run, don't leave one in). All globals — no imports needed in test files.
 
 - Matchers: `toBe`, `toEqual`, `toContain`, `toBeTruthy`/`toBeFalsy`, `toBeDefined`/`toBeUndefined`, `toBeInstanceOf`, `toHaveBeenCalled`/`toHaveBeenCalledWith`, `toBeLessThan`/`toBeGreaterThan`, `toThrow` — each has a `.not` counterpart.
-- `spyOn(obj, 'method')` returns `.calls`/`.callCount`/`.lastCall`, `.andCallFake(fn)`/`.andReturn(v)`, `.restore()` — unlike mocks, calls pass through by default. Core helpers exported as namespaces (`NavigationManager`, `SecurityHelper`, `TokenHelper`) are read-only modules and can't be spied on: spy on what they call (e.g. `window.history.replaceState`) or check the effect.
-- `tools/testin-nutin/mocks/` has ready-made `MockEventBus`/`MockHttpClient`/`MockI18n`/`MockRouter`.
-- `useEventBus(bus)` (from `core/index.js`) routes every `subscribe`/`once`/`emit`/`off` made through `AppEventBus` to `bus`, e.g. a `MockEventBus`: components' `listen()`, the `Navigation`/`Lifecycle` facades, the router, i18n and app services alike. `useEventBus(null)` restores the real bus. A subscription stays on the bus it was made on: install it before mounting or initializing (`beforeEach`), restore it after destroying (`afterEach`).
+- `spyOn(obj, 'method')` returns `.calls`/`.callCount`/`.lastCall`, `.andCallFake(fn)`/`.andReturn(v)`, `.restore()` — unlike mocks, calls pass through by default. Core helpers exported as namespaces ({{#if router}}`NavigationManager`, {{/if}}`SecurityHelper`, `TokenHelper`) are read-only modules and can't be spied on: spy on what they call ({{#if router}}e.g. `window.history.replaceState`{{else}}e.g. the DOM method{{/if}}) or check the effect.
+- `tools/testin-nutin/mocks/` has ready-made `MockEventBus`/`MockHttpClient`{{#if i18n}}/`MockI18n`{{/if}}{{#if router}}/`MockRouter`{{/if}}.
+- `useEventBus(bus)` (from `core/index.js`) routes every `subscribe`/`once`/`emit`/`off` made through `AppEventBus` to `bus`, e.g. a `MockEventBus`: components' `listen()`, {{#if router}}the `Navigation`/`Lifecycle` facades, the router, i18n{{else}}the `Lifecycle` facade{{/if}} and app services alike. `useEventBus(null)` restores the real bus. A subscription stays on the bus it was made on: install it before mounting or initializing (`beforeEach`), restore it after destroying (`afterEach`).
 - `useFakeTimers()`/`useRealTimers()`/`advanceTimersByTime(ms)`/`runAllTimers()` for time-dependent code; `flushPromises()` for pending promises.
 - `silenceConsole(method | methods, fn)` runs `fn` with those `console` methods muted (sync or async). Use it in any test that triggers an expected warning/error.
 - `$(selector)`/`$$(selector)` — `document.querySelector`/`querySelectorAll` (as an array).

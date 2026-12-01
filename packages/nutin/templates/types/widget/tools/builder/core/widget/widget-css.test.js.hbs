@@ -2,7 +2,7 @@ import fs from 'fs';
 import os from 'os';
 import path from 'path';
 import * as sass from 'sass';
-import { widgetScope, widgetReset, compileScoped, THEME_TAG } from './widget-css.js';
+import { widgetScope, widgetReset, compileScoped, splitDocumentRules, THEME_TAG } from './widget-css.js';
 import { findLeaks } from './css-leaks.js';
 
 describe('widget-css', () => {
@@ -35,6 +35,26 @@ describe('widget-css', () => {
     expect(css).toContain(`${tag}{font:var(--${tag}-font,16px/1.5 system-ui,sans-serif);color:var(--${tag}-color,#1f2328)}`);
     expect(css).toContain(`shop-badge{font:var(--shop-badge-font,var(--${tag}-font,16px/1.5 system-ui,sans-serif));color:var(--shop-badge-color,var(--${tag}-color,#1f2328))}`);
     expect(css.endsWith(`:is(${tag}, shop-badge) :where(*,::before,::after){all:revert}`)).toBe(true);
+  });
+
+  it('widgetReset with shadow: the element\'s rules only, nothing to revert inside', () => {
+    const tags = [THEME_TAG, 'shop-badge'];
+    const light = widgetReset(tags);
+    const shadow = widgetReset(tags, { shadow: true });
+    expect(light.startsWith(shadow)).toBe(true);
+    expect(shadow.includes(':where(')).toBe(false);
+    expect(shadow.includes(':host')).toBe(false);
+  });
+
+  it('splitDocumentRules: @property and @font-face out, the rest in order', () => {
+    const css = '@layer theme,utilities;.a{color:red}@property --tw-x{syntax:"*";inherits:false}'
+      + '@font-face{font-family:"my-widget-f}";src:url(f.woff2)}@media(min-width:1px){.b{margin:0}}'
+      + '/* } */@keyframes my-widget-in{to{opacity:1}}';
+    expect(splitDocumentRules(css)).toEqual({
+      document: '@property --tw-x{syntax:"*";inherits:false}@font-face{font-family:"my-widget-f}";src:url(f.woff2)}',
+      shadow: '@layer theme,utilities;.a{color:red}@media(min-width:1px){.b{margin:0}}/* } */@keyframes my-widget-in{to{opacity:1}}',
+    });
+    expect(splitDocumentRules('.a{b:c}')).toEqual({ document: '', shadow: '.a{b:c}' });
   });
 
   it('widgetReset: its rules pass the leak check', () => {

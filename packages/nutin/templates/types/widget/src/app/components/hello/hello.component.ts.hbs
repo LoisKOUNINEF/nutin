@@ -15,7 +15,8 @@ export class HelloComponent extends WidgetComponent<HelloConfig> {
   }
 
   // DOM events out: the host page listens on the element (element.addEventListener('greet', ...)).
+  // composed: true lets it out of a shadow root (widget.encapsulation: 'shadow').
   protected _greet(): void {
-    this.element.dispatchEvent(new CustomEvent('greet', { bubbles: true, detail: { name: this.config.name ?? 'world' } }));
+    this.element.dispatchEvent(new CustomEvent('greet', { bubbles: true, composed: true, detail: { name: this.config.name ?? 'world' } }));
   }
 }

@@ -54,6 +54,26 @@ test('collectTemplateTree: base, branches, the type\'s layer, then each feature\
   assert.equal(extension.get('surface.txt').content, 'popup');
 });
 
+test('partials: a type\'s partials/ fill the shared templates\' {{#> name}} blocks, nothing elsewhere; never generated', async () => {
+  await writeTree(tmp, {
+    'base/branches/doc.md.hbs': '# Doc\n{{#> doc-section}}\n{{/doc-section}}\nend {{#if router}}routed{{/if}}\n',
+    'types/webapp/w.txt': 'w',
+    'types/widget/partials/doc-section.md.hbs': '## {{widgetTag}}\n',
+  });
+
+  const widget = await generator.collectTemplateTree(tmp, contextFor({ type: 'widget' }, { widgetTag: 'shop-widget' }));
+  assert.equal(widget.get('doc.md').content, '# Doc\n## shop-widget\nend \n');
+  assert.ok(!paths(widget).some((p) => p.includes('partials')));
+
+  const webapp = await generator.collectTemplateTree(tmp, contextFor({ type: 'webapp' }));
+  assert.equal(webapp.get('doc.md').content, '# Doc\nend routed\n');
+
+  const out = path.join(tmp, 'out');
+  await generator.generateProjectFromTemplates(out, contextFor({ type: 'widget' }, { widgetTag: 'shop-widget' }), tmp);
+  assert.equal(await fs.readFile(path.join(out, 'doc.md'), 'utf8'), '# Doc\n## shop-widget\nend \n');
+  await assert.rejects(fs.stat(path.join(out, 'partials')), /ENOENT/);
+});
+
 test('generateProjectFromTemplates: creates empty folders, but not excluded ones', async () => {
   await writeTree(tmp, LAYOUT);
   const out = path.join(tmp, 'out');

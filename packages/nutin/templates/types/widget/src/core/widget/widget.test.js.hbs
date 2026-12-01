@@ -1,5 +1,6 @@
 import { registerWidgets, exposeWidgets, WidgetComponent, defineWidgets, assetUrl } from '#root/dist/src/core/widget/widget.js';
 import { Component, html, AppEventBus } from '#root/dist/src/core/index.js';
+import { preserve, restore } from '#root/dist/src/core/base-classes/base-component/helpers/preservation.helper.js';
 
 const flush = () => new Promise((resolve) => setTimeout(resolve));
 // Each onConfigChanged call's changed keys, across Greeting instances.
@@ -328,5 +329,119 @@ describe('widget shell, mount()', () => {
     const first = window.TestWidgets;
     exposeWidgets('TestWidgets', { 'test-other': Badge });
     expect(window.TestWidgets).toBe(first);
+  });
+});
+
+// encapsulation: 'shadow' (globalThis.__NUTIN_WIDGET_SHADOW__ in widget builds): each element renders
+// in its own shadow root, which adopts the widget's one constructed stylesheet.
+class Shadowed extends Component {
+  constructor(mountTarget) {
+    super({ mountTarget, templateFn: () => html`<p class="x">inside</p><button data-event="click:_boom">boom</button><a data-event="click:_tell">tell</a>` });
+  }
+
+  _boom() {
+    throw new Error('shadow handler failed');
+  }
+
+  _tell() {
+    this.element.dispatchEvent(new CustomEvent('tell', { bubbles: true, composed: true }));
+  }
+}
+
+describe('widget shell, shadow roots', () => {
+  // The page's stylesheets before registration: the document rules add one.
+  let pageSheets;
+
+  // Read at registration (the styles) and at each connection (the root).
+  beforeAll(() => {
+    globalThis.__NUTIN_WIDGET_SHADOW__ = true;
+    pageSheets = [...document.adoptedStyleSheets];
+    registerWidgets({ 'test-shadowed': Shadowed, 'test-shadowed-b': Badge }, '.x{color:red}', '@property --test-x{syntax:"*";inherits:false}');
+  });
+
+  afterAll(() => {
+    delete globalThis.__NUTIN_WIDGET_SHADOW__;
+    document.adoptedStyleSheets = pageSheets;
+  });
+
+  afterEach(() => {
+    document.querySelectorAll('test-shadowed, test-shadowed-b').forEach((element) => element.remove());
+  });
+
+  it('renders the root inside an open shadow root, which adopts the widget\'s one stylesheet', () => {
+    const element = mount('test-shadowed');
+    const other = mount('test-shadowed-b');
+    expect(element.children.length).toBe(0);
+    expect(element.shadowRoot.querySelector('p').textContent).toBe('inside');
+    expect(other.shadowRoot.querySelector('b').textContent).toBe('badge');
+    const [sheet] = element.shadowRoot.adoptedStyleSheets;
+    expect(sheet.cssRules[0].selectorText).toBe('.x');
+    expect(other.shadowRoot.adoptedStyleSheets).toEqual([sheet]);
+  });
+
+  it('adds the rules a shadow root ignores to the page, once, and keeps them out of the roots', () => {
+    mount('test-shadowed');
+    mount('test-shadowed');
+    expect(document.adoptedStyleSheets.length).toBe(pageSheets.length + 1);
+    expect(document.querySelector('test-shadowed').shadowRoot.adoptedStyleSheets[0].cssRules.length).toBe(1);
+  });
+
+  it('reports a handler error inside the root on the element', async () => {
+    const element = mount('test-shadowed');
+    const errors = [];
+    element.addEventListener('error', (event) => errors.push(event.detail.error.message));
+    const error = spyOn(console, 'error').andCallFake(() => {});
+    try {
+      element.shadowRoot.querySelector('button').click();
+      await flush();
+    } finally {
+      error.restore();
+    }
+    expect(errors).toEqual(['shadow handler failed']);
+  });
+
+  it('lets a composed event out of the root, to the host page', () => {
+    const element = mount('test-shadowed');
+    const heard = [];
+    document.body.addEventListener('tell', (event) => heard.push(event.target), { once: true });
+    element.shadowRoot.querySelector('a').click();
+    expect(heard).toEqual([element]);
+  });
+
+  it('renders afresh in the same root once removed and added back', async () => {
+    const element = mount('test-shadowed');
+    const root = element.shadowRoot;
+    element.remove();
+    await flush();
+    expect(root.querySelector('p')).toBe(null);
+    document.body.append(element);
+    expect(element.shadowRoot).toBe(root);
+    expect(root.querySelector('p').textContent).toBe('inside');
+    expect(root.adoptedStyleSheets.length).toBe(1);
+  });
+
+  it('keeps focus and a text field\'s selection inside a shadow root across a detach (no moveBefore)', () => {
+    const host = document.createElement('div');
+    document.body.append(host);
+    const root = host.attachShadow({ mode: 'open' });
+    root.innerHTML = '<div><input value="hello"></div>';
+    const kept = root.querySelector('div');
+    const field = root.querySelector('input');
+    field.focus();
+    field.setSelectionRange(1, 3);
+    const moveBefore = Element.prototype.moveBefore;
+    delete Element.prototype.moveBefore;
+    try {
+      const state = preserve([kept]);
+      kept.remove();
+      document.body.focus();
+      root.append(kept);
+      restore(state);
+    } finally {
+      if (moveBefore) Element.prototype.moveBefore = moveBefore;
+    }
+    expect(root.activeElement).toBe(field);
+    expect([field.selectionStart, field.selectionEnd]).toEqual([1, 3]);
+    host.remove();
   });
 });

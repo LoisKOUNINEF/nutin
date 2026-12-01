@@ -74,7 +74,7 @@ export class CartComponent extends WidgetComponent<CartConfig> {
 
 `defineWidgets()` also checks that each component takes the config its attributes give. The keys of a component's config are all optional: the host may leave any attribute out.
 
-The root renders *inside* the element (light DOM, no shadow root). Below it, components are plain Nutin components: children, catalogs, services, the event bus.
+The root renders *inside* the element (light DOM; with `encapsulation: 'shadow'`, in its [shadow root](#shadow-dom)). Below it, components are plain Nutin components: children, catalogs, services, the event bus.
 
 **Several elements share the page's services.** Every element of the widget runs in the same bundle, so a service (and the event bus) is shared: adding to a cart from `<shop-product>` can update `<shop-cart>`. Two `<shop-cart>`s share it too: keep per-element state in the components, and page-wide state in services.
 
@@ -92,7 +92,7 @@ The root renders *inside* the element (light DOM, no shadow root). Below it, com
 ```
 
 - **Data in: attributes.** Set them in the markup or with `setAttribute()`, any time.
-- **Data out: DOM events on the element.** The shell dispatches `ready` after an element's first render, and `error` when its constructor, first render or `onConfigChanged()` throws (`event.detail.error`), instead of throwing on the host page. So do errors from its components afterwards: a `data-event` handler that throws or whose promise rejects (an `async` one), the re-render it triggers, and a `listen()`/`listenToRenderEvents()` callback. Each one goes to the element its component is in. Neither bubbles. Your components dispatch their own, e.g. `this.element.dispatchEvent(new CustomEvent('checkout', { bubbles: true, detail: { total } }))`.
+- **Data out: DOM events on the element.** The shell dispatches `ready` after an element's first render, and `error` when its constructor, first render or `onConfigChanged()` throws (`event.detail.error`), instead of throwing on the host page. So do errors from its components afterwards: a `data-event` handler that throws or whose promise rejects (an `async` one), the re-render it triggers, and a `listen()`/`listenToRenderEvents()` callback. Each one goes to the element its component is in. Neither bubbles. Your components dispatch their own, e.g. `this.element.dispatchEvent(new CustomEvent('checkout', { bubbles: true, composed: true, detail: { total } }))` (`composed` lets it out of a [shadow root](#shadow-dom), and changes nothing in light DOM).
 - **`customElements.whenDefined('my-widget')`** resolves once the script has run.
 - **The element follows the host page.** Moved elsewhere (`appendChild`, `moveBefore()`, a framework reordering nodes), it keeps its state. Removed, its components are destroyed. Added back, it renders afresh.
 - **Loaded twice** (two script tags, two versions), the first one wins: the second defines nothing and adds no styles.
@@ -171,6 +171,24 @@ shop-badge { --shop-badge-color: #a00; }
 
 **`rem` units follow the host page's root font size**, not the widget's. Use `px` or `em` where that matters.
 
+### Shadow DOM
+
+For hard isolation from the host page's styles, without an iframe, render each element in a shadow root:
+
+```js
+widget: {
+  encapsulation: 'shadow', // 'light' (the default): the element's own children
+},
+```
+
+- **Your styles are compiled as written**, not under the tags: nothing outside the shadow root can match, and the page's rules can't reach in. The leak check doesn't run (nothing can leak), and Tailwind's preflight is usable.
+- **One stylesheet** is shared by every element's root (`shadowRoot.adoptedStyleSheets`), or, where constructable stylesheets are missing, a `<style>` per root with the script's `nonce`.
+- **The page gets a small stylesheet too**: the reset on the elements themselves (as in light DOM: a rule on the element inside the shadow root would lose to the page's), and the rules a shadow root ignores, `@font-face` and `@property` (Tailwind's), which are document-wide anyway: name them after the widget, as in light DOM.
+- **Events** cross the shadow boundary only with `composed: true`: the starter's `greet` sets it. The shell's `ready` and `error` are dispatched on the element itself.
+- **Theming:** custom properties (the [theme variables](#styles) included) are inherited into the root. To let host pages style specific parts, add `part="title"` to them: the page targets `my-widget::part(title)`.
+- The root is open (`element.shadowRoot`), for tests and devtools.
+- **What still gets through:** the page's `!important` rules on the element itself, and the properties it inherits from its parents where the reset is off (`reset: false`).
+
 ### Tailwind CSS
 
 Set `tailwind: true`: `src/styles/tailwind.css` is ready for a widget, and its output is compiled under the tags like the SCSS.
@@ -231,4 +249,3 @@ beforeAll(() => registerWidgets(widgets));
 - **Light DOM:** host styles can reach in where they're more specific than the widget's (see [Styles](#styles)). For isolation from a hostile host page, embed a web app in an `<iframe>` instead.
 - **Errors the shell can't see** don't reach the `error` event: your own promise chains (`fetch().then(() => this.render())`: catch them yourself, or `await` them in an `async` handler), timers, and listeners a service subscribes to the bus itself (`AppEventBus.subscribe`), which log in development only.
 - **Host pages without Trusted Types support** ignore the policy: nothing to do.
-- **Shadow DOM** isn't available yet.

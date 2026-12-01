@@ -41,10 +41,13 @@ export class TemplateCompiler {
     });
   }
 
-  async compileFile(templatePath, context) {
+  // partials: { name: source }, the layers' partials/ (a type's own text for the shared docs), passed
+  // to this compile only: nutin-update compiles two template trees in one process. A template pulls one
+  // in with {{#> name}}{{/name}}, which renders nothing where no layer has it.
+  async compileFile(templatePath, context, partials = {}) {
     const templateContent = await fs.promises.readFile(templatePath, 'utf8');
     const template = Handlebars.compile(templateContent);
-    return template(context);
+    return template(context, { partials });
   }
 
   compileString(templateString, context) {

@@ -28,11 +28,45 @@ function themeRule(tag) {
 // Inside it, host rules on bare elements (*, div, button) set what the widget leaves alone: reverted
 // to the browser's styles, at (0,0,1) like theirs, and the widget's sheet comes later, so it wins the tie.
 // The widget's own rules are more specific. Host #id rules and !important still get through.
-export function widgetReset(tags) {
+// With `shadow` (encapsulation: 'shadow'), the element's rules only: the host page's rules can't reach
+// inside its shadow root, so nothing there needs reverting. They stay in the page's stylesheet
+// (document.css), not on :host: a page rule on the element itself (`*`, the tag) beats :host, whatever
+// its specificity, and its inherited properties would reach inside.
+export function widgetReset(tags, { shadow = false } = {}) {
   const scope = widgetScope(tags);
-  return `${scope}{all:initial;display:block}`
-    + tags.map(themeRule).join('')
-    + `${scope} :where(*,::before,::after){all:revert}`;
+  const element = `${scope}{all:initial;display:block}` + tags.map(themeRule).join('');
+  return shadow ? element : element + `${scope} :where(*,::before,::after){all:revert}`;
+}
+
+// The top-level rules a shadow root's stylesheet ignores, though they're document-wide anyway:
+// @property (Tailwind's) and @font-face. Returns { document, shadow }: those rules, and the rest.
+// Reads compressed CSS: comments and strings are skipped, braces counted.
+export function splitDocumentRules(css) {
+  const parts = { document: '', shadow: '' };
+  let start = 0;
+  let depth = 0;
+  for (let i = 0; i < css.length; i++) {
+    const char = css[i];
+    if (char === '"' || char === "'") {
+      for (i++; i < css.length && css[i] !== char; i++) if (css[i] === '\\') i++;
+    } else if (char === '/' && css[i + 1] === '*') {
+      i = css.indexOf('*/', i + 2);
+      if (i === -1) i = css.length;
+      else i++;
+    } else if (char === '{') {
+      depth++;
+    } else if (char === '}' && --depth === 0) {
+      const rule = css.slice(start, i + 1);
+      parts[/^\s*@(property|font-face)\b/.test(rule) ? 'document' : 'shadow'] += rule.trim();
+      start = i + 1;
+    } else if (char === ';' && depth === 0) {
+      // A statement at the top level (@charset, @import, @layer a, b;).
+      parts.shadow += css.slice(start, i + 1).trim();
+      start = i + 1;
+    }
+  }
+  parts.shadow += css.slice(start).trim();
+  return parts;
 }
 
 // A stylesheet (.scss or .css) compiled under the scope, through sass:meta's load-css: every rule

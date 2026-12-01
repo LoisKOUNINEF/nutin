@@ -51,6 +51,7 @@ describe('bundle-options', () => {
       'globalThis.__NUTIN_TRUSTED_TYPES__': 'false',
 {{#if widget}}
       'globalThis.__NUTIN_WIDGET_GLOBAL__': 'false',
+      'globalThis.__NUTIN_WIDGET_SHADOW__': 'false',
 {{/if}}
     });
     expect(clientDefine({ isProd: false, i18n: false })['globalThis.__NUTIN_PROD__']).toBe('false');
@@ -67,6 +68,11 @@ describe('bundle-options', () => {
   it('clientDefine names the widget\'s global with widget.globalName, else false', () => {
     expect(clientDefine({ isProd: true, widget: { globalName: 'ShopWidgets' } })['globalThis.__NUTIN_WIDGET_GLOBAL__']).toBe('"ShopWidgets"');
     expect(clientDefine({ isProd: true, widget: { globalName: false } })['globalThis.__NUTIN_WIDGET_GLOBAL__']).toBe('false');
+  });
+
+  it('clientDefine turns the widget\'s shadow DOM code on with widget.encapsulation: \'shadow\'', () => {
+    expect(clientDefine({ isProd: true, widget: { encapsulation: 'shadow' } })['globalThis.__NUTIN_WIDGET_SHADOW__']).toBe('true');
+    expect(clientDefine({ isProd: true, widget: { encapsulation: 'light' } })['globalThis.__NUTIN_WIDGET_SHADOW__']).toBe('false');
   });
 {{/if}}
 

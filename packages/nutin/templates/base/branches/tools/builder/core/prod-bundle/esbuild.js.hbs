@@ -73,6 +73,8 @@ async function build() {
   // Inside widget.js now: not shipped. Kept as dist/.widget.css, outside dist/src, for validate:widget's
   // size budget (widget.budget.include), which tells the JS and the CSS apart.
   fs.renameSync(MAIN_CSS, path.join(PATHS.temp, '.widget.css'));
+  // The rules a shadow root ignores (check-widget-css.js), inside widget.js too.
+  fs.rmSync(path.join(PATHS.tempSource, 'document.css'), { force: true });
 }
 {{else}}
     // Code splitting: each dynamic import() becomes a chunk in chunks/, only fetched

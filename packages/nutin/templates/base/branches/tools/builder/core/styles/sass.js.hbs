@@ -24,16 +24,24 @@ try {
 {{#if widget}}
   // Every stylesheet is compiled under the widget's tags, so none of it reaches the host page.
   // Each file on its own, as below: a component's styles too.
+  // In a shadow root (widget.encapsulation: 'shadow'), as written: nothing outside it can match.
   const tags = readWidgetTags();
   const scope = widgetScope(tags);
+  const shadow = builderConfig.widget.encapsulation === 'shadow';
   const options = { loadPaths: [ ...pathsToLoad ], importers };
-  // widget.reset: false leaves the host page's inherited styles and bare-element rules in.
-  let css = (builderConfig.widget.reset ? widgetReset(tags) : '') + await compileScoped(sass, path.join(stylesPath, 'main.scss'), scope, options);
+  const compile = async (file) => shadow
+    ? (await sass.compileAsync(file, { ...options, style: 'compressed' })).css
+    : compileScoped(sass, file, scope, options);
+  // widget.reset: false leaves the host page's inherited styles (and in light DOM, its bare-element rules) in.
+  // With shadow roots, the reset is for the elements themselves, in the page: document.css (see check-widget-css.js).
+  const reset = builderConfig.widget.reset ? widgetReset(tags, { shadow }) : '';
+  fs.writeFileSync(path.join(PATHS.tempSource, 'document.css'), shadow ? reset : '');
+  let css = (shadow ? '' : reset) + await compile(path.join(stylesPath, 'main.scss'));
 
   const appInput = path.join(PATHS.source, 'app');
   // Partials (_name.scss) only exist to be @use'd — compiling them standalone would duplicate their CSS.
   const appStyles = getFilesRecursive(appInput, 'scss').filter((file) => !path.basename(file).startsWith('_'));
-  for (const style of appStyles) css += await compileScoped(sass, style, scope, options);
+  for (const style of appStyles) css += await compile(style);
 
   fs.writeFileSync(stylesOutput, css);
 {{else}}

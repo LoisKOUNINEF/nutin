@@ -3,9 +3,10 @@ import { resolveWidgetConfig, WIDGET_DEFAULTS } from './widget-config.js';
 describe('widget-config', () => {
   it('resolveWidgetConfig gives the defaults for a missing block or key', () => {
     expect(resolveWidgetConfig()).toEqual(WIDGET_DEFAULTS);
-    expect(resolveWidgetConfig({})).toEqual({ globalName: false, reset: true, budget: false });
-    expect(resolveWidgetConfig({ reset: false })).toEqual({ globalName: false, reset: false, budget: false });
-    expect(resolveWidgetConfig({ globalName: 'ShopWidgets' })).toEqual({ globalName: 'ShopWidgets', reset: true, budget: false });
+    expect(resolveWidgetConfig({})).toEqual({ globalName: false, reset: true, encapsulation: 'light', budget: false });
+    expect(resolveWidgetConfig({ reset: false }).reset).toBe(false);
+    expect(resolveWidgetConfig({ globalName: 'ShopWidgets' }).globalName).toBe('ShopWidgets');
+    expect(resolveWidgetConfig({ encapsulation: 'shadow' }).encapsulation).toBe('shadow');
     expect(resolveWidgetConfig({ budget: { gzip: 10240 } }).budget).toEqual({ gzip: 10240 });
     expect(resolveWidgetConfig({ budget: { gzip: 10240, include: ['css', 'assets'] } }).budget.include).toEqual(['css', 'assets']);
   });
@@ -17,6 +18,7 @@ describe('widget-config', () => {
     expect(() => resolveWidgetConfig({ globalName: true })).toThrow('(got true)');
     expect(() => resolveWidgetConfig({ globalName: '' })).toThrow('(got "")');
     expect(() => resolveWidgetConfig({ reset: 'no' })).toThrow('"widget.reset" must be true or false');
+    expect(() => resolveWidgetConfig({ encapsulation: 'closed' })).toThrow('"widget.encapsulation" must be \'light\' or \'shadow\' (got "closed")');
   });
 
   it('resolveWidgetConfig rejects an invalid budget', () => {

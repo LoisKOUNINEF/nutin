@@ -106,6 +106,8 @@ export function clientDefine(config) {
 {{#if widget}}
     // nutin.config.js "widget.globalName", or false: then entry.ts's mount() global is left out.
     'globalThis.__NUTIN_WIDGET_GLOBAL__': config.widget?.globalName ? JSON.stringify(config.widget.globalName) : 'false',
+    // nutin.config.js "widget.encapsulation" is 'shadow': the shell's light or shadow code is left out.
+    'globalThis.__NUTIN_WIDGET_SHADOW__': JSON.stringify(config.widget?.encapsulation === 'shadow'),
 {{/if}}
   };
 }

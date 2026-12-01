@@ -11,7 +11,8 @@ const generator = new FileGenerator();
 const TEMPLATES = generator.getTemplatesRoot();
 
 // What a branch may depend on only inside a branches/ folder: the type, its capability flags, the features.
-// Branches on lang and packageManager are allowed anywhere.
+// Branches on lang and packageManager are allowed anywhere. A type's partials/ are its own text, and may
+// branch too (an extension's surface).
 const GOVERNED = ['type', 'extension', 'widget', 'router', 'i18n', 'seo', 'dev', 'hasAnyFeature', ...FEATURES.map((f) => f.key)];
 const CONDITION = /\{\{(?:#if|#unless|\^if|\^unless|else if|else unless)\s+([^}]*)\}\}/g;
 
@@ -37,11 +38,14 @@ test('branch rule: a file has a type/capability/feature branch if and only if it
   for (const file of await listFiles(TEMPLATES)) {
     const rel = path.relative(TEMPLATES, file).split(path.sep).join('/');
     const inBranches = rel.split('/').includes('branches');
+    if (rel.split('/').includes('partials')) continue;
     if (!file.endsWith('.hbs')) {
       if (inBranches) problems.push(`${rel}: not a template, so it can't branch: move it out of branches/`);
       continue;
     }
-    const conditions = governedConditions(await fs.readFile(file, 'utf8'));
+    const source = await fs.readFile(file, 'utf8');
+    // A {{#> partial}} is a type's own text: it branches on the type too.
+    const conditions = [...governedConditions(source), ...[...source.matchAll(/\{\{#>\s*([\w-]+)/g)].map((match) => `> ${match[1]}`)];
     if (inBranches && conditions.length === 0) problems.push(`${rel}: in branches/ without a type, capability or feature branch: move it out`);
     if (!inBranches && conditions.length > 0) problems.push(`${rel}: branches on ${conditions.join(', ')}: move it under a branches/ folder`);
   }
@@ -61,6 +65,31 @@ test('no two layers generate the same file, for every type and every feature com
       assert.deepEqual(duplicates, [], `${type} + [${features.join(', ')}]`);
     }
   }
+});
+
+test('the shared docs (AGENTS, GETTING_STARTED, README) branch on capabilities, never on a type: each type\'s own text is a partial', async () => {
+  const problems = [];
+  for (const doc of ['AGENTS.md.hbs', 'GETTING_STARTED.md.hbs', 'README.md.hbs']) {
+    for (const condition of governedConditions(await fs.readFile(path.join(TEMPLATES, 'base', 'branches', doc), 'utf8'))) {
+      if (/(^|[\s(])(type|extension|widget)([\s)]|$)/.test(condition)) problems.push(`${doc}: ${condition}`);
+    }
+  }
+  assert.deepEqual(problems, []);
+});
+
+test('every {{#> partial}} a shared template pulls in exists in some type\'s partials/, and every partial is used', async () => {
+  const used = new Set();
+  for (const file of await listFiles(path.join(TEMPLATES, 'base'))) {
+    if (!file.endsWith('.hbs')) continue;
+    for (const match of (await fs.readFile(file, 'utf8')).matchAll(/\{\{#>\s*([\w-]+)/g)) used.add(match[1]);
+  }
+  const defined = new Set();
+  for (const type of Object.keys(PROJECT_TYPES)) {
+    const dir = path.join(TEMPLATES, 'types', type, 'partials');
+    for (const name of await fs.readdir(dir).catch(() => [])) defined.add(name.replace(/\..*$/, ''));
+  }
+  assert.deepEqual([...defined].filter((name) => !used.has(name)), [], 'unused partials');
+  assert.deepEqual([...used].filter((name) => !defined.has(name)), [], 'partials no type defines');
 });
 
 test('every type, capability or feature a template branches on is a context key', async () => {

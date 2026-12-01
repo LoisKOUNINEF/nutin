@@ -1,0 +1,9 @@
+
+To test an element itself, define it in the test's window (custom elements are per window), in `beforeAll()`:
+
+```js
+import { registerWidgets } from '#root/dist/src/core/widget/widget.js';
+import { widgets } from '#root/dist/src/app/widgets.js';
+
+beforeAll(() => registerWidgets(widgets));
+```

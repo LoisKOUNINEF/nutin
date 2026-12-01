@@ -15,14 +15,16 @@ function gatesOnFeature(source, featureKey) {
   return new RegExp(`\\{\\{[#^]?(if|unless)\\s+${featureKey}\\b`).test(source);
 }
 
-// [{ templatePath, relDir }]: the gated templates, with the folder they're generated in.
+// [{ templatePath, relDir }]: the gated templates, with the folder they're generated in, and the
+// layers' partials they compile with.
 async function findGatedTemplates(fileGenerator, featureKey, context) {
   const layers = await fileGenerator.projectLayers(fileGenerator.getTemplatesRoot(), context);
+  const partials = await fileGenerator.partialsOf(layers);
   const found = [];
   for (const entry of await fileGenerator.listTemplates(layers, context)) {
     if (!entry.templatePath?.endsWith('.hbs')) continue;
     if (gatesOnFeature(await fs.readFile(entry.templatePath, 'utf8'), featureKey)) {
-      found.push({ templatePath: entry.templatePath, relDir: path.dirname(entry.relPath) });
+      found.push({ templatePath: entry.templatePath, relDir: path.dirname(entry.relPath), partials });
     }
   }
   return found;
@@ -93,10 +95,10 @@ function applyInsertions(current, insertions) {
 export async function patchBaseTemplates(projectPath, feature, context, fileGenerator, writer = realWriter) {
   const templates = await findGatedTemplates(fileGenerator, feature.key, context);
 
-  for (const { templatePath, relDir } of templates) {
+  for (const { templatePath, relDir, partials } of templates) {
     const fileName = path.basename(templatePath);
-    const before = await fileGenerator.isRenderTemplateFile(templatePath, fileName, { ...context, [feature.key]: false });
-    const after = await fileGenerator.isRenderTemplateFile(templatePath, fileName, context);
+    const before = await fileGenerator.isRenderTemplateFile(templatePath, fileName, { ...context, [feature.key]: false }, { partials });
+    const after = await fileGenerator.isRenderTemplateFile(templatePath, fileName, context, { partials });
     if (!before || !after || before.content === after.content) continue;
 
     const relativePath = path.join(relDir, after.outputFileName);

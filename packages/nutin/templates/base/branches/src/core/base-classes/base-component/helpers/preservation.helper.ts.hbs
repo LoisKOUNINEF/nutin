@@ -83,8 +83,22 @@ export function restore(state: PreservedState): void {
   restoreSelection(state.selection);
 }
 
+{{#if widget}}
+// The document, or the shadow root the elements are in (widget.encapsulation: 'shadow'): its
+// activeElement is the focused element inside it, where the document's is the host.
+// Only called in shadow-DOM builds (globalThis.__NUTIN_WIDGET_SHADOW__): light ones read the document.
+function rootOf(element: Node): Document | ShadowRoot {
+  const root = element.getRootNode();
+  return root instanceof ShadowRoot ? root : document;
+}
+
+{{/if}}
 function captureFocus(elements: HTMLElement[]): FocusState | null {
+{{#if widget}}
+  const active = SafeDom.prop<Element | null>(globalThis.__NUTIN_WIDGET_SHADOW__ ? rootOf(elements[0]!) : document, 'activeElement');
+{{else}}
   const active = SafeDom.prop<Element | null>(document, 'activeElement');
+{{/if}}
   if (!(active instanceof HTMLElement)) return null;
   if (!elements.some(element => element.contains(active))) return null;
 
@@ -150,6 +164,12 @@ function restoreAnimations(animations: AnimationState[]): void {
 
 // A selection in plain or contenteditable text is dropped when its nodes leave the document.
 function captureSelection(elements: HTMLElement[]): SelectionState | null {
+{{#if widget}}
+  if (globalThis.__NUTIN_WIDGET_SHADOW__) {
+    const root = rootOf(elements[0]!);
+    if (root instanceof ShadowRoot) return captureShadowSelection(root, elements);
+  }
+{{/if}}
   const selection = SafeDom.invoke<Selection | null>(document, 'getSelection');
   if (!selection || !selection.rangeCount) return null;
 
@@ -159,6 +179,32 @@ function captureSelection(elements: HTMLElement[]): SelectionState | null {
   return { anchorNode, anchorOffset, focusNode, focusOffset };
 }
 
+{{#if widget}}
+// The document's selection can't see into a shadow root. Chrome has shadowRoot.getSelection();
+// elsewhere, getComposedRanges() gives its range (its direction is lost: restored forward).
+// Without either, the selection isn't kept.
+function captureShadowSelection(root: ShadowRoot, elements: HTMLElement[]): SelectionState | null {
+  const isKept = (node: Node | null): node is Node => !!node && elements.some(element => element.contains(node));
+  const own = (root as ShadowRoot & { getSelection?(): Selection | null }).getSelection?.();
+  if (own) {
+    const { anchorNode, anchorOffset, focusNode, focusOffset } = own;
+    return own.rangeCount && isKept(anchorNode) && isKept(focusNode) ? { anchorNode, anchorOffset, focusNode, focusOffset } : null;
+  }
+  const selection = SafeDom.invoke<Selection | null>(document, 'getSelection') as (Selection & {
+    getComposedRanges?(options: { shadowRoots: ShadowRoot[] }): StaticRange[];
+  }) | null;
+  if (!selection?.rangeCount || typeof selection.getComposedRanges !== 'function') return null;
+  try {
+    const [range] = selection.getComposedRanges({ shadowRoots: [root] });
+    if (!range || !isKept(range.startContainer) || !isKept(range.endContainer)) return null;
+    return { anchorNode: range.startContainer, anchorOffset: range.startOffset, focusNode: range.endContainer, focusOffset: range.endOffset };
+  } catch {
+    // An engine with the older getComposedRanges(...shadowRoots) signature.
+    return null;
+  }
+}
+
+{{/if}}
 function restoreSelection(state: SelectionState | null): void {
   if (!state || !state.anchorNode.isConnected || !state.focusNode.isConnected) return;
   const selection = SafeDom.invoke<Selection | null>(document, 'getSelection');
@@ -207,7 +253,11 @@ function restoreFocus(focus: FocusState | null): void {
   if (!focus || !focus.element.isConnected) return;
   const { element, selection } = focus;
 
+{{#if widget}}
+  if (SafeDom.prop<Element | null>(globalThis.__NUTIN_WIDGET_SHADOW__ ? rootOf(element) : document, 'activeElement') !== element) element.focus({ preventScroll: true });
+{{else}}
   if (SafeDom.prop<Element | null>(document, 'activeElement') !== element) element.focus({ preventScroll: true });
+{{/if}}
   if (selection && (element instanceof HTMLInputElement || element instanceof HTMLTextAreaElement)) {
     element.setSelectionRange(...selection);
   }

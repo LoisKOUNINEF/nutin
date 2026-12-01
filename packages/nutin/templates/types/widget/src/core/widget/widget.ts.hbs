@@ -88,9 +88,21 @@ const definedTags: string[] = [];
 // async) and by its listen()/listenToRenderEvents() callbacks: reported on the element above it.
 // A component outside every element (destroyed meanwhile) can only log, in dev.
 function reportComponentError(component: { getElement(): HTMLElement }, error: unknown): void {
-  const element = component.getElement().closest<HTMLElement>(definedTags.join(','));
+  const element = widgetElementOf(component.getElement());
   if (element) report(element, error);
   else if (!globalThis.__NUTIN_PROD__) console.error(error);
+}
+
+// The closest widget element around a node. In shadow roots, up through each root's host.
+function widgetElementOf(node: Element): HTMLElement | null {
+  const selector = definedTags.join(',');
+  let found = node.closest<HTMLElement>(selector);
+  if (globalThis.__NUTIN_WIDGET_SHADOW__) {
+    for (let root = node.getRootNode(); !found && root instanceof ShadowRoot; root = root.host.getRootNode()) {
+      found = root.host.closest<HTMLElement>(selector);
+    }
+  }
+  return found;
 }
 
 // Relative url()s would resolve against the host page: make them absolute, from the script's folder.
@@ -116,6 +128,33 @@ function installStyles(id: string, css: string): void {
   if (SCRIPT?.nonce) style.nonce = SCRIPT.nonce;
   style.textContent = styles;
   document.head.append(style);
+}
+
+// Shadow roots (widget.encapsulation: 'shadow'): every root shares one constructed stylesheet, made
+// on first use. Else (no constructable stylesheets) each root gets a <style>, with the script's nonce.
+let shadowStyles = '';
+let shadowSheet: CSSStyleSheet | null | undefined;
+
+function attachShadowWithStyles(element: HTMLElement): ShadowRoot {
+  const root = element.attachShadow({ mode: 'open' });
+  if (!shadowStyles) return root;
+  if (shadowSheet === undefined) {
+    try {
+      shadowSheet = new CSSStyleSheet();
+      shadowSheet.replaceSync(shadowStyles);
+    } catch {
+      shadowSheet = null;
+    }
+  }
+  if (shadowSheet) {
+    root.adoptedStyleSheets = [...root.adoptedStyleSheets, shadowSheet];
+  } else {
+    const style = document.createElement('style');
+    if (SCRIPT?.nonce) style.nonce = SCRIPT.nonce;
+    style.textContent = shadowStyles;
+    root.append(style);
+  }
+  return root;
 }
 
 // An element's config from script (mount() and its handle's update()), instead of its attributes.
@@ -160,9 +199,11 @@ function defineElement(tag: string, entry: WidgetEntry<Nutin.WidgetAttributes>):
       this.#destroying = false;
       // Moved by a remove and an insert (appendChild elsewhere): the same instance carries on.
       if (this.#root) return;
-      // The root's element takes this placeholder's place, inside the custom element.
+      // The root's element takes this placeholder's place, inside the custom element (or its shadow
+      // root, kept from a previous connection).
       const placeholder = document.createElement('div');
-      this.append(placeholder);
+      const container: ParentNode = globalThis.__NUTIN_WIDGET_SHADOW__ ? (this.shadowRoot ?? attachShadowWithStyles(this)) : this;
+      container.append(placeholder);
       // Mounted from script: the first events wait a microtask, for the listeners the host adds
       // to the returned element once mount() returns.
       const settle = (dispatch: () => void): void => (this.#scriptConfig ? queueMicrotask(dispatch) : dispatch());
@@ -260,11 +301,18 @@ export function exposeWidgets<M extends Record<string, WidgetEntry<any>>>(name: 
 /**
  * Defines the map's elements, and installs the widget's styles. Does nothing when one of its tags
  * is already defined: the script was loaded twice (two script tags, two versions), the first one wins.
+ * In shadow roots, `css` goes into each element's root, and `documentCss` (the rules a shadow root
+ * ignores: @property, @font-face) into the page, once.
  */
-export function registerWidgets(map: Record<string, WidgetEntry<any>>, css = ''): void {
+export function registerWidgets(map: Record<string, WidgetEntry<any>>, css = '', documentCss = ''): void {
   const tags = Object.keys(map);
   if (tags.some((tag) => customElements.get(tag))) return;
-  if (css) installStyles(`${tags[0]}-styles`, css);
+  if (globalThis.__NUTIN_WIDGET_SHADOW__) {
+    shadowStyles = withAbsoluteUrls(css);
+    if (documentCss) installStyles(`${tags[0]}-document-styles`, documentCss);
+  } else if (css) {
+    installStyles(`${tags[0]}-styles`, css);
+  }
   definedTags.push(...tags);
   setErrorHook(reportComponentError);
   for (const tag of tags) defineElement(tag, map[tag]!);

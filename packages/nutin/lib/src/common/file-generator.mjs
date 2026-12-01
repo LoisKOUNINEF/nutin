@@ -33,8 +33,9 @@ const TS_ONLY_TEMPLATES = [
   path.join('tools', 'builder', 'core', 'app', 'ts-errors.test.js.hbs'),
 ];
 
-// A layer's own folders, not part of the project tree (see templateLayers()).
-const LAYER_FOLDERS = new Set(['branches', 'types']);
+// A layer's own folders, not part of the project tree (see templateLayers()). partials/: Handlebars
+// partials for the templates (see partialsOf()).
+const LAYER_FOLDERS = new Set(['branches', 'types', 'partials']);
 
 /* DEPRECATED: Will be removed in the next major version. */
 // Legacy layout (no templates/types/): base templates an extension project doesn't get. Folder entries end with '/'.
@@ -96,6 +97,21 @@ export class FileGenerator {
     return expandLayer(path.join(templatesRoot, 'features', featureKey), context.type);
   }
 
+  // The Handlebars partials of these layers: { name: source } from each layer's partials/<name>.<ext>.hbs
+  // (e.g. types/widget/partials/agents-section.md.hbs is "agents-section"). A later layer's wins.
+  async partialsOf(layers) {
+    const partials = {};
+    for (const layer of layers) {
+      const dir = path.join(layer, 'partials');
+      if (!(await fs.pathExists(dir))) continue;
+      for (const name of (await fs.readdir(dir)).sort()) {
+        if (!name.endsWith('.hbs')) continue;
+        partials[name.replace(/\..*$/, '')] = await fs.readFile(path.join(dir, name), 'utf8');
+      }
+    }
+    return partials;
+  }
+
   // The folders and template files of these layers, minus the type's excludes:
   // [{ relPath (posix, from the project root), isDirectory } | { relPath, templatePath }], each folder before its contents.
   async listTemplates(layers, context) {
@@ -128,12 +144,13 @@ export class FileGenerator {
   // options.skipExisting / options.skipped: keep files already on disk (nutin-add).
   async processLayers(layers, outputDir, context, options = {}) {
     const writer = options.writer ?? realWriter;
+    const partials = await this.partialsOf(layers);
     for (const entry of await this.listTemplates(layers, context)) {
       if (entry.isDirectory) {
         await writer.ensureDir(path.join(outputDir, entry.relPath));
       } else {
         const relDir = path.dirname(entry.relPath);
-        await this.processTemplateFile(entry.templatePath, path.join(outputDir, relDir), path.basename(entry.relPath), context, options);
+        await this.processTemplateFile(entry.templatePath, path.join(outputDir, relDir), path.basename(entry.relPath), context, { ...options, partials });
       }
     }
   }
@@ -143,6 +160,7 @@ export class FileGenerator {
   }
 
   // options.legacyLayout / options.includeExtensionExclusions: see legacyCollectTemplateTree().
+  // options.partials: partialsOf() the layers this template comes from.
   async isRenderTemplateFile(templatePath, fileName, context, options = {}) {
     const isJsOnly = context.lang === 'js';
     if (isJsOnly && TS_ONLY_TEMPLATES.some((template) => templatePath.endsWith(template))) {
@@ -160,7 +178,7 @@ export class FileGenerator {
     if (isBinary) {
       content = await fs.readFile(templatePath);
     } else if (fileName.endsWith('.hbs')) {
-      content = await this.compiler.compileFile(templatePath, context);
+      content = await this.compiler.compileFile(templatePath, context, options.partials);
     } else {
       content = await fs.readFile(templatePath, 'utf8');
     }
@@ -176,7 +194,7 @@ export class FileGenerator {
   async processTemplateFile(templatePath, outputDir, fileName, context, options = {}) {
     let rendered;
     try {
-      rendered = await this.isRenderTemplateFile(templatePath, fileName, context);
+      rendered = await this.isRenderTemplateFile(templatePath, fileName, context, { partials: options.partials });
     } catch (error) {
       print.boldError(`❌ Failed to process template: ${fileName}`);
       throw error;
@@ -208,9 +226,11 @@ export class FileGenerator {
     }
 
     const result = new Map();
-    for (const entry of await this.listTemplates(await this.templateLayers(templatesRoot, context), context)) {
+    const layers = await this.templateLayers(templatesRoot, context);
+    const partials = await this.partialsOf(layers);
+    for (const entry of await this.listTemplates(layers, context)) {
       if (entry.isDirectory) continue;
-      const rendered = await this.isRenderTemplateFile(entry.templatePath, path.basename(entry.relPath), context);
+      const rendered = await this.isRenderTemplateFile(entry.templatePath, path.basename(entry.relPath), context, { partials });
       if (!rendered) continue;
       const relativeOutputPath = path.join(path.dirname(entry.relPath), rendered.outputFileName);
       result.set(relativeOutputPath, { content: rendered.content, isBinary: rendered.isBinary });
