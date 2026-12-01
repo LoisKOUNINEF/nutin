@@ -1,4 +1,4 @@
-import { parseCss, findLeaks } from './css-leaks.js';
+import { parseCss, findLeaks, findGlobalNameLeaks } from './css-leaks.js';
 
 const tags = ['shop-cart', 'shop-badge'];
 
@@ -60,5 +60,15 @@ describe('css-leaks', () => {
     const css = '@property --tw-font-weight{syntax:"*";inherits:false}@keyframes spin{to{transform:rotate(360deg)}}';
     expect(findLeaks(css, { tags, tailwind: true })).toEqual(['@keyframes "spin" is document-wide: start its name with shop-cart']);
     expect(findLeaks(css, { tags }).length).toBe(2);
+  });
+
+  it('findGlobalNameLeaks: only the document-wide names (shadow roots\' document.css)', () => {
+    const css = 'shop-cart{all:initial;display:block}@font-face{font-family:Inter;src:url(f.woff2)}'
+      + '@font-face{font-family:"shop-cart-font"}@property --x{syntax:"*"}@property --tw-y{syntax:"*"}';
+    expect(findGlobalNameLeaks(css, { tags, tailwind: true })).toEqual([
+      '@font-face family "Inter" is document-wide: start its name with shop-cart',
+      '@property "--x" is document-wide: start its name with --shop-cart',
+    ]);
+    expect(findGlobalNameLeaks(css, { tags }).length).toBe(3);
   });
 });

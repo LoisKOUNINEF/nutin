@@ -3,22 +3,51 @@ import { UserError } from '../utils/errors.mjs';
 import { META_FILE_NAME } from './package-data.mjs';
 
 // The project types, `nutin-new --type <type>`. Everything that varies by type lives here.
+// - label: the type in messages ("a browser extension project").
 // - capabilities: derived into the template context (never stored in the project meta).
 //   Templates branch on them ({{#if router}}), not on the type's name.
+// - context(source, projectName): the type's own template context keys, from the meta or the
+//   create-app preferences (see buildTypeContext()).
+// - metaKeys: what the type records in the project meta besides `type` (see typeMetaOf()).
+// - appEntry: the app's entry file in src/app/, without its extension (how --js-only is detected).
+// - scripts: the type's own package.json scripts.
+// - nextSteps(packageManager): what nutin-new prints once the project is ready, one line each.
 // - excludes: generated paths (folders end with '/') this type doesn't get, from the shared layers.
 // - incompatibleFeatures: features nutin-add refuses for this type, with the reason.
 // - offered: listed by --type's choices (a type in progress can stay unlisted).
 export const PROJECT_TYPES = {
   webapp: {
+    label: 'web app',
     capabilities: { router: true, i18n: true, seo: true, dev: true },
+    metaKeys: [],
+    appEntry: 'main',
+    scripts: {},
+    nextSteps: (packageManager) => [`${packageManager} run serve`],
     excludes: [],
     incompatibleFeatures: {},
     offered: true,
   },
   extension: {
+    label: 'browser extension',
     // Its page only ever shows index.html, which no route matches, and needs the browser's extension APIs:
     // no router, no i18n or SEO (its build refuses both), no dev server, no compressed files.
     capabilities: { router: false, i18n: false, seo: false, dev: false },
+    // `extension`: the surface (the meta's, else the default).
+    context: (source) => ({ extension: source.extension || EXTENSION_SURFACES[0] }),
+    metaKeys: [],
+    appEntry: 'main',
+    // Names the ../workflows extension CI calls: package:extension:<browser>, lint:extension.
+    scripts: {
+      "package:extension": 'node tools/builder/builder.js --prod && node tools/extension/package-extension.js',
+      "package:extension:chrome": 'node tools/builder/builder.js --prod && node tools/extension/package-extension.js --browser chrome',
+      "package:extension:firefox": 'node tools/builder/builder.js --prod && node tools/extension/package-extension.js --browser firefox',
+      "validate:extension": 'node tools/extension/validate-extension.js',
+      "lint:extension": 'web-ext lint --source-dir dist/firefox',
+    },
+    nextSteps: (packageManager) => [
+      `${packageManager} run build`,
+      'Then load dist/chrome unpacked in chrome://extensions (Developer mode), or dist/firefox/manifest.json in Firefox\'s about:debugging.',
+    ],
     excludes: ['tools/dev/', 'tools/builder/core/prod-bundle/compress-files.js'],
     incompatibleFeatures: {
       docker: 'an extension has no server to containerize',
@@ -27,9 +56,26 @@ export const PROJECT_TYPES = {
     offered: true,
   },
   widget: {
+    label: 'widget',
     // Custom elements on someone else's page, from one script: no router, i18n or SEO.
     // Dev mode serves the demo page (src/index.html).
     capabilities: { router: false, i18n: false, seo: false, dev: true },
+    // `widgetTag`: the starter tag, the meta's (source.widgetTag). The Trusted Types policy, the theme
+    // variables and the generator's class prefix are named after it, so it never changes with the
+    // package's name. From the package's name when nothing recorded it (a new project).
+    // `reservedElementNames`: for the build's tag check (widget-tags.js).
+    context: (source, projectName) => ({
+      widgetTag: checkedWidgetTag(source.widgetTag) ?? widgetTagOf(projectName),
+      reservedElementNames: RESERVED_ELEMENT_NAMES,
+    }),
+    metaKeys: ['widgetTag'],
+    appEntry: 'widgets',
+    // The release check.
+    scripts: { "validate:widget": 'node tools/widget/validate-widget.js' },
+    nextSteps: (packageManager) => [
+      `${packageManager} run dev`,
+      'The demo page (src/index.html) is a host page: the build ships dist/src/widget.js, which other sites include.',
+    ],
     // widget.js keeps its name (host pages link to it): nothing to content-hash.
     excludes: ['tools/builder/core/prod-bundle/hash-files.js', 'tools/builder/core/prod-bundle/content-hash.js'],
     incompatibleFeatures: {
@@ -51,17 +97,18 @@ export function projectTypeOf({ type, extension } = {}) {
 }
 
 // The type's part of the project meta, as nutin-update rewrites it: `type` (metas from before it only
-// had `extension`), and a widget's `widgetTag` once it's known (see withWidgetTag()).
+// had `extension`), and the type's metaKeys it has a value for (a widget's `widgetTag` once it's known,
+// see withWidgetTag()).
 export function typeMetaOf(meta) {
   const type = projectTypeOf(meta);
-  return { type, ...(type === 'widget' && meta.widgetTag ? { widgetTag: meta.widgetTag } : {}) };
+  const recorded = (PROJECT_TYPES[type]?.metaKeys ?? []).filter((key) => meta[key]);
+  return { type, ...Object.fromEntries(recorded.map((key) => [key, meta[key]])) };
 }
 
 // The type's part of the template context: `type`, the capability flags, `extension`
-// (the surface, or false), which templates before the type map read, `widget`, and a widget's `widgetTag`.
-// A widget's starter tag is the meta's (source.widgetTag): the Trusted Types policy, the theme variables
-// and the generator's class prefix are named after it, so it never changes with the package's name.
-// projectName: the package's name, the tag's origin when nothing recorded it (a new project).
+// (the surface, or false), which templates before the type map read, `widget`, and the type's own keys
+// (its definition's context()).
+// projectName: the package's name (a widget's tag comes from it when nothing recorded one).
 export function buildTypeContext(source = {}, projectName = '') {
   const type = projectTypeOf(source);
   const definition = PROJECT_TYPES[type];
@@ -70,23 +117,40 @@ export function buildTypeContext(source = {}, projectName = '') {
   }
   return {
     type,
-    extension: type === 'extension' ? (source.extension || EXTENSION_SURFACES[0]) : false,
+    extension: false,
     // For the few branches that are the widget's own, as `extension` is the extension's.
     widget: type === 'widget',
     ...definition.capabilities,
-    ...(type === 'widget' ? { widgetTag: source.widgetTag ?? widgetTagOf(projectName) } : {}),
+    ...definition.context?.(source, projectName),
   };
 }
 
+// A recorded tag goes into generated JS strings, CSS selectors and the CSP as it is: one that isn't a
+// widget tag (a hand-edited meta) is refused, not replaced, since the names derived from it would change.
+function checkedWidgetTag(widgetTag) {
+  if (widgetTag === undefined || isWidgetTag(widgetTag)) return widgetTag;
+  throw new UserError(`"widgetTag" in ${META_FILE_NAME} isn't a widget tag (got ${JSON.stringify(widgetTag)}).`, {
+    hint: `Set it to the first tag of src/app/widgets: ${WIDGET_TAG_RULE}.`,
+  });
+}
+
 // Names the HTML spec keeps from custom elements, though they have a hyphen.
-// Also in templates/types/widget/tools/builder/core/widget/widget-tags.js.hbs (RESERVED): keep both in sync.
+// The widget build's tag check gets them through the template context (reservedElementNames).
 export const RESERVED_ELEMENT_NAMES = ['annotation-xml', 'color-profile', 'font-face', 'font-face-src', 'font-face-uri', 'font-face-format', 'font-face-name', 'missing-glyph'];
 
-// A widget project's starter tag, from a package name: a custom element name (lowercase letters, digits,
-// ".", "_" and "-") starts with a letter and has a hyphen. `foo` → `foo-widget`, `3d` → `x-3d`,
-// `@acme/shop` → `shop-widget` (the scope dropped), `My Shop` → `my-shop`.
+// A widget tag, in words. A custom element name, minus the "." HTML allows: the tag is also the
+// widgets' CSS selector, where `shop.cart-x` would mean <shop class="cart-x">.
+// The same rule as templates/types/widget/tools/builder/core/widget/widget-tags.js.hbs (widgetTagProblems()).
+export const WIDGET_TAG_RULE = 'lowercase letters, digits, "_" and "-", starting with a letter, with a hyphen';
+
+export function isWidgetTag(tag) {
+  return typeof tag === 'string' && /^[a-z][a-z0-9_-]*$/.test(tag) && tag.includes('-') && !RESERVED_ELEMENT_NAMES.includes(tag);
+}
+
+// A widget project's starter tag, from a package name (see WIDGET_TAG_RULE). `foo` → `foo-widget`, `3d` → `x-3d`,
+// `@acme/shop` → `shop-widget` (the scope dropped), `My Shop` → `my-shop`, `shop.js` → `shop-js`.
 export function widgetTagOf(projectName) {
-  let tag = String(projectName).replace(/^@[^/]*\//, '').toLowerCase().replace(/[^a-z0-9._-]+/g, '-');
+  let tag = String(projectName).replace(/^@[^/]*\//, '').toLowerCase().replace(/[^a-z0-9_-]+/g, '-');
   if (!/^[a-z]/.test(tag)) tag = `x-${tag}`;
   if (!tag.includes('-') || RESERVED_ELEMENT_NAMES.includes(tag)) tag = `${tag}-widget`;
   return tag;
@@ -97,8 +161,17 @@ export function incompatibilityOf(type, featureKey) {
   return PROJECT_TYPES[type]?.incompatibleFeatures[featureKey] ?? null;
 }
 
-const TYPE_NAMES = { webapp: 'web app', extension: 'browser extension', widget: 'widget' };
-
+// The type in messages: "web app", "browser extension".
 export function typeName(type) {
-  return TYPE_NAMES[type] ?? type;
+  return PROJECT_TYPES[type]?.label ?? type;
+}
+
+// The type's own package.json scripts.
+export function typeScripts(type) {
+  return PROJECT_TYPES[type]?.scripts ?? {};
+}
+
+// What nutin-new prints once the project is ready, one line each.
+export function nextStepsOf(type, packageManager) {
+  return PROJECT_TYPES[type].nextSteps(packageManager);
 }

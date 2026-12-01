@@ -208,14 +208,22 @@ declare namespace Nutin {
   // Widgets (src/app/widgets.ts)
 
   /** How the shell parses an attribute: `'boolean'` is present and not "false"; a bad number or JSON is undefined. */
-  type WidgetAttributeType = 'string' | 'number' | 'boolean' | 'json';
+  type WidgetAttributeType = keyof WidgetAttributeValues;
 
   /** An element's attributes, by config key: `{ accountId: 'string' }` is the `account-id` attribute. */
   type WidgetAttributes = Record<string, WidgetAttributeType>;
 
+  /** The value each attribute type parses to (`'json'`: whatever the JSON holds). */
+  interface WidgetAttributeValues {
+    string: string;
+    number: number;
+    boolean: boolean;
+    json: unknown;
+  }
+
   /** The config a root component gets from its element's attributes (a missing one is undefined). */
   type WidgetConfig<A extends WidgetAttributes> = {
-    [K in keyof A]?: A[K] extends 'string' ? string : A[K] extends 'number' ? number : A[K] extends 'boolean' ? boolean : unknown;
+    [K in keyof A]?: WidgetAttributeValues[A[K]];
   };
 {{/if}}
 {{#if router}}

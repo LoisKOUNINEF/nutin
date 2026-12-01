@@ -8,7 +8,8 @@ import { readProjectMeta, updateProjectMeta } from '../common/project-meta.mjs';
 import { typeMetaOf } from '../common/project-types.mjs';
 import { fetchOldTemplates } from './fetch-old-templates.mjs';
 import { parseVersion, compareVersions, assertValidVersion } from './version-compare.mjs';
-import { bootstrapProjectMeta, withWidgetTag } from '../common/meta-bootstrap-prompt.mjs';
+import { bootstrapProjectMeta } from '../common/meta-bootstrap-prompt.mjs';
+import { withWidgetTag } from '../common/project-detection.mjs';
 import { printUpdateSummary } from './update-summary-printer.mjs';
 import { writeUpdateReport, REPORT_FILE_NAME } from './conflict-report-writer.mjs';
 import { mergeFile, hasConflictMarkers, CONFLICT_MARKER } from './three-way-merge.mjs';
@@ -127,7 +128,7 @@ export class ProjectUpdater {
     const { generatedPaths, ...changeSet } = await this.differ.diff(projectPath, oldTemplatesRoot, oldContext, newContext, { prepare });
     // User-modified files only: nutin's own still mention languages.json until this update rewrites them.
     if (i18nMigration) Object.assign(i18nMigration, await findI18nReferences(projectPath, generatedPaths));
-    const routerlessSteps = await findRouterlessSteps(projectPath, newContext, changeSet.noLongerGenerated);
+    const routerlessSteps = await findRouterlessSteps(projectPath, newContext, meta.version, changeSet.noLongerGenerated);
     return { ...changeSet, jsonDrift: await findJsonDrift(projectPath, newContext), i18nMigration, routerlessSteps };
   }
 

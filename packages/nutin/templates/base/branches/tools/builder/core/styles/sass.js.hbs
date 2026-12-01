@@ -29,14 +29,16 @@ try {
   const scope = widgetScope(tags);
   const shadow = builderConfig.widget.encapsulation === 'shadow';
   const options = { loadPaths: [ ...pathsToLoad ], importers };
-  const compile = async (file) => shadow
-    ? (await sass.compileAsync(file, { ...options, style: 'compressed' })).css
-    : compileScoped(sass, file, scope, options);
+  const compileAsWritten = async (file) => (await sass.compileAsync(file, { ...options, style: 'compressed' })).css;
+  const compileUnderTags = (file) => compileScoped(sass, file, scope, options);
+  const compile = shadow ? compileAsWritten : compileUnderTags;
   // widget.reset: false leaves the host page's inherited styles (and in light DOM, its bare-element rules) in.
-  // With shadow roots, the reset is for the elements themselves, in the page: document.css (see check-widget-css.js).
+  // In light DOM, the reset comes first in main.css. With shadow roots, it's for the elements themselves,
+  // in the page: document.css (see check-widget-css.js), and main.css starts without it.
   const reset = builderConfig.widget.reset ? widgetReset(tags, { shadow }) : '';
-  const [documentCss, inlineReset] = shadow ? [reset, ''] : ['', reset];
-  fs.writeFileSync(path.join(PATHS.tempSource, 'document.css'), documentCss);
+  const documentReset = shadow ? reset : '';
+  const inlineReset = shadow ? '' : reset;
+  fs.writeFileSync(path.join(PATHS.tempSource, 'document.css'), documentReset);
   let css = inlineReset + await compile(path.join(stylesPath, 'main.scss'));
 
   const appInput = path.join(PATHS.source, 'app');

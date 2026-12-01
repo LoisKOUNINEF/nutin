@@ -75,4 +75,10 @@ export const widgets = defineWidgets({ 'shop-cart': CartComponent });`;
     expect(problems[3]).toContain('"font-face" is reserved');
     expect(problems[4]).toContain('"a-b" is listed twice');
   });
+
+  it('widgetTagProblems rejects a "." (it would be a class in the CSS selector)', () => {
+    const problems = widgetTagProblems(['shop.cart-x', 'shop_cart-x']);
+    expect(problems.length).toBe(1);
+    expect(problems[0]).toContain('"shop.cart-x" has a "."');
+  });
 });

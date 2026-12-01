@@ -83,10 +83,8 @@ function sanitizedHolder(value: unknown, trustLevel: Nutin.TrustLevel): HTMLTemp
   const holder = newTemplate();
   const raws = rawsOf(value);
   // A raw()/html`` value's markup, else the value as text ('' for null or undefined, which have no raws).
-  // Spelled out in both branches: a local would stay in builds without the define (measured: +3-6 B gzip).
-  holder.innerHTML = globalThis.__NUTIN_TRUSTED_TYPES__
-    ? trustedHtml(raws ? (value as { value: string }).value : String(value ?? ''))
-    : raws ? (value as { value: string }).value : String(value ?? '');
+  const markup = raws ? (value as { value: string }).value : String(value ?? '');
+  holder.innerHTML = globalThis.__NUTIN_TRUSTED_TYPES__ ? trustedHtml(markup) : markup;
   for (const root of templateRootsOf(holder)) {
     if (trustLevel !== 'trusted') sanitizeNode(root, trustLevel);
     if (raws) resolveRaws(root, raws, trustLevel);

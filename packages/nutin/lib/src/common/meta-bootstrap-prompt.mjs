@@ -1,61 +1,12 @@
-import path from 'path';
-import * as fsExtra from 'fs-extra';
 import inquirer from 'inquirer';
 import { print } from '../utils/print.mjs';
 import { FEATURES } from './feature-registry.mjs';
 import { detectPackageManager } from './package-json-helper.mjs';
 import { writeProjectMeta } from './project-meta.mjs';
 import { META_FILE_NAME, PACKAGE_VERSION } from './package-data.mjs';
-import { DEFAULT_TYPE, projectTypeOf, typeName, incompatibilityOf } from './project-types.mjs';
+import { DEFAULT_TYPE, typeName, incompatibilityOf } from './project-types.mjs';
+import { detectType, detectLang } from './project-detection.mjs';
 import { UserError } from '../utils/errors.mjs';
-
-const fs = fsExtra.default;
-
-// `--js-only` apps have src/app/main.js (widgets: widgets.js) and no .ts one.
-async function detectLang(projectPath) {
-  const appDir = path.join(projectPath, 'src', 'app');
-  const has = (file) => fs.pathExists(path.join(appDir, file));
-  const hasJs = (await has('main.js')) || (await has('widgets.js'));
-  const hasTs = (await has('main.ts')) || (await has('widgets.ts'));
-  return hasJs && !hasTs ? 'js' : 'ts';
-}
-
-// defineWidgets({ 'shop-cart': ... }) in src/app/widgets.(ts|js): its first tag (a quoted key, after
-// any comments), the one the project was created with. null when there's none to read.
-const FIRST_WIDGET_TAG_RE = /defineWidgets\s*\(\s*\{\s*(?:(?:\/\/[^\n]*\n|\/\*[\s\S]*?\*\/)\s*)*(['"])([^'"\n]+)\1/;
-
-export async function detectWidgetTag(projectPath) {
-  for (const file of ['widgets.ts', 'widgets.js']) {
-    const widgetsPath = path.join(projectPath, 'src', 'app', file);
-    if (!(await fs.pathExists(widgetsPath))) continue;
-    const match = FIRST_WIDGET_TAG_RE.exec(await fs.readFile(widgetsPath, 'utf-8'));
-    if (match) return match[2];
-  }
-  return null;
-}
-
-// The meta, with a widget's tag (`widgetTag`) when it was written before nutin recorded it: read from
-// src/app/widgets. Left out when it can't be read: the tag then comes from the package's name.
-export async function withWidgetTag(projectPath, meta) {
-  if (projectTypeOf(meta) !== 'widget' || meta.widgetTag) return meta;
-  const widgetTag = await detectWidgetTag(projectPath);
-  return widgetTag ? { ...meta, widgetTag } : meta;
-}
-
-// { type, extension, widgetTag? }: a browser extension project has src/extension/manifest.json (extension:
-// its surface), a widget project the widget shell in src/core/widget/ (widgetTag: see detectWidgetTag()).
-export async function detectType(projectPath) {
-  if (await fs.pathExists(path.join(projectPath, 'src', 'core', 'widget'))) {
-    const widgetTag = await detectWidgetTag(projectPath);
-    return { type: 'widget', extension: false, ...(widgetTag ? { widgetTag } : {}) };
-  }
-  const manifestPath = path.join(projectPath, 'src', 'extension', 'manifest.json');
-  if (await fs.pathExists(manifestPath)) {
-    const manifest = await fs.readFile(manifestPath, 'utf-8');
-    return { type: 'extension', extension: manifest.includes('default_popup') ? 'popup' : 'side-panel' };
-  }
-  return { type: DEFAULT_TYPE, extension: false };
-}
 
 // What the bootstrap detected, in words: "a TypeScript project", "a JavaScript browser extension (popup)".
 export function describeProject(lang, type, extension) {
@@ -104,7 +55,7 @@ export async function bootstrapProjectMeta(projectPath, writer) {
   ]);
 
   const packageManager = await detectPackageManager(projectPath);
-  const lang = await detectLang(projectPath);
+  const lang = await detectLang(projectPath, type);
   const flags = Object.fromEntries(FEATURES.map((f) => [f.key, features.includes(f.key)]));
 
   print.gray(`Detected ${describeProject(lang, type, extension)} using ${packageManager} — edit ${META_FILE_NAME} if that's wrong.`);

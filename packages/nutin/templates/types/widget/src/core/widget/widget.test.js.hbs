@@ -152,8 +152,13 @@ describe('widget shell', () => {
         super({ mountTarget, templateFn: () => html`<i>other</i>` });
       }
     }
-    registerWidgets({ 'test-badge': Other, 'test-other': Other });
+    expect(registerWidgets({ 'test-badge': Other, 'test-other': Other })).toBe(false);
     expect(customElements.get('test-other')).toBe(undefined);
+  });
+
+  it('returns true once it defined the elements', () => {
+    expect(registerWidgets({ 'test-defined-once': Badge })).toBe(true);
+    expect(customElements.get('test-defined-once')).not.toBe(undefined);
   });
 
   it('resolves asset URLs from the script\'s folder', () => {
@@ -323,6 +328,10 @@ describe('widget shell, mount()', () => {
 
   it('throws on a tag the widget does not define', () => {
     expect(() => window.TestWidgets.mount('test-unknown', document.body)).toThrow('TestWidgets.mount(): no element "test-unknown"');
+  });
+
+  it('throws on an inherited key, not a tag (toString)', () => {
+    expect(() => window.TestWidgets.mount('toString', document.body)).toThrow('TestWidgets.mount(): no element "toString"');
   });
 
   it('leaves an existing global alone (the script loaded twice)', () => {

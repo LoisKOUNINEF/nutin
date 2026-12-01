@@ -2,7 +2,8 @@ import path from 'path';
 import { getCiCommand, detectPackageManager } from '../common/package-json-helper.mjs';
 import { PACKAGE_VERSION } from '../common/package-data.mjs';
 import { readProjectMeta } from '../common/project-meta.mjs';
-import { bootstrapProjectMeta, withWidgetTag } from '../common/meta-bootstrap-prompt.mjs';
+import { bootstrapProjectMeta } from '../common/meta-bootstrap-prompt.mjs';
+import { withWidgetTag } from '../common/project-detection.mjs';
 import { realWriter } from '../common/project-writer.mjs';
 import { buildTypeContext } from '../common/project-types.mjs';
 

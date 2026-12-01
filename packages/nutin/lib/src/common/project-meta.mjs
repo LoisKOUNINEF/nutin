@@ -2,7 +2,7 @@ import path from 'path';
 import { FEATURES } from './feature-registry.mjs';
 import { META_FILE_NAME } from './package-data.mjs';
 import { realWriter } from './project-writer.mjs';
-import { buildTypeContext } from './project-types.mjs';
+import { buildTypeContext, typeMetaOf } from './project-types.mjs';
 
 function metaPath(projectPath) {
   return path.join(projectPath, META_FILE_NAME);
@@ -19,15 +19,16 @@ function extractFeatures(context) {
 // writer: see project-writer.mjs (a dry run records the write instead).
 export async function writeProjectMeta(projectPath, context, writer = realWriter) {
   // `extension` (the surface, or false) stays next to `type`: older nutin versions read it.
-  const { type, extension } = buildTypeContext(context);
+  const { extension } = buildTypeContext(context);
+  const { type, ...typeKeys } = typeMetaOf(context);
   const meta = {
     version: context.version,
     packageManager: context.packageManager,
     lang: context.lang ?? 'ts',
     type,
     extension,
-    // A widget's starter tag, recorded: see buildTypeContext().
-    ...(type === 'widget' && context.widgetTag ? { widgetTag: context.widgetTag } : {}),
+    // What the type records (a widget's starter tag): see typeMetaOf().
+    ...typeKeys,
     features: extractFeatures(context),
   };
 

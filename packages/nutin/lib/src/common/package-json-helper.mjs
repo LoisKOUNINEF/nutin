@@ -3,6 +3,7 @@ import { print } from '../utils/print.mjs';
 import { UserError } from '../utils/errors.mjs';
 import * as fsExtra from 'fs-extra';
 import * as path from 'path';
+import { typeScripts } from './project-types.mjs';
 
 const fs = fsExtra.default;
 
@@ -97,28 +98,8 @@ export function getMarkdownScripts() {
   };
 }
 
-// Names the ../workflows extension CI calls: package:extension:<browser>, lint:extension.
-export function getExtensionScripts() {
-  const prodBuild = 'node tools/builder/builder.js --prod';
-  const packageScript = 'node tools/extension/package-extension.js';
-  return {
-    "package:extension": `${prodBuild} && ${packageScript}`,
-    "package:extension:chrome": `${prodBuild} && ${packageScript} --browser chrome`,
-    "package:extension:firefox": `${prodBuild} && ${packageScript} --browser firefox`,
-    "validate:extension": "node tools/extension/validate-extension.js",
-    "lint:extension": "web-ext lint --source-dir dist/firefox",
-  };
-}
-
-// The widget release check (validate:widget).
-export function getWidgetScripts() {
-  return {
-    "validate:widget": "node tools/widget/validate-widget.js",
-  };
-}
-
 export function getAllScripts(context) {
-  const { docker, markdown, lang, extension, widget, dev } = context;
+  const { docker, markdown, lang, type, dev } = context;
   const build = 'node tools/builder/builder.js';
 
   const baseScripts = {
@@ -144,8 +125,7 @@ export function getAllScripts(context) {
   if (!dev) {
     ['serve', 'serve:only', 'serve:prod', 'dev'].forEach((name) => delete scripts[name]);
   }
-  if (extension) scripts = { ...scripts, ...getExtensionScripts() };
-  if (widget) scripts = { ...scripts, ...getWidgetScripts() };
+  scripts = { ...scripts, ...typeScripts(type) };
 
   if (docker) scripts = { ...scripts, ...getDockerScripts() };
   if (markdown) scripts = { ...scripts, ...getMarkdownScripts() };

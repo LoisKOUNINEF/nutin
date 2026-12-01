@@ -15,6 +15,9 @@ import { serviceTemplate, componentTemplate, viewTemplate, htmlTemplate, scssTem
 import { serviceTemplate, componentTemplate, htmlTemplate, scssTemplate, testTemplate } from "./templates/index.js";
 {{/if}}
 import nutinConfig from "../../nutin.config.js";
+{{#if widget}}
+import { takeOption } from "../utils/cli-options.js";
+{{/if}}
 
 // Creator Mapping
 const creators = {
@@ -147,18 +150,6 @@ async function generateLocales({ targetPath, name, isView }) {
 }
 {{/if}}
 
-{{#if widget}}
-// Removes `--name value` or `--name=value` from args, and returns the value: undefined without the
-// option, '' when it has none.
-function takeOption(args, name) {
-  const at = args.findIndex((arg) => arg === name || arg.startsWith(`${name}=`));
-  if (at === -1) return undefined;
-  const [flag] = args.splice(at, 1);
-  if (flag !== name) return flag.slice(name.length + 1);
-  return args.splice(at, 1)[0] ?? '';
-}
-
-{{/if}}
 function showUsageAndExit(message) {
   print.boldError(`\n${message}`);
 {{#if widget}}

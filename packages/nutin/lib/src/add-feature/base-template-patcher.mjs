@@ -96,8 +96,8 @@ export async function patchBaseTemplates(projectPath, feature, context, fileGene
 
   for (const { templatePath, relDir } of templates) {
     const fileName = path.basename(templatePath);
-    const before = await fileGenerator.isRenderTemplateFile(templatePath, fileName, { ...context, [feature.key]: false }, { partials });
-    const after = await fileGenerator.isRenderTemplateFile(templatePath, fileName, context, { partials });
+    const before = await fileGenerator.renderTemplateFile(templatePath, fileName, { ...context, [feature.key]: false }, { partials });
+    const after = await fileGenerator.renderTemplateFile(templatePath, fileName, context, { partials });
     if (!before || !after || before.content === after.content) continue;
 
     const relativePath = path.join(relDir, after.outputFileName);

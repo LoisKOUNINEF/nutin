@@ -7,6 +7,7 @@ import documentCss from '../../document.css';
 import { registerWidgets, exposeWidgets } from './widget.js';
 import { widgets } from '../../app/widgets.js';
 
-registerWidgets(widgets, css, documentCss);
+const registered = registerWidgets(widgets, css, documentCss);
 // nutin.config.js "widget.globalName": without one, this is left out of the build.
-if (globalThis.__NUTIN_WIDGET_GLOBAL__) exposeWidgets(globalThis.__NUTIN_WIDGET_GLOBAL__, widgets);
+// Not when another copy of the script defined the elements: this copy's mount() can't configure theirs.
+if (globalThis.__NUTIN_WIDGET_GLOBAL__ && registered) exposeWidgets(globalThis.__NUTIN_WIDGET_GLOBAL__, widgets);

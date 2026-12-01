@@ -1,15 +1,21 @@
 import path from 'path';
 import { realWriter } from '../common/project-writer.mjs';
+import { compareVersions } from './version-compare.mjs';
 
 const MAIN_FILES = ['src/app/main.ts', 'src/app/main.js'];
+
+// The version router-less types stopped getting the router, views, i18n and SEO code.
+const ROUTERLESS_SINCE = '3.2.0';
 
 // Projects of a type without the router (extensions) got the router, views, i18n and SEO code until
 // 3.2.0, and their main.ts awaited initI18n(). nutin-update leaves the files it no longer generates in
 // place, and never edits src/app: what's left to do by hand, for the update report. [] for a type with
-// the router, or when nothing is left.
+// the router, for an update from 3.2.0 or later (what it no longer generates then is something else),
+// or when nothing is left.
+// fromVersion: the project's version before this update (meta.version).
 // noLongerGenerated: the differ's [{ relPath }], files still on disk.
-export async function findRouterlessSteps(projectPath, newContext, noLongerGenerated, writer = realWriter) {
-  if (newContext.router) return [];
+export async function findRouterlessSteps(projectPath, newContext, fromVersion, noLongerGenerated, writer = realWriter) {
+  if (newContext.router || compareVersions(fromVersion, ROUTERLESS_SINCE) >= 0) return [];
   const steps = [];
 
   const stale = noLongerGenerated

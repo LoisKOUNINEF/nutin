@@ -51,7 +51,7 @@ export const widgets = defineWidgets({
 });
 ```
 
-- **Tags** are lowercase, with a hyphen, and unique: the build checks them. Start them with your project's name, so they can't clash with the host page's own custom elements. Write each one as a quoted key of the `defineWidgets({…})` object, not a computed key (`[TAG]:`) or a spread: the build reads them from the source.
+- **Tags** are lowercase letters, digits, `_` and `-`, start with a letter, have a hyphen, and are unique: the build checks them. No `.`, though HTML allows it: the tag is also the styles' selector, where `shop.cart` would mean a class. Start them with your project's name, so they can't clash with the host page's own custom elements. Write each one as a quoted key of the `defineWidgets({…})` object, not a computed key (`[TAG]:`) or a spread: the build reads them from the source.
 - **Attributes** map each config key to a type: `'string'`, `'number'`, `'boolean'` (present and not `"false"`) or `'json'`. A camelCase key is a kebab-case attribute (`accountId` ↔ `account-id`). A missing attribute, an invalid number or invalid JSON is `undefined`.
 
 ```ts

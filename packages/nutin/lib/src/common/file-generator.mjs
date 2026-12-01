@@ -159,9 +159,10 @@ export class FileGenerator {
     return path.join(__dirname, '..', '..', '..', 'templates');
   }
 
+  // { content, outputFileName, isBinary }, or null for a template this context doesn't get.
   // options.legacyLayout / options.includeExtensionExclusions: see legacyCollectTemplateTree().
   // options.partials: partialsOf() the layers this template comes from.
-  async isRenderTemplateFile(templatePath, fileName, context, options = {}) {
+  async renderTemplateFile(templatePath, fileName, context, options = {}) {
     const isJsOnly = context.lang === 'js';
     if (isJsOnly && TS_ONLY_TEMPLATES.some((template) => templatePath.endsWith(template))) {
       return null;
@@ -194,7 +195,7 @@ export class FileGenerator {
   async processTemplateFile(templatePath, outputDir, fileName, context, options = {}) {
     let rendered;
     try {
-      rendered = await this.isRenderTemplateFile(templatePath, fileName, context, { partials: options.partials });
+      rendered = await this.renderTemplateFile(templatePath, fileName, context, { partials: options.partials });
     } catch (error) {
       print.boldError(`❌ Failed to process template: ${fileName}`);
       throw error;
@@ -230,7 +231,7 @@ export class FileGenerator {
     const partials = await this.partialsOf(layers);
     for (const entry of await this.listTemplates(layers, context)) {
       if (entry.isDirectory) continue;
-      const rendered = await this.isRenderTemplateFile(entry.templatePath, path.basename(entry.relPath), context, { partials });
+      const rendered = await this.renderTemplateFile(entry.templatePath, path.basename(entry.relPath), context, { partials });
       if (!rendered) continue;
       const relativeOutputPath = path.join(path.dirname(entry.relPath), rendered.outputFileName);
       result.set(relativeOutputPath, { content: rendered.content, isBinary: rendered.isBinary });
@@ -283,7 +284,7 @@ export class FileGenerator {
       if (entry.isDirectory()) {
         await this.collectTemplateDirectory(entryPath, baseDir, context, result, options);
       } else {
-        const rendered = await this.isRenderTemplateFile(entryPath, entry.name, context, options);
+        const rendered = await this.renderTemplateFile(entryPath, entry.name, context, options);
         if (!rendered) continue;
 
         const relativeDir = path.relative(baseDir, dir);

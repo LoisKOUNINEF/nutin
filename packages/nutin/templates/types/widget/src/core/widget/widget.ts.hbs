@@ -167,9 +167,14 @@ type AnyRoot = new (mountTarget: HTMLElement, config: Record<string, unknown>) =
 };
 
 function defineElement(tag: string, entry: WidgetEntry<Nutin.WidgetAttributes>): void {
-  const { component, attributes } = typeof entry === 'function'
-    ? { component: entry as unknown as AnyRoot, attributes: {} as Nutin.WidgetAttributes }
-    : { component: entry.component as unknown as AnyRoot, attributes: entry.attributes };
+  // Either kind of entry: a bare component class has no attributes.
+  // An if, not a helper or a ternary: the smallest output (measured).
+  let component = entry as unknown as AnyRoot;
+  let attributes: Nutin.WidgetAttributes = {};
+  if (typeof entry !== 'function') {
+    component = entry.component as unknown as AnyRoot;
+    attributes = entry.attributes;
+  }
   const keys = Object.keys(attributes);
   const keyOf = new Map(keys.map((key) => [toAttributeName(key), key]));
 
@@ -284,7 +289,8 @@ export function exposeWidgets<M extends Record<string, WidgetEntry<any>>>(name: 
   if (name in window) return;
   const api: WidgetGlobal<M> = {
     mount(tag, parent, ...[config]) {
-      if (!(tag in map)) throw new Error(`${name}.mount(): no element "${tag}" (this widget defines ${Object.keys(map).join(', ')}).`);
+      // Own keys only: `in` would take 'toString' for a tag.
+      if (!Object.prototype.hasOwnProperty.call(map, tag)) throw new Error(`${name}.mount(): no element "${tag}" (this widget defines ${Object.keys(map).join(', ')}).`);
       const element = document.createElement(tag) as ScriptConfigurable;
       element[SET_CONFIG]({ ...config });
       parent.append(element);
@@ -301,12 +307,13 @@ export function exposeWidgets<M extends Record<string, WidgetEntry<any>>>(name: 
 /**
  * Defines the map's elements, and installs the widget's styles. Does nothing when one of its tags
  * is already defined: the script was loaded twice (two script tags, two versions), the first one wins.
+ * Returns whether it defined them: when it didn't, the elements are the other copy's.
  * In shadow roots, `css` goes into each element's root, and `documentCss` (the rules a shadow root
  * ignores: @property, @font-face) into the page, once.
  */
-export function registerWidgets(map: Record<string, WidgetEntry<any>>, css = '', documentCss = ''): void {
+export function registerWidgets(map: Record<string, WidgetEntry<any>>, css = '', documentCss = ''): boolean {
   const tags = Object.keys(map);
-  if (tags.some((tag) => customElements.get(tag))) return;
+  if (tags.some((tag) => customElements.get(tag))) return false;
   if (globalThis.__NUTIN_WIDGET_SHADOW__) {
     shadowStyles = withAbsoluteUrls(css);
     if (documentCss) installStyles(`${tags[0]}-document-styles`, documentCss);
@@ -316,4 +323,5 @@ export function registerWidgets(map: Record<string, WidgetEntry<any>>, css = '',
   definedTags.push(...tags);
   setErrorHook(reportComponentError);
   for (const tag of tags) defineElement(tag, map[tag]!);
+  return true;
 }

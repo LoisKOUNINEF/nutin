@@ -98,6 +98,75 @@ function splitSelectors(selector) {
 // One space for a descendant combinator, none around the others, nor inside parentheses.
 const compact = (selector) => selector.replace(/\s+/g, ' ').replace(/\s*([>+~,])\s*/g, '$1').replace(/\( /g, '(').replace(/ \)/g, ')').trim();
 
+// At-rules that name something document-wide (it would clash with the host page's), by kind: what the
+// messages call it, and its name, from the prelude after the kind (rest) or the body.
+const GLOBAL_NAME_AT_RULES = {
+  keyframes: { label: '@keyframes', nameOf: (rest) => rest },
+  '-webkit-keyframes': { label: '@keyframes', nameOf: (rest) => rest },
+  property: { label: '@property', nameOf: (rest) => rest },
+  'counter-style': { label: '@counter-style', nameOf: (rest) => rest },
+  'font-face': { label: '@font-face family', nameOf: (_rest, body) => body?.match(/font-family:\s*([^;]+)/)?.[1] ?? '' },
+};
+
+// At-rules that apply to the whole page, whatever they're nested in.
+const PAGE_WIDE_AT_RULES = new Set(['import', 'namespace', 'page']);
+
+// An at-rule's kind and what follows it: '@keyframes spin' → ['keyframes', 'spin'].
+function splitAtRule(prelude) {
+  const [, kind = '', rest = ''] = prelude.match(/^@([\w-]+)\s*(.*)$/) ?? [];
+  return [kind, rest];
+}
+
+// The problem with a document-wide name (@keyframes, @font-face family...), or null when it starts
+// with one of the tags. Tailwind's own `@property --tw-*` are accepted with options.tailwind.
+function globalNameProblem(rule, { tags, tailwind = false }) {
+  const [kind, rest] = splitAtRule(rule.prelude);
+  const atRule = GLOBAL_NAME_AT_RULES[kind];
+  if (!atRule) return null;
+  const name = atRule.nameOf(rest, rule.body).trim().replace(/^["']|["']$/g, '');
+  if (atRule.label === '@property' && tailwind && name.startsWith('--tw-')) return null;
+  const prefixes = atRule.label === '@property' ? tags.map((tag) => `--${tag}`) : tags;
+  if (prefixes.some((prefix) => name.startsWith(prefix))) return null;
+  return `${atRule.label} "${name}" is document-wide: start its name with ${prefixes[0]}`;
+}
+
+// What follows the tag (or :is() of the tags) a selector starts with: '' for the element itself,
+// null when it doesn't start with one.
+function scopedRest(selector, tags) {
+  const flat = compact(selector);
+  for (const scope of [...tags, `:is(${tags.join(',')})`]) {
+    if (flat === scope) return '';
+    if (flat.startsWith(scope) && /^[ >+~.#:[]/.test(flat.slice(scope.length))) return flat.slice(scope.length);
+  }
+  return null;
+}
+
+function selectorProblem(selector, tags) {
+  const rest = scopedRest(selector, tags);
+  if (rest === null) return `"${selector}" isn't under ${tags.join(', ')}: it would style the host page`;
+  if (/^[+~]/.test(rest)) return `"${selector}" styles the element's siblings: they're the host page's`;
+  if (/^ ?(html|body|:root|:host)\b/.test(rest)) return `"${selector}" never matches: ${rest.trim().split(/[ >+~]/)[0]} is outside the widget`;
+  return null;
+}
+
+// Every rule, nested ones included, in order, without the at-rules that hold them.
+function flattenRules(rules) {
+  return rules.flatMap((rule) => (rule.children ? flattenRules(rule.children) : [rule]));
+}
+
+// The problems of one rule (see findLeaks()).
+function ruleProblems(rule, options) {
+  const problems = [];
+  const rootRelative = rule.body?.match(/url\((["']?)\/(?!\/)[^)]*\)/);
+  if (rootRelative) problems.push(`${rootRelative[0]} resolves against the host page: write it relative (url('assets/…')), it then resolves against widget.js`);
+  if (!rule.prelude.startsWith('@')) {
+    return [...problems, ...splitSelectors(rule.prelude).map((selector) => selectorProblem(selector, options.tags))];
+  }
+  const [kind] = splitAtRule(rule.prelude);
+  if (PAGE_WIDE_AT_RULES.has(kind)) problems.push(`@${kind} applies to the whole page`);
+  return [...problems, globalNameProblem(rule, options)];
+}
+
 /**
  * The problems in the widget's compiled CSS, as messages ([] when none).
  * - every selector starts with one of the tags, or with :is(…the tags), and goes inside it: not to its
@@ -109,52 +178,14 @@ const compact = (selector) => selector.replace(/\s+/g, ' ').replace(/\s*([>+~,])
  * options.tailwind: Tailwind's own `@property --tw-*` are accepted (every Tailwind v4 build registers the same).
  */
 export function findLeaks(css, { tags, tailwind = false }) {
-  const scopes = [...tags, `:is(${tags.join(',')})`];
-  const problems = [];
+  return flattenRules(parseCss(css)).flatMap((rule) => ruleProblems(rule, { tags, tailwind })).filter(Boolean);
+}
 
-  const scopedRest = (selector) => {
-    const flat = compact(selector);
-    for (const scope of scopes) {
-      if (flat === scope) return '';
-      if (flat.startsWith(scope) && /^[ >+~.#:[]/.test(flat.slice(scope.length))) return flat.slice(scope.length);
-    }
-    return null;
-  };
-  const checkGlobalName = (kind, name) => {
-    const clean = name.trim().replace(/^["']|["']$/g, '');
-    if (kind === '@property' && tailwind && clean.startsWith('--tw-')) return;
-    const prefixes = kind === '@property' ? tags.map((tag) => `--${tag}`) : tags;
-    if (!prefixes.some((prefix) => clean.startsWith(prefix))) {
-      problems.push(`${kind} "${clean}" is document-wide: start its name with ${prefixes[0]}`);
-    }
-  };
-
-  (function walk(rules) {
-    for (const rule of rules) {
-      const { prelude } = rule;
-      if (rule.children) {
-        walk(rule.children);
-        continue;
-      }
-      const rootRelative = rule.body?.match(/url\((["']?)\/(?!\/)[^)]*\)/);
-      if (rootRelative) problems.push(`${rootRelative[0]} resolves against the host page: write it relative (url('assets/…')), it then resolves against widget.js`);
-      if (prelude.startsWith('@')) {
-        const [, kind = '', rest = ''] = prelude.match(/^@([\w-]+)\s*(.*)$/) ?? [];
-        if (kind === 'keyframes' || kind === '-webkit-keyframes') checkGlobalName('@keyframes', rest);
-        else if (kind === 'property') checkGlobalName('@property', rest);
-        else if (kind === 'counter-style') checkGlobalName('@counter-style', rest);
-        else if (kind === 'font-face') checkGlobalName('@font-face family', rule.body?.match(/font-family:\s*([^;]+)/)?.[1] ?? '');
-        else if (kind === 'import' || kind === 'namespace' || kind === 'page') problems.push(`@${kind} applies to the whole page`);
-        continue;
-      }
-      for (const selector of splitSelectors(prelude)) {
-        const rest = scopedRest(selector);
-        if (rest === null) problems.push(`"${selector}" isn't under ${tags.join(', ')}: it would style the host page`);
-        else if (/^[+~]/.test(rest)) problems.push(`"${selector}" styles the element's siblings: they're the host page's`);
-        else if (/^ ?(html|body|:root|:host)\b/.test(rest)) problems.push(`"${selector}" never matches: ${rest.trim().split(/[ >+~]/)[0]} is outside the widget`);
-      }
-    }
-  })(parseCss(css));
-
-  return problems;
+/**
+ * The document-wide names in the CSS a widget in shadow roots adds to the page (document.css:
+ * @font-face, @property): they start with one of the tags, as in findLeaks(). Its selectors are the
+ * elements' own reset, and a shadow root's rules can't reach outside it, so nothing else is checked.
+ */
+export function findGlobalNameLeaks(css, { tags, tailwind = false }) {
+  return flattenRules(parseCss(css)).map((rule) => globalNameProblem(rule, { tags, tailwind })).filter(Boolean);
 }

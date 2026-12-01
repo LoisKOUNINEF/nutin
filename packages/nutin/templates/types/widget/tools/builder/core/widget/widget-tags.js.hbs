@@ -6,8 +6,7 @@ import { PATHS } from '../app/paths.js';
 export const WIDGETS_FILE = path.join(PATHS.sourceApp, 'widgets.{{#if (eq lang "js")}}js{{else}}ts{{/if}}');
 
 // Names the HTML spec keeps from custom elements, though they have a hyphen.
-// Also in nutin's CLI (lib/src/common/project-types.mjs, RESERVED_ELEMENT_NAMES), for the starter tag.
-const RESERVED = new Set(['annotation-xml', 'color-profile', 'font-face', 'font-face-src', 'font-face-uri', 'font-face-format', 'font-face-name', 'missing-glyph']);
+const RESERVED = new Set([{{#each reservedElementNames}}'{{this}}'{{#unless @last}}, {{/unless}}{{/each}}]);
 
 // Skips the comment, string or template literal starting at i, and returns the index after it,
 // or i when there's none there.
@@ -106,13 +105,18 @@ export function parseWidgetTags(source) {
 }
 
 // What makes these tags unusable as custom element names, or [].
+// HTML allows "." in one, but not here: the tags are the styles' selectors (widget-css.js), where
+// `shop.cart-x` would be <shop class="cart-x">, on the host page. The same rule as nutin's CLI
+// (lib/src/common/project-types.mjs, isWidgetTag()), for the starter tag.
 export function widgetTagProblems(tags) {
   if (tags.length === 0) return ['defineWidgets() lists no element (each key is a quoted tag: \'my-widget\': ...)'];
   const problems = [];
   const seen = new Set();
   for (const tag of tags) {
-    if (!/^[a-z][a-z0-9._-]*$/.test(tag) || !tag.includes('-')) {
-      problems.push(`"${tag}" isn't a custom element name: lowercase letters, digits, ".", "_" and "-", starting with a letter, with a hyphen`);
+    if (tag.includes('.')) {
+      problems.push(`"${tag}" has a ".": the tag is also the widget's CSS selector, where it would mean a class (pick "-" or "_")`);
+    } else if (!/^[a-z][a-z0-9_-]*$/.test(tag) || !tag.includes('-')) {
+      problems.push(`"${tag}" isn't a custom element name: lowercase letters, digits, "_" and "-", starting with a letter, with a hyphen`);
     } else if (RESERVED.has(tag)) {
       problems.push(`"${tag}" is reserved by HTML: pick another name`);
     }
