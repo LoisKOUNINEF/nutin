@@ -53,6 +53,8 @@
 
 - **Browser extensions: no `favicon.ico`.** New extension projects no longer get `public/favicon.ico` or its `<link rel="icon">`, and the build no longer warns when it's missing.
 
+- **`markdown` feature: the nav, content and landing components use `nutinIf()` and `nutinFor()`** instead of `cond ? html`…` : ''` and `.map()`, and show how to use them. Same markup. The exported render helpers keep their names and arguments, and `renderToc()` now always returns a `SafeHtml` (it could return `''`). `nutin-update` never changes `src/app/`, so existing projects keep their copies, which still work. Markdown chunks: about +280 B *(gzip)*. Apps without the feature are unchanged.
+
 - **Generated docs per project type:** `AGENTS.md`, `GETTING_STARTED.md` and `README.md` share one text, and each type adds its own parts (`templates/types/<type>/partials/`, Handlebars partials).
     - `GETTING_STARTED.md`'s component example now fits every type: its handler emits an app event (`AppEventBus.emit('product:selected', id)`) instead of navigating or calling `chrome.*`. Its imports are complete, and JS projects get it in JavaScript.
     - A browser extension's `AGENTS.md` no longer lists what its core doesn't have: `View`, `views/`, the router and i18n services, `Nutin.Routes`/`Nutin.RouteGuard`, `NavigationManager`, `MockRouter`/`MockI18n`.
