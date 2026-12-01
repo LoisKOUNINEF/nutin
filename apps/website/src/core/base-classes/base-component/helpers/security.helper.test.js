@@ -405,9 +405,66 @@ describe('SecurityHelper', () => {
   });
 });
 
+// Trusted Types: the define (globalThis.__NUTIN_TRUSTED_TYPES__) is the policy's name in builds with
+// nutin.config.js "trustedTypes"; tests set it on globalThis. The policy is created once, on first use.
+describe('SecurityHelper with Trusted Types', () => {
+  function fakeTrustedTypes() {
+    const fake = { policies: [], created: [] };
+    fake.createPolicy = (name, rules) => {
+      fake.policies.push(name);
+      return { createHTML: (markup) => { fake.created.push(markup); return rules.createHTML(markup); } };
+    };
+    return fake;
+  }
+
+  it('asks for no policy without the define', () => {
+    const fake = fakeTrustedTypes();
+    globalThis.trustedTypes = fake;
+    try {
+      expect(SecurityHelper.sanitizeTemplate('<b>x</b>')).toBe('<b>x</b>');
+      expect(fake.policies).toEqual([]);
+    } finally {
+      delete globalThis.trustedTypes;
+    }
+  });
+
+  // Before the next test: once created, the policy is kept.
+  it('assigns plain strings in a browser without Trusted Types', () => {
+    globalThis.__NUTIN_TRUSTED_TYPES__ = 'nutin';
+    try {
+      expect(SecurityHelper.sanitizeTemplate('<b onclick="x()">x</b>')).toBe('<b>x</b>');
+    } finally {
+      delete globalThis.__NUTIN_TRUSTED_TYPES__;
+    }
+  });
+
+  it('parses every string through one policy named by the define, and still sanitizes', () => {
+    const fake = fakeTrustedTypes();
+    globalThis.trustedTypes = fake;
+    globalThis.__NUTIN_TRUSTED_TYPES__ = 'nutin';
+    try {
+      expect(SecurityHelper.sanitizeTemplate('<b onclick="x()">x</b>')).toBe('<b>x</b>');
+      expect(SecurityHelper.sanitizeAttributes('title="t" onclick="x()"')).toBe('title="t"');
+      expect(SecurityHelper.stripBindings('<i data-event="click:_x">i</i>')).toBe('<i>i</i>');
+      expect(SecurityHelper.stripRawMarkup('<u data-bind="x">u</u>')).toBe('<u>u</u>');
+      // raw() markup is parsed again in its parent's context (here a <td>, under a <tr>).
+      const fragment = SecurityHelper.sanitizeToFragment(html`<table><tr>${raw('<td>cell</td>')}</tr></table>`);
+      expect(fragment.querySelector('td').textContent).toBe('cell');
+      expect(fake.policies).toEqual(['nutin']);
+      expect(fake.created).toContain('<b onclick="x()">x</b>');
+      expect(fake.created).toContain('<span title="t" onclick="x()"></span>');
+    } finally {
+      delete globalThis.trustedTypes;
+      delete globalThis.__NUTIN_TRUSTED_TYPES__;
+    }
+  });
+});
+
 // linkedom (the SEO prerender's DOM) parses a <template>'s markup into the template's own
 // children and serializes those for innerHTML/outerHTML; its content is a separate copy.
 // Cleaning only the content would return, and prerender, the original markup.
+
+
 describe('SecurityHelper with templates whose markup lives in their children (linkedom)', () => {
   function withLinkedomTemplates(fn) {
     const inner = Object.getOwnPropertyDescriptor(Element.prototype, 'innerHTML');

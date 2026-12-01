@@ -1,4 +1,4 @@
-import { I18nService, Navigation, html, raw, SafeHtml } from '../../../core/index.js';
+import { I18nService, Navigation, html, nutinFor, nutinIf, raw, SafeHtml } from '../../../core/index.js';
 import { IMarkdownGroup, IMarkdownSection } from '../../markdown/markdown-manifest.js';
 import { IMarkdownNavConfig, MarkdownNavComponent } from '../../markdown/components/markdown-nav/markdown-nav.component.js';
 import { markdownText } from '../../markdown/markdown-i18n.js';
@@ -26,19 +26,18 @@ function renderPageLink(slug: string, config: IMarkdownNavConfig, inDrawer: bool
 }
 
 function renderGroup(group: IMarkdownGroup, config: IMarkdownNavConfig, inDrawer: boolean): SafeHtml {
-  const title = group.title ? html`<span class="markdown-nav__group-title">${group.title}</span>` : '';
   return html`
     <li class="markdown-nav__group">
-      ${title}
-      <ul class="markdown-nav__pages">${group.pages.map((slug) => renderPageLink(slug, config, inDrawer))}</ul>
+      ${nutinIf(!!group.title, () => html`<span class="markdown-nav__group-title">${group.title}</span>`)}
+      <ul class="markdown-nav__pages">${nutinFor(group.pages, (slug) => renderPageLink(slug, config, inDrawer))}</ul>
     </li>
   `;
 }
 
 function renderSection(section: IMarkdownSection, config: IMarkdownNavConfig, inDrawer: boolean): SafeHtml {
   const items = section.groups
-    ? section.groups.map((group) => renderGroup(group, config, inDrawer))
-    : (section.pages ?? []).map((slug) => renderPageLink(slug, config, inDrawer));
+    ? nutinFor(section.groups, (group) => renderGroup(group, config, inDrawer))
+    : nutinFor(section.pages, (slug) => renderPageLink(slug, config, inDrawer));
 
   return html`
     <li class="markdown-nav__section">
@@ -52,7 +51,7 @@ function renderNav(config: IMarkdownNavConfig, inDrawer: boolean): SafeHtml {
   return html`
     <nav class="markdown-nav${inDrawer ? '' : ' markdown-nav--sidebar'}" aria-label="${markdownText('pages', 'Pages')}">
       <ul class="markdown-nav__sections">
-        ${config.sections.map((section) => renderSection(section, config, inDrawer))}
+        ${nutinFor(config.sections, (section) => renderSection(section, config, inDrawer))}
       </ul>
     </nav>
   `;

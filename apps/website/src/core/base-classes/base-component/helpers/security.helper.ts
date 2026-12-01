@@ -2,6 +2,20 @@
 // style/link restyle the whole page, base moves every relative URL, meta can refresh/navigate.
 import * as SafeDom from './safe-dom.helper.js';
 
+// Trusted Types (nutin.config.js "trustedTypes"; the define is the policy's name, or false).
+// Every string parsed here lands in an inert <template> document, where nothing loads or runs,
+// and is sanitized before anything is attached: the policy can pass it through as it is.
+// Each sink checks the define itself, so builds without it fold back to the plain assignment.
+// Created on first use: a copy of the app that never renders (a widget's script loaded twice)
+// never asks for the name, which a CSP's `trusted-types` list allows only once.
+let trustedPolicy: { createHTML(markup: string): unknown } | undefined;
+function trustedHtml(markup: string): string {
+  trustedPolicy ??= (globalThis as { trustedTypes?: { createPolicy(name: string, rules: object): typeof trustedPolicy } }).trustedTypes
+    ?.createPolicy(globalThis.__NUTIN_TRUSTED_TYPES__ as string, { createHTML: (input: string) => input });
+  // A TrustedHTML: the DOM's innerHTML setter takes it as it does a string.
+  return (trustedPolicy ? trustedPolicy.createHTML(markup) : markup) as string;
+}
+
 const STRIPPED_TAGS = new Set(['script', 'style', 'link', 'base', 'meta']);
 const STRICT_STRIPPED_TAGS = new Set(['iframe', 'object', 'embed', 'frame']);
 
@@ -68,7 +82,9 @@ export function sanitizeToFragment(value: unknown, trustLevel: Nutin.TrustLevel 
 function sanitizedHolder(value: unknown, trustLevel: Nutin.TrustLevel): HTMLTemplateElement {
   const holder = newTemplate();
   const raws = rawsOf(value);
-  holder.innerHTML = value === null || value === undefined ? '' : raws ? (value as { value: string }).value : String(value);
+  // A raw()/html`` value's markup, else the value as text ('' for null or undefined, which have no raws).
+  const markup = raws ? (value as { value: string }).value : String(value ?? '');
+  holder.innerHTML = globalThis.__NUTIN_TRUSTED_TYPES__ ? trustedHtml(markup) : markup;
   for (const root of templateRootsOf(holder)) {
     if (trustLevel !== 'trusted') sanitizeNode(root, trustLevel);
     if (raws) resolveRaws(root, raws, trustLevel);
@@ -80,7 +96,7 @@ function sanitizedHolder(value: unknown, trustLevel: Nutin.TrustLevel): HTMLTemp
 // attributes, minus event handlers, srcdoc, bindings and script URLs.
 export function sanitizeAttributes(source: string): string {
   const holder = newTemplate();
-  holder.innerHTML = `<span ${source}></span>`;
+  holder.innerHTML = globalThis.__NUTIN_TRUSTED_TYPES__ ? trustedHtml(`<span ${source}></span>`) : `<span ${source}></span>`;
   // An unterminated quote makes the parser drop the whole tag: nothing to keep.
   const el = holder.content.firstElementChild;
   if (!el) return '';
@@ -98,7 +114,7 @@ export function isScriptUrl(name: string, value: string): boolean {
 
 export function stripBindings(markup: string): string {
   const holder = newTemplate();
-  holder.innerHTML = markup;
+  holder.innerHTML = globalThis.__NUTIN_TRUSTED_TYPES__ ? trustedHtml(markup) : markup;
   templateRootsOf(holder).forEach(stripBindingsFrom);
   return holder.innerHTML;
 }
@@ -107,7 +123,7 @@ export function stripBindings(markup: string): string {
 // String form, for SafeHtml.toString(); rendering does the same on nodes (resolveRaws).
 export function stripRawMarkup(markup: string): string {
   const holder = newTemplate();
-  holder.innerHTML = markup;
+  holder.innerHTML = globalThis.__NUTIN_TRUSTED_TYPES__ ? trustedHtml(markup) : markup;
   templateRootsOf(holder).forEach((root) => {
     stripBindingsFrom(root);
     stripClobberingNamesFrom(root);
@@ -198,10 +214,10 @@ function parseInContext(source: string, parent: Node | null): ParentNode {
   const parentEl = parent && SafeDom.prop<number>(parent, 'nodeType') === 1 ? (parent as Element) : null;
   if (parentEl && !SafeDom.templateContentOf(parentEl)) {
     const context = holder.content.ownerDocument.createElementNS(SafeDom.namespaceOf(parentEl), SafeDom.localNameOf(parentEl));
-    context.innerHTML = source;
+    context.innerHTML = globalThis.__NUTIN_TRUSTED_TYPES__ ? trustedHtml(source) : source;
     return context;
   }
-  holder.innerHTML = source;
+  holder.innerHTML = globalThis.__NUTIN_TRUSTED_TYPES__ ? trustedHtml(source) : source;
   return holder.content;
 }
 

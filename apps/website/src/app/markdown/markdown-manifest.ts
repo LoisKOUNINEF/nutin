@@ -117,7 +117,7 @@ export class MarkdownManifest {
     } catch (error) {
       this._loading.delete(lang);
       this._failed.add(lang);
-      console.error(`Markdown manifest load error (${url}):`, error);
+      console.error(`[markdown] Failed to load "${url}".`, error);
     }
   }
 
