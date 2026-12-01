@@ -41,7 +41,7 @@ Every type uses the same components, services, templates and tests. A type only 
 
 ## What it does
 
-1. Generates the project from Nutin's templates: your app's starter files (`src/app/`), Nutin's source (`src/core/`), the tooling (`tools/`), `nutin.config.js`, and the docs (`README.md`, `GETTING_STARTED.md`, `AGENTS.md`).
+1. Generates the project from Nutin's templates: your app's starter files (`src/app/`), Nutin's source (`src/core/`), the tooling (`tools/`), `nutin.config.js`, and the docs (`README.md`, `AGENTS.md`).
 2. Writes `package.json`, `tsconfig.json`, and `.nutin-meta.json`.
 3. Runs `git init`, when git is available. Nothing is committed: make the first commit yourself. `nutin-update` needs the project committed before it changes anything.
 4. Installs the dependencies with the chosen package manager.
@@ -60,4 +60,4 @@ An extension project has no dev server: build it with `npm run build`, then load
 
 In a widget project, `dev` and `serve` show `src/index.html`, a demo host page with the widget's elements on it (see [How do I create a widget?](./HOWDOI_CREATE_A_WIDGET.md)).
 
-The generated `GETTING_STARTED.md` walks through the project's structure, and `AGENTS.md` sums up the framework for coding agents (and for you).
+The generated `AGENTS.md` sums up the framework and the project's structure for coding agents (and for you).

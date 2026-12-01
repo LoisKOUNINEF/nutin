@@ -70,9 +70,9 @@ test('no two layers generate the same file, for every type and every feature com
   }
 });
 
-test('the shared docs (AGENTS, GETTING_STARTED, README) branch on capabilities, never on a type: each type\'s own text is a partial', async () => {
+test('the shared docs (AGENTS, README) branch on capabilities, never on a type: each type\'s own text is a partial', async () => {
   const problems = [];
-  for (const doc of ['AGENTS.md.hbs', 'GETTING_STARTED.md.hbs', 'README.md.hbs']) {
+  for (const doc of ['AGENTS.md.hbs', 'README.md.hbs']) {
     for (const condition of governedConditions(await fs.readFile(path.join(TEMPLATES, 'base', 'branches', doc), 'utf8'))) {
       if (/(^|[\s(])(type|extension|widget)([\s)]|$)/.test(condition)) problems.push(`${doc}: ${condition}`);
     }

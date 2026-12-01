@@ -37,7 +37,7 @@
     - `generate component` writes a root class under the starter tag (`<div class="my-widget__cart">`, with an empty `.my-widget__cart` rule), so the host page's classes never match it. `--class-prefix <name>` picks another prefix.
     - `validate:widget` checks the production build (no source maps or sources) and prints widget.js's size (failing above `widget.budget`, any of `{ min, gzip, brotli }` in bytes, when set: the JS only by default, plus the bundled CSS and the files in `assets/` with `include: ['css', 'assets']`) and the `<script>` snippet for a host page (`-- --url https://cdn.example.com/my-widget/v1.2.0/widget.js`). `--sri` adds an integrity hash, for a URL whose file never changes once published: it's never guessed from the URL.
     - With `nutin-add docker`, the image serves `widget.js` and its assets only, with CORS (`Access-Control-Allow-Origin: *`, `Cross-Origin-Resource-Policy: cross-origin`), a plain-text 404 for anything else, and a 5-minute cache on `widget.js`. See [Widget servers](https://www.nutin.dev/docs/options-and-features/use-docker-feature#widget-servers).
-    - Its `AGENTS.md`, `GETTING_STARTED.md` and `README.md` describe a widget: a full "Widget" section in `AGENTS.md`, the widget's structure, commands and options.
+    - Its `AGENTS.md` and `README.md` describe a widget: a full "Widget" section in `AGENTS.md`, the widget's structure, commands and options.
     - The starter widget is 25.0 KB *(minified)* / 9.1 KB *(gzip)* / 8.3 KB *(brotli)*.
 
 - **`trustedTypes` in `nutin.config.js`:** parses HTML through a Trusted Types policy named `nutin`, so the app runs on a page whose CSP has `require-trusted-types-for 'script'` (it blocks DOM XSS from HTML strings written outside `html` templates). Off by default, and then none of its code is bundled. With the `docker` feature, nginx's CSP gets `require-trusted-types-for 'script'; trusted-types nutin;` (new `__TRUSTED_TYPES_PLACEHOLDER__` token in `nginx.conf.template`). See [Trusted Types](https://www.nutin.dev/docs/api/control-html-sanitization#trusted-types).
@@ -55,8 +55,9 @@
 
 - **`markdown` feature: the nav, content and landing components use `nutinIf()` and `nutinFor()`** instead of `cond ? html`…` : ''` and `.map()`, and show how to use them. Same markup. The exported render helpers keep their names and arguments, and `renderToc()` now always returns a `SafeHtml` (it could return `''`). `nutin-update` never changes `src/app/`, so existing projects keep their copies, which still work. Markdown chunks: about +280 B *(gzip)*. Apps without the feature are unchanged.
 
-- **Generated docs per project type:** `AGENTS.md`, `GETTING_STARTED.md` and `README.md` share one text, and each type adds its own parts (`templates/types/<type>/partials/`, Handlebars partials).
-    - `GETTING_STARTED.md`'s component example now fits every type: its handler emits an app event (`AppEventBus.emit('product:selected', id)`) instead of navigating or calling `chrome.*`. Its imports are complete, and JS projects get it in JavaScript.
+- **No more `GETTING_STARTED.md`:** new projects no longer get it, and `README.md` no longer links to it: the docs are at [nutin.dev](https://www.nutin.dev). In an existing project, `nutin-update` lists it as no longer generated and leaves it in place: delete it.
+
+- **Generated docs per project type:** `AGENTS.md` and `README.md` share one text, and each type adds its own parts (`templates/types/<type>/partials/`, Handlebars partials).
     - A browser extension's `AGENTS.md` no longer lists what its core doesn't have: `View`, `views/`, the router and i18n services, `Nutin.Routes`/`Nutin.RouteGuard`, `NavigationManager`, `MockRouter`/`MockI18n`.
     - `nutin-update` merges these docs as before: your own additions are kept.
 
