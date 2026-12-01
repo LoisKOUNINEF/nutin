@@ -48,7 +48,8 @@ export const PROJECT_TYPES = {
       `${packageManager} run build`,
       'Then load dist/chrome unpacked in chrome://extensions (Developer mode), or dist/firefox/manifest.json in Firefox\'s about:debugging.',
     ],
-    excludes: ['tools/dev/', 'tools/builder/core/prod-bundle/compress-files.js'],
+    // No favicon: a side panel or popup never shows one (the manifest's icons are the extension's).
+    excludes: ['tools/dev/', 'tools/builder/core/prod-bundle/compress-files.js', 'public/favicon.ico'],
     incompatibleFeatures: {
       docker: 'an extension has no server to containerize',
       markdown: 'its pages need the router, which extension pages don\'t use',
@@ -77,7 +78,8 @@ export const PROJECT_TYPES = {
       'The demo page (src/index.html) is a host page: the build ships dist/src/widget.js, which other sites include.',
     ],
     // widget.js keeps its name (host pages link to it): nothing to content-hash.
-    excludes: ['tools/builder/core/prod-bundle/hash-files.js', 'tools/builder/core/prod-bundle/content-hash.js'],
+    // No favicon: host pages have their own, and the demo page asks for none.
+    excludes: ['tools/builder/core/prod-bundle/hash-files.js', 'tools/builder/core/prod-bundle/content-hash.js', 'public/favicon.ico'],
     incompatibleFeatures: {
       markdown: 'its pages need the router, which a widget doesn\'t have',
     },

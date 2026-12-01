@@ -5,7 +5,8 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <!-- The demo page: a host page, as another site would embed the widget. Only widget.js ships. -->
     <title>{{projectName}} demo</title>
-    <link rel="icon" type="image/x-icon" href="/favicon.ico" />
+    <!-- No favicon: host pages have their own. An empty icon, so the browser doesn't ask for /favicon.ico. -->
+    <link rel="icon" href="data:," />
   </head>
   <body>
     <{{widgetTag}} name="Ada"></{{widgetTag}}>
