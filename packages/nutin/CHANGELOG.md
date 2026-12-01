@@ -130,6 +130,7 @@
 ### Fixes
 
 - **testin-nutin without `#app`:** an `index.html` with no `id="app"` element (a router-less app, a widget) made core's own tests fail. The test DOM now adds one.
+- **Core tests no longer print `Nothing to mount <div> into: its mount target is null.`** (15 times). The `getCatalogComponents` and `getChildComponents` tests sat in a nested `describe()`, which doesn't get its parent's `beforeEach`. So they mounted into `null` instead of a test element. They're now top-level `describe()`s with their own hooks.
 - **testin-nutin and DOM events:** `element.dispatchEvent(new CustomEvent(...))` (or `new Event(...)`) in app code threw in tests: they were Node's classes, not the test DOM's. They're now the test DOM's.
 
 - **`nutin-add` on a browser extension without `.nutin-meta.json`:** `nutin-add docker`, `markdown` or `all` added the feature anyway. It now detects the extension first and refuses, as with a meta.
