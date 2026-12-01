@@ -13,6 +13,7 @@ import { META_FILE_NAME } from './package-data.mjs';
 // - scripts: the type's own package.json scripts.
 // - nextSteps(packageManager): what nutin-new prints once the project is ready, one line each.
 // - excludes: generated paths (folders end with '/') this type doesn't get, from the shared layers.
+// - contextExcludes(context): more excludes, from the template context (an extension's surface).
 // - incompatibleFeatures: features nutin-add refuses for this type, with the reason.
 // - offered: listed by --type's choices (a type in progress can stay unlisted).
 export const PROJECT_TYPES = {
@@ -50,6 +51,8 @@ export const PROJECT_TYPES = {
     ],
     // No favicon: a side panel or popup never shows one (the manifest's icons are the extension's).
     excludes: ['tools/dev/', 'tools/builder/core/prod-bundle/compress-files.js', 'public/favicon.ico'],
+    // A popup has no background script: it opens from the toolbar button on its own.
+    contextExcludes: (context) => (context.extension === 'popup' ? ['src/extension/background.ts'] : []),
     incompatibleFeatures: {
       docker: 'an extension has no server to containerize',
       markdown: 'its pages need the router, which extension pages don\'t use',
@@ -156,6 +159,12 @@ export function widgetTagOf(projectName) {
   if (!/^[a-z]/.test(tag)) tag = `x-${tag}`;
   if (!tag.includes('-') || RESERVED_ELEMENT_NAMES.includes(tag)) tag = `${tag}-widget`;
   return tag;
+}
+
+// The generated paths this context's type doesn't get: its excludes, and its contextExcludes().
+export function excludesOf(context) {
+  const definition = PROJECT_TYPES[context.type];
+  return [...(definition?.excludes ?? []), ...(definition?.contextExcludes?.(context) ?? [])];
 }
 
 // Why a feature can't be added to this type, or null.

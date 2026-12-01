@@ -45,6 +45,12 @@
 
 ### Changes
 
+- **Web apps with i18n off: 215 B smaller (gzip).** The router no longer subscribes to `language-changed`, and `CONFIG`, `LANGUAGES` and `DEFAULT_LANGUAGE` are dropped when nothing reads them: the default app goes from 10,485 to 10,270 B *(gzip)* / 9,488 to 9,290 B *(brotli)*. With i18n on, it costs 7 B *(gzip)*.
+
+- **Browser extensions: no unused background script or permission.**
+    - A popup project no longer gets `src/extension/background.ts`, nor the manifest's `background` entry: Chrome registered an empty service worker, and Firefox loaded an empty background script. To run code with the popup closed, add the file and the entry: the build bundles `background.ts` only when the manifest declares it. `nutin-update` lists an existing popup's `background.ts` as no longer generated; once the manifest has no `background` entry, delete it.
+    - The starter's manifest no longer asks for the `storage` permission, which it didn't use. The `chromeApiService` storage methods need it: add `"storage"` to `permissions` with their first use. A side panel keeps `sidePanel`; Firefox's manifest, which drops it, then has no `permissions` key instead of an empty list.
+
 - **Browser extensions: no `favicon.ico`.** New extension projects no longer get `public/favicon.ico` or its `<link rel="icon">`, and the build no longer warns when it's missing.
 
 - **Generated docs per project type:** `AGENTS.md`, `GETTING_STARTED.md` and `README.md` share one text, and each type adds its own parts (`templates/types/<type>/partials/`, Handlebars partials).

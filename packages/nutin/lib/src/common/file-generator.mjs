@@ -7,7 +7,7 @@ import { isDebug } from '../utils/errors.mjs';
 import { FEATURES } from './feature-registry.mjs';
 import { toJsOutput } from './transpile-ts.mjs';
 import { NOT_IN_EXTENSIONS } from './extension.mjs';
-import { PROJECT_TYPES } from './project-types.mjs';
+import { excludesOf } from './project-types.mjs';
 import { realWriter } from './project-writer.mjs';
 
 const fs = fsExtra.default;
@@ -115,7 +115,7 @@ export class FileGenerator {
   // The folders and template files of these layers, minus the type's excludes:
   // [{ relPath (posix, from the project root), isDirectory } | { relPath, templatePath }], each folder before its contents.
   async listTemplates(layers, context) {
-    const excludes = PROJECT_TYPES[context.type]?.excludes ?? [];
+    const excludes = excludesOf(context);
     const entries = [];
 
     const walk = async (dir, relDir, isLayerRoot) => {

@@ -184,14 +184,16 @@ class Router extends Service<Router> {
   }
 
   #initializeI18nEvents(): void {
-    // The view stays, under its new locale's URL.
-    const onLangChanged = () => {
-      NavigationManager.updateLocaleInUrl();
-      if (this.#renderedUrl !== null) this.#renderedUrl = currentPathAndQuery();
-    };
-    AppEventBus.subscribe('language-changed', onLangChanged);
-    const unsubOnLang = () => AppEventBus.off('language-changed', onLangChanged);
-    this.#busSubscriptions.push(unsubOnLang);    
+    if (globalThis.__NUTIN_I18N__ ?? CONFIG.i18n) {
+      // The view stays, under its new locale's URL.
+      const onLangChanged = () => {
+        NavigationManager.updateLocaleInUrl();
+        if (this.#renderedUrl !== null) this.#renderedUrl = currentPathAndQuery();
+      };
+      AppEventBus.subscribe('language-changed', onLangChanged);
+      const unsubOnLang = () => AppEventBus.off('language-changed', onLangChanged);
+      this.#busSubscriptions.push(unsubOnLang);
+    }
   }
 
   // An import() the app doesn't catch, failing because its file is gone:

@@ -22,9 +22,10 @@ export function toFirefox(manifest, geckoId) {
   if (background?.service_worker) {
     firefox.background = { scripts: [background.service_worker], ...(background.type ? { type: background.type } : {}) };
   }
-  if (manifest.permissions) {
-    firefox.permissions = manifest.permissions.filter((permission) => permission !== 'sidePanel');
-  }
+  // Without sidePanel, the starter side panel's list is empty: Firefox's manifest then has none.
+  const permissions = manifest.permissions?.filter((permission) => permission !== 'sidePanel') ?? [];
+  if (permissions.length) firefox.permissions = permissions;
+  else delete firefox.permissions;
 
   if (sidePanel) {
     firefox.sidebar_action = {

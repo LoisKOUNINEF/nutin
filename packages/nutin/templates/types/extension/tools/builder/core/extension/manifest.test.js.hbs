@@ -53,6 +53,11 @@ describe('toFirefox', () => {
     expect(manifest.commands).toEqual({ _execute_sidebar_action: { description: 'Open demo' } });
   });
 
+  it('leaves out the permissions when sidePanel was the only one', () => {
+    const manifest = toFirefox({ ...SIDE_PANEL, permissions: ['sidePanel'] }, 'demo@example.com');
+    expect('permissions' in manifest).toBe(false);
+  });
+
   it('keeps a popup as it is', () => {
     const manifest = toFirefox(POPUP, 'demo@example.com');
     expect(manifest.action).toEqual(POPUP.action);

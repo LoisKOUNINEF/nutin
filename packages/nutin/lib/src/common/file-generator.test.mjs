@@ -54,6 +54,13 @@ test('collectTemplateTree: base, branches, the type\'s layer, then each feature\
   assert.equal(extension.get('surface.txt').content, 'popup');
 });
 
+test('collectTemplateTree: an extension popup gets no background script (contextExcludes), a side panel does', async () => {
+  await writeTree(tmp, { 'base/a.txt': 'a', 'types/extension/branches/src/extension/background.ts.hbs': 'worker' });
+  const tree = async (surface) => paths(await generator.collectTemplateTree(tmp, contextFor({ type: 'extension', extension: surface })));
+  assert.deepEqual(await tree('popup'), ['a.txt']);
+  assert.deepEqual(await tree('side-panel'), ['a.txt', 'src/extension/background.ts']);
+});
+
 test('partials: a type\'s partials/ fill the shared templates\' {{#> name}} blocks, nothing elsewhere; never generated', async () => {
   await writeTree(tmp, {
     'base/branches/doc.md.hbs': '# Doc\n{{#> doc-section}}\n{{/doc-section}}\nend {{#if router}}routed{{/if}}\n',

@@ -8,7 +8,7 @@ src/
     main.{{lang}}
   assets/
   core/   -- Nutin framework source
-  extension/ -- manifest.json and background.{{lang}}
+  extension/ -- manifest.json{{#if (eq extension "side-panel")}} and background.{{lang}}{{/if}}
   styles/
 
 tools/    -- build, generator and testing

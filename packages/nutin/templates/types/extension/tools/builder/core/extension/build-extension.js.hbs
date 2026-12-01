@@ -28,7 +28,9 @@ async function buildExtension() {
       filter: (file) => !NOT_SHIPPED.has(path.relative(PATHS.tempSource, file).split(path.sep)[0]),
     });
 
-    if (fs.existsSync(WORKER_SOURCE)) await bundleWorker(browser, output);
+    // Only when the manifest declares one (a popup has none): a background.ts left without it would
+    // ship a background.js nothing loads.
+    if (source.background?.service_worker && fs.existsSync(WORKER_SOURCE)) await bundleWorker(browser, output);
 
     const manifest = buildManifest(source, { browser, version, geckoId });
     fs.writeFileSync(path.join(output, 'manifest.json'), `${JSON.stringify(manifest, null, 2)}\n`);

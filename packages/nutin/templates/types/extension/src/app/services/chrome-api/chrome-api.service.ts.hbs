@@ -22,7 +22,8 @@ export class ChromeApiService extends Service{{#unless (eq lang "js")}}<ChromeAp
   }
 
   // `local` stays on this device, `sync` follows the user's browser account (small quotas: about
-  // 100 KB, 8 KB per item), `session` is cleared when the browser closes.
+  // 100 KB, 8 KB per item), `session` is cleared when the browser closes. The storage methods need
+  // the "storage" permission: add it to src/extension/manifest.json's "permissions" (the starter doesn't ask for it).
   public async storageGet(area: StorageAreaName, keys: string[] | null): Promise<StorageItems> {
     return chrome.storage[area].get(keys);
   }
