@@ -124,7 +124,7 @@ With i18n on (`i18n: ['en', ...]`), it also 301-redirects `/` and any unprefixed
 
 ### Adding origins in CSP map
 
-If you want to add scripts, styles or other external resources, you'll have to add the origins to `nginx.conf.template` CSP map.
+If you want to add scripts, styles or other external resources, you'll have to add the origins to `nginx.conf.template` CSP map. An external stylesheet's origin goes in `style-src-elem`: it governs `<link rel="stylesheet">` and `<style>` elements, so an origin listed only in `style-src` is still blocked. `style-src` keeps `'unsafe-inline'` for `style="…"` attributes; `style-src-elem 'self'` blocks inline `<style>` elements.
 
 ```text
 # multi-line for readability only - use single-line map in actual file
@@ -132,7 +132,8 @@ If you want to add scripts, styles or other external resources, you'll have to a
 map $uri $csp_policy {
     default "default-src 'self'; 
     script-src 'self' https://cdn.jsdelivr.net/npm/a11y-elements@0.4.0/; 
-    style-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net/npm/a11y-elements@0.4.0/; 
+    style-src 'self' 'unsafe-inline'; 
+    style-src-elem 'self' https://cdn.jsdelivr.net/npm/a11y-elements@0.4.0/; 
     img-src 'self' data: https:; 
     font-src 'self'; 
     # ...

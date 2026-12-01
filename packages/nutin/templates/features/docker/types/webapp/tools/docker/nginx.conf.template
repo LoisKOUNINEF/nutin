@@ -22,7 +22,7 @@ map $uri $permissions_policy {
 }
 
 map $uri $csp_policy {
-    default "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; font-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none';__TRUSTED_TYPES_PLACEHOLDER__";
+    default "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; style-src-elem 'self'; img-src 'self' data: https:; font-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none';__TRUSTED_TYPES_PLACEHOLDER__";
 }
 
 # ---------------------------
