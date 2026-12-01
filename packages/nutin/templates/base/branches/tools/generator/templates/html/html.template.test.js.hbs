@@ -1,0 +1,13 @@
+import { htmlTemplate } from './html.template.js';
+
+describe('htmlTemplate', () => {
+{{#if widget}}
+  it('renders a placeholder div with a root class under the prefix', () => {
+    expect(htmlTemplate({ pascal: 'ShopCart', kebab: 'shop-cart' }, 'my-widget')).toBe('<div class="my-widget__shop-cart">ShopCart works !</div>\n');
+  });
+{{else}}
+  it('renders a placeholder div with the component/view name', () => {
+    expect(htmlTemplate({ pascal: 'Widget' })).toBe('<div>Widget works !</div>\n');
+  });
+{{/if}}
+});

@@ -49,7 +49,7 @@
 
 *with `--type widget`* (see [How do I create a widget?](../CLI/HOWDOI_CREATE_A_WIDGET.md)):
 
-- After `index.html`: validate the tags in `src/app/widgets.ts` (custom element names, not reserved, unique). They're read from the source: each one a quoted key at the start of its line.
+- After `index.html`: validate the tags in `src/app/widgets.ts` (custom element names, not reserved, unique). They're read from the source: the quoted keys of the `defineWidgets({…})` object (a computed key or a spread fails the build).
 - Styles: each stylesheet (`main.scss`, each component's `.scss`, the Tailwind output) is compiled on its own under the widget's tags, through `sass:meta`'s `load-css`, after a reset on the elements. Then the leak check: the build fails on selectors outside the tags, `html`/`body`/`:root`/`:host` rules under them, global names (`@keyframes`, `@font-face` families, `@property`, `@counter-style`) that don't start with a tag (Tailwind's own `@property --tw-*` aside), `@import`, and root-relative `url()`.
 - esbuild: one classic script (`format: 'iife'`, no code splitting: a dynamic `import()` is bundled in), `widget.js`, from `src/core/widget/entry.ts`. `main.css` goes inside it, as text, and isn't shipped.
 - Production: `widget.js` isn't hashed (host pages link to it by name), then everything is compressed as for a web app. `index.html`, the demo page, is in `dist/src` for `serve`, but isn't part of the widget.

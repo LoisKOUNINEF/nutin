@@ -1,4 +1,4 @@
-import { isVersionedUrl, sriHash, embedSnippet, sizes, checkShippedFiles } from './release.js';
+import { isVersionedUrl, sriHash, embedSnippet, sizes, checkBudget, checkShippedFiles, findCssLiteral, assetSizes, budgetSizes } from './release.js';
 
 describe('widget release', () => {
   it('isVersionedUrl: a version or a content hash in the URL', () => {
@@ -24,6 +24,66 @@ describe('widget release', () => {
     expect(result.min).toBe(1000);
     expect(result.gzip < 100).toBe(true);
     expect(result.brotli < 100).toBe(true);
+  });
+
+  it('checkBudget: no budget checks nothing', () => {
+    expect(checkBudget({ min: 100, gzip: 50, brotli: 40 }, false)).toEqual({ over: [], headroom: [] });
+  });
+
+  it('checkBudget: under budget gives the headroom of the sizes it sets', () => {
+    expect(checkBudget({ min: 100, gzip: 50, brotli: 40 }, { min: 100, gzip: 60 })).toEqual({ over: [], headroom: ['min 0 B', 'gzip 10 B'] });
+  });
+
+  it('checkBudget: names each size over budget, and by how much', () => {
+    const measured = { min: 100, gzip: 50, brotli: 40 };
+    expect(checkBudget(measured, { min: 99 }).over).toEqual(['min: 100 B, 1 B over its 99 B budget']);
+    expect(checkBudget(measured, { gzip: 45 }).over).toEqual(['gzip: 50 B, 5 B over its 45 B budget']);
+    expect(checkBudget(measured, { brotli: 30, min: 200 })).toEqual({ over: ['brotli: 40 B, 10 B over its 30 B budget'], headroom: ['min 100 B'] });
+  });
+
+  const CSS = 'my-widget{all:initial;display:block}my-widget .card{content:"a\\"b";padding:4px}\n';
+
+  it('findCssLiteral: the literal holding the CSS, whatever its quotes', () => {
+    const doubleQuoted = `var a=1;var e=${JSON.stringify(CSS)};go(e);`;
+    const [start, end] = findCssLiteral(doubleQuoted, CSS);
+    expect(doubleQuoted.slice(start, end)).toBe(JSON.stringify(CSS));
+    const single = "x('" + CSS.replace(/\\/g, '\\\\').replace(/\n/g, '\\n') + "')";
+    expect(findCssLiteral(single, CSS)).toEqual([2, single.length - 1]);
+    const template = 'x(`' + CSS.replace(/\\/g, '\\\\') + '`)';
+    expect(findCssLiteral(template, CSS)).toEqual([2, template.length - 1]);
+  });
+
+  it('findCssLiteral: null when the CSS is not there, or too short to find', () => {
+    expect(findCssLiteral('var e="other{}";', CSS)).toBe(null);
+    expect(findCssLiteral('var e="a{}";', 'a{}')).toBe(null);
+  });
+
+  it('assetSizes: raw bytes, and each file compressed only where it shrinks', () => {
+    const svg = Buffer.from('<svg>' + '<path d="M0 0"/>'.repeat(50) + '</svg>');
+    const random = Buffer.from(Array.from({ length: 64 }, (_, i) => (i * 97 + 13) % 256));
+    const total = assetSizes([svg, random]);
+    expect(total.min).toBe(svg.length + random.length);
+    expect(total.gzip).toBe(sizes(svg).gzip + Math.min(random.length, sizes(random).gzip));
+    expect(total.gzip <= total.min).toBe(true);
+  });
+
+  it('budgetSizes: widget.js without its CSS by default, with it for "css", plus assets for "assets"', () => {
+    const widgetJs = Buffer.from(`console.log("app code");var e=${JSON.stringify(CSS)};install(e);`);
+    const jsOnly = sizes(Buffer.from('console.log("app code");var e="";install(e);'));
+    const svg = Buffer.from('<svg>' + '<g/>'.repeat(40) + '</svg>');
+    const byDefault = budgetSizes({ widgetJs, css: CSS, assets: [svg] });
+    expect(byDefault.split).toBe(true);
+    expect(byDefault.measured).toEqual(jsOnly);
+    expect(byDefault.css.min).toBe(widgetJs.length - jsOnly.min);
+    expect(budgetSizes({ widgetJs, css: CSS }, ['css']).measured).toEqual(sizes(widgetJs));
+    expect(budgetSizes({ widgetJs, css: CSS, assets: [svg] }, ['assets']).measured.min).toBe(jsOnly.min + svg.length);
+  });
+
+  it('budgetSizes: all of widget.js when the CSS is unknown', () => {
+    const widgetJs = Buffer.from('console.log(1)');
+    const result = budgetSizes({ widgetJs, css: null });
+    expect(result.split).toBe(false);
+    expect(result.measured).toEqual(sizes(widgetJs));
   });
 
   it('checkShippedFiles: source maps, sources, main.css and dev builds', () => {

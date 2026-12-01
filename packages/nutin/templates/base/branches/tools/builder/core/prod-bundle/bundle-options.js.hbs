@@ -7,7 +7,7 @@ import { pathToFileURL } from 'url';
 // nutin.config.js keys only the tooling reads — never worth shipping to the browser.
 // markdownSources reaches the markdown feature's runtime through a define instead (see
 // sharedDefine), so it's only bundled where that code is.
-const TOOLING_ONLY_KEYS = ['builder', 'testinNutin', 'dockerPorts', 'markdownSources', 'extension', 'trustedTypes'];
+const TOOLING_ONLY_KEYS = ['builder', 'testinNutin', 'dockerPorts', 'markdownSources', 'extension', 'trustedTypes'{{#if widget}}, 'widget'{{/if}}];
 
 // The Trusted Types policy core parses HTML through, with nutin.config.js "trustedTypes".
 {{#if widget}}
@@ -103,6 +103,10 @@ export function clientDefine(config) {
     ...sharedDefine(config),
     'globalThis.__NUTIN_PROD__': JSON.stringify(Boolean(config.isProd)),
     'globalThis.__NUTIN_TRUSTED_TYPES__': config.trustedTypes ? JSON.stringify(TRUSTED_TYPES_POLICY) : 'false',
+{{#if widget}}
+    // nutin.config.js "widget.globalName", or false: then entry.ts's mount() global is left out.
+    'globalThis.__NUTIN_WIDGET_GLOBAL__': config.widget?.globalName ? JSON.stringify(config.widget.globalName) : 'false',
+{{/if}}
   };
 }
 

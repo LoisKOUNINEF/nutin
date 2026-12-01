@@ -7,11 +7,12 @@
 - `i18n` — supported languages, default first (`['en', 'fr']`); `[]` means disabled. *See [How do I use i18n](HOWDOI_USE_I18N.md)*
 - `tailwind`, `generateSEOFiles` — top-level option toggles.
 - `trustedTypes` — parse HTML through a Trusted Types policy named `nutin` (`false` by default). *See [Trusted Types](../API/COMPONENTS/HOWDOI_CONTROL_HTML_SANITIZATION.md#trusted-types)*
+- `widget.{globalName, reset, budget}` — *widget projects*: a global for mounting from script. *See [How do I create a widget?](../CLI/HOWDOI_CREATE_A_WIDGET.md#mounting-from-script)*
 - `builder.{sass.paths, esbuild}` — build pipeline behavior.
 - `testinNutin.{includeFramework, includeTools, includeApp, coverage, jsdomOptions}` — built-in testing toolkit.
 - `dockerPorts`, `markdownSources` - Nutin features configuration (*only when related feature is present*). See [How do I use the Docker feature?](HOWDOI_USE_DOCKER_FEATURE.md) and [How do I use the Markdown feature?](HOWDOI_USE_MARKDOWN_FEATURE.md). `nutin-add` adds them to a single `// Nutin features` block.
 
-The tooling-only keys (`builder`, `testinNutin`, `dockerPorts`, `markdownSources`, `trustedTypes`) aren't shipped in the browser bundle.
+The tooling-only keys (`builder`, `testinNutin`, `dockerPorts`, `markdownSources`, `trustedTypes`, and `widget` in a widget project) aren't shipped in the browser bundle.
 
 ## Specialized configuration files
 

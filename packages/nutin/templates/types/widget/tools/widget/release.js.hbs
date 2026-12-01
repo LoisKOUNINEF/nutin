@@ -1,4 +1,5 @@
 import crypto from 'crypto';
+import vm from 'vm';
 import zlib from 'zlib';
 
 // A URL whose file never changes once published: a version or a content hash in it
@@ -27,6 +28,71 @@ export function sizes(content) {
     gzip: zlib.gzipSync(content, { level: 9 }).length,
     brotli: zlib.brotliCompressSync(content, { params: { [zlib.constants.BROTLI_PARAM_QUALITY]: 11 } }).length,
   };
+}
+
+// The string literal widget.js holds the CSS in (the build bundles it as text), as [start, end), or
+// null when it can't be found: found from a plain run at the CSS's start, then checked by decoding.
+export function findCssLiteral(widgetJs, css) {
+  const probe = css.slice(0, 200).match(/^[^"'`\\$\n\r\u0080-\uffff]*/)[0];
+  if (probe.length < 16) return null;
+  let at = widgetJs.indexOf(probe);
+  for (; at !== -1; at = widgetJs.indexOf(probe, at + 1)) {
+    const quote = widgetJs[at - 1];
+    if (!['"', "'", '`'].includes(quote)) continue;
+    let end = at;
+    while (end < widgetJs.length && widgetJs[end] !== quote) end += widgetJs[end] === '\\' ? 2 : 1;
+    const literal = widgetJs.slice(at - 1, end + 1);
+    // A template literal with a substitution isn't plain text.
+    if (quote === '`' && literal.includes('${')) continue;
+    try {
+      if (vm.runInNewContext(literal) === css) return [at - 1, end + 1];
+    } catch {
+      // Not a literal after all: the next occurrence.
+    }
+  }
+  return null;
+}
+
+// Each file's own size, compressed where it shrinks: woff2 or png don't, an SVG does.
+export function assetSizes(contents) {
+  const total = { min: 0, gzip: 0, brotli: 0 };
+  for (const content of contents) {
+    const { min, gzip, brotli } = sizes(content);
+    total.min += min;
+    total.gzip += Math.min(min, gzip);
+    total.brotli += Math.min(min, brotli);
+  }
+  return total;
+}
+
+// The sizes "widget.budget" applies to: widget.js without its CSS (the JS only), unless `include`
+// has 'css' (all of widget.js), plus the files in assets/ when it has 'assets'. `split` is false when
+// the CSS couldn't be found in widget.js: the JS is then all of widget.js.
+export function budgetSizes({ widgetJs, css, assets = [] }, include = []) {
+  const whole = sizes(widgetJs);
+  const text = widgetJs.toString('utf-8');
+  const literal = css ? findCssLiteral(text, css) : null;
+  const js = literal ? sizes(Buffer.from(text.slice(0, literal[0]) + '""' + text.slice(literal[1]))) : whole;
+  const measured = { ...(include.includes('css') ? whole : js) };
+  if (include.includes('assets')) {
+    const extra = assetSizes(assets);
+    for (const name of ['min', 'gzip', 'brotli']) measured[name] += extra[name];
+  }
+  return { measured, js, css: { min: whole.min - js.min, gzip: whole.gzip - js.gzip, brotli: whole.brotli - js.brotli }, split: Boolean(literal) };
+}
+
+// widget.js's sizes against nutin.config.js "widget.budget" (bytes; only the sizes it sets):
+// `over` names each size above its budget and by how much, `headroom` what's left of the others.
+export function checkBudget(measured, budget) {
+  const result = { over: [], headroom: [] };
+  if (!budget) return result;
+  for (const name of ['min', 'gzip', 'brotli']) {
+    if (budget[name] === undefined) continue;
+    const difference = measured[name] - budget[name];
+    if (difference > 0) result.over.push(`${name}: ${measured[name]} B, ${difference} B over its ${budget[name]} B budget`);
+    else result.headroom.push(`${name} ${-difference} B`);
+  }
+  return result;
 }
 
 // What shouldn't ship in dist/src (paths relative to it, with "/"), and a dev build's widget.js.

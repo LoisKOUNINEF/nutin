@@ -1,5 +1,5 @@
-import { registerWidgets, WidgetComponent, defineWidgets, assetUrl } from '#root/dist/src/core/widget/widget.js';
-import { Component, html } from '#root/dist/src/core/index.js';
+import { registerWidgets, exposeWidgets, WidgetComponent, defineWidgets, assetUrl } from '#root/dist/src/core/widget/widget.js';
+import { Component, html, AppEventBus } from '#root/dist/src/core/index.js';
 
 const flush = () => new Promise((resolve) => setTimeout(resolve));
 // Each onConfigChanged call's changed keys, across Greeting instances.
@@ -32,6 +32,32 @@ class Broken extends WidgetComponent {
   }
 }
 
+// Throws from its handlers and its re-renders, on demand. Each instance, in creation order.
+const throwers = [];
+class Thrower extends Component {
+  failRender = false;
+
+  constructor(mountTarget) {
+    super({
+      mountTarget,
+      templateFn: () => {
+        if (this.failRender) throw new Error('render failed');
+        return html`<button data-event="click:_boom">boom</button><a data-event="click:_later">later</a>`;
+      },
+    });
+    this.listenToRenderEvents(['test:rerender']);
+    throwers.push(this);
+  }
+
+  _boom() {
+    throw new Error('handler failed');
+  }
+
+  async _later() {
+    await null;
+    throw new Error('async failed');
+  }
+}
 
 function mount(tag, attributes = {}) {
   const element = document.createElement(tag);
@@ -131,5 +157,176 @@ describe('widget shell', () => {
 
   it('resolves asset URLs from the script\'s folder', () => {
     expect(assetUrl('assets/logo.svg')).toBe(new URL('assets/logo.svg', location.href).href);
+  });
+});
+
+// Errors from components' handlers and listeners, which core hands to the shell's error hook.
+describe('widget shell, error hook', () => {
+  beforeAll(() => {
+    registerWidgets({ 'test-thrower': Thrower });
+  });
+
+  afterEach(() => {
+    document.querySelectorAll('test-thrower').forEach((element) => element.remove());
+  });
+
+  // Mounts test-thrower elements, runs act on them with console.error silenced, and returns
+  // each element's error messages and the console.error calls.
+  async function errorsFrom(count, act) {
+    const elements = Array.from({ length: count }, () => mount('test-thrower'));
+    const errors = elements.map((element) => {
+      const messages = [];
+      element.addEventListener('error', (event) => messages.push(event.detail.error.message));
+      return messages;
+    });
+    const logged = [];
+    const error = spyOn(console, 'error').andCallFake((...args) => logged.push(args));
+    try {
+      await act(elements);
+      await flush();
+    } finally {
+      error.restore();
+    }
+    return { errors, logged };
+  }
+
+  it('reports a data-event handler that throws on its element', async () => {
+    const { errors } = await errorsFrom(1, ([element]) => element.querySelector('button').click());
+    expect(errors).toEqual([['handler failed']]);
+  });
+
+  it('reports an async handler whose promise rejects', async () => {
+    const { errors } = await errorsFrom(1, ([element]) => element.querySelector('a').click());
+    expect(errors).toEqual([['async failed']]);
+  });
+
+  it('reports a listenToRenderEvents() re-render that throws', async () => {
+    const { errors } = await errorsFrom(1, () => {
+      throwers.at(-1).failRender = true;
+      AppEventBus.emit('test:rerender');
+    });
+    expect(errors).toEqual([['render failed']]);
+  });
+
+  it('reports on the element whose component threw, not the others', async () => {
+    const { errors } = await errorsFrom(2, ([, second]) => second.querySelector('button').click());
+    expect(errors).toEqual([[], ['handler failed']]);
+  });
+
+  it('leaves a listener with no component (a service\'s) to the bus: logged, no error event', async () => {
+    const failing = () => {
+      throw new Error('service failed');
+    };
+    AppEventBus.subscribe('test:service', failing);
+    try {
+      const { errors, logged } = await errorsFrom(1, () => AppEventBus.emit('test:service'));
+      expect(errors).toEqual([[]]);
+      expect(logged.length).toBe(1);
+      expect(logged[0][1].message).toBe('service failed');
+    } finally {
+      AppEventBus.off('test:service', failing);
+    }
+  });
+});
+
+class Failing extends Component {
+  constructor(mountTarget) {
+    super({ mountTarget, templateFn: () => {
+      throw new Error('first render failed');
+    } });
+  }
+}
+
+// mount(): elements inserted from script, given their config as it is.
+describe('widget shell, mount()', () => {
+  const mountMap = defineWidgets({
+    'test-mounted': { component: Greeting, attributes: { name: 'string', count: 'number' } },
+    'test-plain': Badge,
+    'test-failing': Failing,
+  });
+
+  beforeAll(() => {
+    registerWidgets(mountMap);
+    exposeWidgets('TestWidgets', mountMap);
+  });
+
+  afterAll(() => {
+    delete window.TestWidgets;
+  });
+
+  afterEach(() => {
+    document.querySelectorAll('test-mounted, test-plain, test-failing').forEach((element) => element.remove());
+  });
+
+  it('appends the tag inside the parent, rendered from the config object', () => {
+    const parent = document.createElement('section');
+    document.body.append(parent);
+    const handle = window.TestWidgets.mount('test-mounted', parent, { name: 'Ada', count: 2 });
+    expect(handle.element.parentElement).toBe(parent);
+    expect(handle.element.localName).toBe('test-mounted');
+    expect(handle.element.querySelector('p').textContent).toBe('Ada:2:off:');
+    expect(handle.element.hasAttribute('name')).toBe(false);
+    parent.remove();
+  });
+
+  it('mounts a tag without attributes with no config, and dispatches ready once mount() returned', async () => {
+    const handle = window.TestWidgets.mount('test-plain', document.body);
+    expect(handle.element.querySelector('b').textContent).toBe('badge');
+    let ready = 0;
+    handle.element.addEventListener('ready', () => ready++);
+    await flush();
+    expect(ready).toBe(1);
+  });
+
+  it('reports a first-render error on the returned element, once mount() returned', async () => {
+    const errors = [];
+    const error = spyOn(console, 'error').andCallFake(() => {});
+    try {
+      const handle = window.TestWidgets.mount('test-failing', document.body);
+      handle.element.addEventListener('error', (event) => errors.push(event.detail.error.message));
+      await flush();
+    } finally {
+      error.restore();
+    }
+    expect(errors).toEqual(['first render failed']);
+  });
+
+  it('update() merges the config and batches the changed keys into one onConfigChanged call', async () => {
+    const handle = window.TestWidgets.mount('test-mounted', document.body, { name: 'a', count: 1 });
+    configChanges.length = 0;
+    handle.update({ name: 'b' });
+    handle.update({ count: 1 });
+    handle.update({ count: 3 });
+    await flush();
+    expect(configChanges).toEqual([['name', 'count']]);
+    expect(handle.element.querySelector('p').textContent).toBe('b:3:off:');
+    handle.update({ name: 'b' });
+    await flush();
+    expect(configChanges.length).toBe(1);
+  });
+
+  it('ignores attributes on a mounted element', async () => {
+    const handle = window.TestWidgets.mount('test-mounted', document.body, { name: 'script' });
+    handle.element.setAttribute('name', 'attribute');
+    await flush();
+    expect(handle.element.querySelector('p').textContent).toBe('script:0:off:');
+  });
+
+  it('unmount() removes the element, and its components are destroyed', async () => {
+    const handle = window.TestWidgets.mount('test-mounted', document.body, { name: 'gone' });
+    handle.unmount();
+    await flush();
+    expect(handle.element.isConnected).toBe(false);
+    expect(handle.element.children.length).toBe(0);
+  });
+
+  it('throws on a tag the widget does not define', () => {
+    expect(() => window.TestWidgets.mount('test-unknown', document.body)).toThrow('TestWidgets.mount(): no element "test-unknown"');
+  });
+
+  it('leaves an existing global alone (the script loaded twice)', () => {
+    const first = window.TestWidgets;
+    exposeWidgets('TestWidgets', { 'test-other': Badge });
+    expect(window.TestWidgets).toBe(first);
   });
 });

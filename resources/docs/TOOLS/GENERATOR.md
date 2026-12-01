@@ -33,3 +33,20 @@ In TypeScript projects, templates are type-checked either way: the build merges 
 - Stylesheet: `<name>.<type>.scss`
 - *when `i18n` is on*: Locale files: `locales/*.json` - one per language listed in `nutin.config.js`'s `i18n`. For a view, each file is seeded with a top-level `title` key (used as a `document.title` fallback — see [How do I create a view?](../API/VIEWS_AND_ROUTING/HOWDOI_CREATE_A_VIEW.md)); component locale files don't get one.
 - *when `testinNutin.includeApp` is on*: Test files: `<name>.<type>.test.js`
+
+## Widget projects
+
+In a widget project (`--type widget`), a component's template gets a root class under the widget's prefix, with a matching empty rule in its stylesheet, so the host page's own classes (`.box`, `.button`) never match it:
+
+```html
+<div class="my-widget__cart">Cart works !</div>
+```
+
+The prefix is the starter element's tag (`my-widget`, written into the generator when the project was created). `--class-prefix <name>` picks another one for a single run, e.g. the tag of the element the component belongs to:
+
+```bash
+<pm> run generate component cart --class-prefix shop-badge
+npm run generate -- component cart --class-prefix shop-badge
+```
+
+With npm, put `--` before the arguments: npm refuses flags it doesn't know.

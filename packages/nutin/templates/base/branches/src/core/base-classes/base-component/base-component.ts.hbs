@@ -154,8 +154,15 @@ export abstract class BaseComponent<T extends HTMLElement = HTMLElement> {
       console.warn(`listen("${event}") called on a destroyed ${this.constructor.name} - ignored.`);
       return;
     }
+{{#if widget}}
+    // What the callback throws is reported for this component (on its widget element).
+    const listener = (data: Nutin.EventMap[K]): void => EventHelper.callReportingErrors(this, callback, [data]);
+    AppEventBus.subscribe(event, listener);
+    this.#busSubscriptions.push([event, listener]);
+{{else}}
     AppEventBus.subscribe(event, callback);
     this.#busSubscriptions.push([event, callback]);
+{{/if}}
   }
 
   protected listenToRenderEvents(events: Nutin.EventKey[]): void {

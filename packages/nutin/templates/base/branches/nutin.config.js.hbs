@@ -12,6 +12,15 @@ export default {
 {{else}}
   trustedTypes: false,     // Parse HTML through a Trusted Types policy named "nutin", for a CSP with `require-trusted-types-for 'script'`
 {{/if}}
+{{#if widget}}
+
+  // Widget: how host pages use it
+  widget: {
+    globalName: false,     // A global for host pages that mount from script: window.<name>.mount(tag, element, config). false: none
+    reset: true,           // Stop the host page's inherited styles on each element; false lets the host's fonts and styles apply
+    budget: false,         // validate:widget fails above it, in bytes: any of { min, gzip, brotli }, for the JS only; include: ['css', 'assets'] counts more. false: no limit
+  },
+{{/if}}
 {{#if extension}}
 
   // Browser extension ({{extension}}): the build writes one unpacked extension per browser, in dist/<browser>

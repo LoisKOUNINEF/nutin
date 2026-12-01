@@ -49,6 +49,9 @@ describe('bundle-options', () => {
       ...sharedDefine({ isProd: true, i18n: false }),
       'globalThis.__NUTIN_PROD__': 'true',
       'globalThis.__NUTIN_TRUSTED_TYPES__': 'false',
+{{#if widget}}
+      'globalThis.__NUTIN_WIDGET_GLOBAL__': 'false',
+{{/if}}
     });
     expect(clientDefine({ isProd: false, i18n: false })['globalThis.__NUTIN_PROD__']).toBe('false');
     expect('globalThis.__NUTIN_PROD__' in sharedDefine({ isProd: true, i18n: false })).toBe(false);
@@ -59,6 +62,13 @@ describe('bundle-options', () => {
     expect(TRUSTED_TYPES_POLICY).toBe('{{#if widget}}{{widgetTag}}{{else}}nutin{{/if}}');
     expect('globalThis.__NUTIN_TRUSTED_TYPES__' in sharedDefine({ isProd: true, trustedTypes: true })).toBe(false);
   });
+{{#if widget}}
+
+  it('clientDefine names the widget\'s global with widget.globalName, else false', () => {
+    expect(clientDefine({ isProd: true, widget: { globalName: 'ShopWidgets' } })['globalThis.__NUTIN_WIDGET_GLOBAL__']).toBe('"ShopWidgets"');
+    expect(clientDefine({ isProd: true, widget: { globalName: false } })['globalThis.__NUTIN_WIDGET_GLOBAL__']).toBe('false');
+  });
+{{/if}}
 
 {{#if i18n}}
   it('sharedDefine passes the data files map as a JSON string', () => {

@@ -70,8 +70,9 @@ async function build() {
     outdir: PATHS.tempSource,
     keepNames: false,
   });
-  // Inside widget.js now: not shipped.
-  fs.rmSync(MAIN_CSS, { force: true });
+  // Inside widget.js now: not shipped. Kept as dist/.widget.css, outside dist/src, for validate:widget's
+  // size budget (widget.budget.include), which tells the JS and the CSS apart.
+  fs.renameSync(MAIN_CSS, path.join(PATHS.temp, '.widget.css'));
 }
 {{else}}
     // Code splitting: each dynamic import() becomes a chunk in chunks/, only fetched

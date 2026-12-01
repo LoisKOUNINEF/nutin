@@ -30,7 +30,7 @@ The starter element is named after the project: `my-widget`, or `shop-widget` fo
 
 Compared with a web app:
 
-- **No router, views, i18n or SEO.** Each element mounts its own root component. `generate` makes components and services.
+- **No router, views, i18n or SEO.** Each element mounts its own root component. `generate` makes components and services. A component's template gets a root class under the starter tag (`my-widget__cart`), so the host page's classes never match it: see [Generator](../TOOLS/GENERATOR.md#widget-projects).
 - **One file ships: `widget.js`,** with the styles inside. It keeps its name (no content hash), since host pages link to it.
 - **Styles are scoped to the elements** at build time, and the build fails on CSS that would reach the host page (see [Styles](#styles)).
 - **Trusted Types are on** (`trustedTypes: true`), with a policy named after the widget's tag.
@@ -51,7 +51,7 @@ export const widgets = defineWidgets({
 });
 ```
 
-- **Tags** are lowercase, with a hyphen, and unique: the build checks them. Start them with your project's name, so they can't clash with the host page's own custom elements. Write each one as a quoted key at the start of its line: the build reads them from the source.
+- **Tags** are lowercase, with a hyphen, and unique: the build checks them. Start them with your project's name, so they can't clash with the host page's own custom elements. Write each one as a quoted key of the `defineWidgets({…})` object, not a computed key (`[TAG]:`) or a spread: the build reads them from the source.
 - **Attributes** map each config key to a type: `'string'`, `'number'`, `'boolean'` (present and not `"false"`) or `'json'`. A camelCase key is a kebab-case attribute (`accountId` ↔ `account-id`). A missing attribute, an invalid number or invalid JSON is `undefined`.
 
 ```ts
@@ -92,10 +92,39 @@ The root renders *inside* the element (light DOM, no shadow root). Below it, com
 ```
 
 - **Data in: attributes.** Set them in the markup or with `setAttribute()`, any time.
-- **Data out: DOM events on the element.** The shell dispatches `ready` after an element's first render, and `error` when its constructor, first render or `onConfigChanged()` throws (`event.detail.error`), instead of throwing on the host page. Neither bubbles. Your components dispatch their own, e.g. `this.element.dispatchEvent(new CustomEvent('checkout', { bubbles: true, detail: { total } }))`.
+- **Data out: DOM events on the element.** The shell dispatches `ready` after an element's first render, and `error` when its constructor, first render or `onConfigChanged()` throws (`event.detail.error`), instead of throwing on the host page. So do errors from its components afterwards: a `data-event` handler that throws or whose promise rejects (an `async` one), the re-render it triggers, and a `listen()`/`listenToRenderEvents()` callback. Each one goes to the element its component is in. Neither bubbles. Your components dispatch their own, e.g. `this.element.dispatchEvent(new CustomEvent('checkout', { bubbles: true, detail: { total } }))`.
 - **`customElements.whenDefined('my-widget')`** resolves once the script has run.
 - **The element follows the host page.** Moved elsewhere (`appendChild`, `moveBefore()`, a framework reordering nodes), it keeps its state. Removed, its components are destroyed. Added back, it renders afresh.
 - **Loaded twice** (two script tags, two versions), the first one wins: the second defines nothing and adds no styles.
+
+### Mounting from script
+
+For pages that create elements from code (an island on your own site, a single-page app), give the widget a global in `nutin.config.js`:
+
+```js
+widget: {
+  globalName: 'MyWidget', // window.MyWidget (false, the default, defines none and ships no mount code)
+  reset: true, // The style reset on each element (`true` by default)
+  /*
+    Any of { min, gzip, brotli }, in Bytes.
+    Default counts JS only, include: ['css', 'assets'] to count more
+   */
+  budget: false,
+},
+```
+
+```js
+const handle = MyWidget.mount('my-widget', document.querySelector('#slot'), { name: 'Ada', count: 3 });
+handle.element.addEventListener('error', (event) => console.warn(event.detail.error));
+handle.update({ count: 4 }); // merged into the config: onConfigChanged(config, ['count'])
+handle.unmount();            // removes the element: its components are destroyed
+```
+
+- `mount(tag, parent, config)` appends a `<my-widget>` inside `parent` and renders it before returning. Its config is the object you pass, as it is: numbers stay numbers, objects stay objects, nothing is parsed from strings. A tag without attributes takes no config. The element's attributes are then ignored.
+- `ready`, and an `error` from the first render, fire on `handle.element` once `mount()` has returned, so listeners added right after it get them. Later errors work as for markup.
+- `update(config)` merges into the config (set a key to `undefined` to unset it). The keys whose value changes go to the root's `onConfigChanged(config, changed)`, once per microtask, as attribute changes do.
+- Moves, removal and the styles work as for markup elements, and both kinds can share a page.
+- The global name must be a JavaScript identifier. If one by that name already exists (the script loaded twice, or another script's), the first one is kept.
 
 **The host page's CSP**, if it has one:
 
@@ -110,15 +139,27 @@ Write SCSS as in any Nutin app: `src/styles/main.scss` and each component's own 
 
 It also starts the styles with a reset:
 
-- On the element, `all: initial` stops what it would inherit from the host page (font, color, line-height, text-transform…): it starts from `16px/1.5 system-ui` and a dark grey. Custom properties still come through.
+- On the element, `all: initial` stops what it would inherit from the host page (font, color, line-height, text-transform…): it starts from `16px/1.5 system-ui` and a dark grey, unless the host page sets the theme variables below. Custom properties still come through.
 - Inside it, host rules on bare elements (`* {}`, `div {}`, `button {}`) are reverted to the browser's styles. They're as specific as the reset, and the widget's styles come after the host page's, so the widget wins that tie. Your own rules are more specific.
+
+**`reset: false`** in `nutin.config.js`'s `widget` block drops both rules, for islands on your own site that should take its fonts and styles. Your styles are still compiled under the tags, and the build's leak check is unchanged.
 
 **What still gets through:** host rules with an `#id` (`#main button`), more specific class selectors (`.entry-content p`) on properties your styles don't set, and `!important`. To be safe:
 
 - **Prefix your class names with the tag** (`my-widget__title`, as the starter does): a host page's `.title {}` never matches them.
 - **Set the properties that matter** on your elements, rather than relying on the browser's defaults.
 
-**Theming:** let host pages adjust the widget through custom properties, which cross the reset: `color: var(--my-widget-accent, #0a7)`. Document the ones you support.
+**Theming:** the reset reads two custom properties per element, which cross it:
+
+- `--my-widget-font` and `--my-widget-color`, named after the starter element's tag, theme every element of the widget;
+- `--<tag>-font` and `--<tag>-color` theme one tag, before the shared ones: `--shop-badge-color` for `<shop-badge>`.
+
+```css
+:root { --my-widget-font: 15px/1.6 Inter, sans-serif; --my-widget-color: #222; }
+shop-badge { --shop-badge-color: #a00; }
+```
+
+`font` takes the shorthand (size and family at least). Add your own the same way, for what the reset doesn't cover: `color: var(--my-widget-accent, #0a7)`, documented for host pages. With `reset: false` there's no reset, so these two aren't read.
 
 **The build refuses** (it fails with the list):
 
@@ -155,6 +196,19 @@ npm run validate:widget -- --url https://cdn.example.com/my-widget/v1/widget.js
 - for a **versioned URL** (`/v1/`, `@1.2.3`, a content hash in the name), with an `integrity` hash and `crossorigin` (SRI);
 - for a stable URL, without: each deploy changes the file, and a pasted hash would then block it.
 
+**A size budget:** set `widget.budget` in `nutin.config.js`, in bytes, with any of `min`, `gzip` and `brotli`: `budget: { gzip: 10240 }`. `validate:widget` then fails naming each size over its budget and by how much, and otherwise prints what's left. `false`, the default, sets no limit: your code grows by design. Run it in CI to catch a dependency that doubles the widget.
+
+By default the budget counts the JS only: `widget.js` without the CSS bundled into it (`validate:widget` prints the split). `include` counts more:
+
+- `'css'`: all of `widget.js`, its CSS included;
+- `'assets'`: the files in `dist/src/assets/`, each compressed only where that shrinks it (an SVG does; a `.woff2` or a `.png` counts at its own size).
+
+```js
+budget: { gzip: 12288, include: ['css', 'assets'] },
+```
+
+The split reads `dist/.widget.css`, which the build writes next to `dist/src` (never served). Without it (a build from before), the budget counts all of `widget.js`.
+
 **Tests:** components test as in any Nutin app. To test an element itself, define it in the test's window (custom elements are per window), in `beforeAll()`:
 
 ```js
@@ -175,6 +229,6 @@ beforeAll(() => registerWidgets(widgets));
 ## Limits
 
 - **Light DOM:** host styles can reach in where they're more specific than the widget's (see [Styles](#styles)). For isolation from a hostile host page, embed a web app in an `<iframe>` instead.
-- **Errors in a template or an event handler** don't reach the `error` event: core reports a template error in the console in development and renders nothing for it; a handler's error goes to the host page's `window.onerror`.
+- **Errors the shell can't see** don't reach the `error` event: your own promise chains (`fetch().then(() => this.render())`: catch them yourself, or `await` them in an `async` handler), timers, and listeners a service subscribes to the bus itself (`AppEventBus.subscribe`), which log in development only.
 - **Host pages without Trusted Types support** ignore the policy: nothing to do.
-- **Shadow DOM**, an imperative `mount(element, config)` API and a global name for the widget aren't available yet.
+- **Shadow DOM** isn't available yet.

@@ -24,9 +24,11 @@ try {
 {{#if widget}}
   // Every stylesheet is compiled under the widget's tags, so none of it reaches the host page.
   // Each file on its own, as below: a component's styles too.
-  const scope = widgetScope(readWidgetTags());
+  const tags = readWidgetTags();
+  const scope = widgetScope(tags);
   const options = { loadPaths: [ ...pathsToLoad ], importers };
-  let css = widgetReset(scope) + await compileScoped(sass, path.join(stylesPath, 'main.scss'), scope, options);
+  // widget.reset: false leaves the host page's inherited styles and bare-element rules in.
+  let css = (builderConfig.widget.reset ? widgetReset(tags) : '') + await compileScoped(sass, path.join(stylesPath, 'main.scss'), scope, options);
 
   const appInput = path.join(PATHS.source, 'app');
   // Partials (_name.scss) only exist to be @use'd — compiling them standalone would duplicate their CSS.

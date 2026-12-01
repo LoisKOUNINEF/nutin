@@ -7,13 +7,31 @@ export function widgetScope(tags) {
   return tags.length === 1 ? tags[0] : `:is(${tags.join(', ')})`;
 }
 
+// The theme variables every element falls back to, named after the starter tag (as the Trusted Types
+// policy is): --{{widgetTag}}-font and --{{widgetTag}}-color.
+export const THEME_TAG = '{{widgetTag}}';
+const DEFAULT_FONT = '16px/1.5 system-ui,sans-serif';
+const DEFAULT_COLOR = '#1f2328';
+
+// A tag's font and color: its own variables, then the shared ones (the starter tag's own rule reads
+// them once), then the defaults.
+function themeRule(tag) {
+  const read = (property, fallback) => tag === THEME_TAG
+    ? `var(--${tag}-${property},${fallback})`
+    : `var(--${tag}-${property},var(--${THEME_TAG}-${property},${fallback}))`;
+  return `${tag}{font:${read('font', DEFAULT_FONT)};color:${read('color', DEFAULT_COLOR)}}`;
+}
+
 // Prepended to the styles. On the element, `all: initial` stops what it would inherit from the host
-// page (font, color, line-height…); custom properties still come through, for theming.
+// page (font, color, line-height…); custom properties still come through, for theming: each tag's
+// font and color read them (themeRule()).
 // Inside it, host rules on bare elements (*, div, button) set what the widget leaves alone: reverted
 // to the browser's styles, at (0,0,1) like theirs, and the widget's sheet comes later, so it wins the tie.
 // The widget's own rules are more specific. Host #id rules and !important still get through.
-export function widgetReset(scope) {
-  return `${scope}{all:initial;display:block;font:16px/1.5 system-ui,sans-serif;color:#1f2328}`
+export function widgetReset(tags) {
+  const scope = widgetScope(tags);
+  return `${scope}{all:initial;display:block}`
+    + tags.map(themeRule).join('')
     + `${scope} :where(*,::before,::after){all:revert}`;
 }
 

@@ -3,6 +3,31 @@ import * as DomHelper from './dom.helper.js';
 import * as TokenHelper from './token.helper.js';
 import * as SafeDom from './safe-dom.helper.js';
 
+{{#if widget}}
+// Where errors from a component's data-event handlers and bus listeners go: the widget shell sets
+// it, to report them on the element.
+let errorHook: ((component: BaseComponent, error: unknown) => void) | null = null;
+
+export function setErrorHook(hook: ((component: BaseComponent, error: unknown) => void) | null): void {
+  errorHook = hook;
+}
+
+// Calls fn as the component's, and hands what it throws, or its returned promise rejects with, to
+// the error hook: swallowed there. Without a hook, it's rethrown (or the promise rejects) as before.
+export function callReportingErrors(component: BaseComponent, fn: (...args: any[]) => unknown, args: unknown[]): void {
+  const report = (error: unknown): void => {
+    if (!errorHook) throw error;
+    errorHook(component, error);
+  };
+  try {
+    const result = fn.apply(component, args);
+    if (result instanceof Promise) result.catch(report);
+  } catch (error) {
+    report(error);
+  }
+}
+
+{{/if}}
 export function bindEvents(
   component: BaseComponent,
   element: HTMLElement,
@@ -73,7 +98,11 @@ function createBoundHandler(
 
     const resolvedArgs = rawArgs.map(arg => TokenHelper.resolve(arg.trim(), el, event));
 
+{{#if widget}}
+    callReportingErrors(component, handler, resolvedArgs);
+{{else}}
     handler.call(component, ...resolvedArgs);
+{{/if}}
   };
 }
 

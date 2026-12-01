@@ -2,7 +2,8 @@ import fs from 'fs';
 import os from 'os';
 import path from 'path';
 import * as sass from 'sass';
-import { widgetScope, widgetReset, compileScoped } from './widget-css.js';
+import { widgetScope, widgetReset, compileScoped, THEME_TAG } from './widget-css.js';
+import { findLeaks } from './css-leaks.js';
 
 describe('widget-css', () => {
   let tmpDir;
@@ -20,8 +21,25 @@ describe('widget-css', () => {
     expect(widgetScope(['a-b', 'c-d'])).toBe(':is(a-b, c-d)');
   });
 
-  it('widgetReset: the element stops inheriting, its descendants revert', () => {
-    expect(widgetReset('my-widget')).toBe('my-widget{all:initial;display:block;font:16px/1.5 system-ui,sans-serif;color:#1f2328}my-widget :where(*,::before,::after){all:revert}');
+  it('widgetReset: one tag stops inheriting, reads the theme variables, and its descendants revert', () => {
+    const tag = THEME_TAG;
+    expect(widgetReset([tag])).toBe(`${tag}{all:initial;display:block}`
+      + `${tag}{font:var(--${tag}-font,16px/1.5 system-ui,sans-serif);color:var(--${tag}-color,#1f2328)}`
+      + `${tag} :where(*,::before,::after){all:revert}`);
+  });
+
+  it('widgetReset: each other tag reads its own variables, then the starter tag\'s', () => {
+    const tag = THEME_TAG;
+    const css = widgetReset([tag, 'shop-badge']);
+    expect(css.startsWith(`:is(${tag}, shop-badge){all:initial;display:block}`)).toBe(true);
+    expect(css).toContain(`${tag}{font:var(--${tag}-font,16px/1.5 system-ui,sans-serif);color:var(--${tag}-color,#1f2328)}`);
+    expect(css).toContain(`shop-badge{font:var(--shop-badge-font,var(--${tag}-font,16px/1.5 system-ui,sans-serif));color:var(--shop-badge-color,var(--${tag}-color,#1f2328))}`);
+    expect(css.endsWith(`:is(${tag}, shop-badge) :where(*,::before,::after){all:revert}`)).toBe(true);
+  });
+
+  it('widgetReset: its rules pass the leak check', () => {
+    const tags = [THEME_TAG, 'shop-badge'];
+    expect(findLeaks(widgetReset(tags), { tags })).toEqual([]);
   });
 
   it('compileScoped nests every rule under the scope, and leaves @keyframes and @font-face at the top', async () => {

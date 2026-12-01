@@ -34,8 +34,13 @@ const creators = {
 
     try {
       file({ name, targetPath, templateFn: componentTemplate, suffix: suffix });
+{{#if widget}}
+      file({ name, targetPath, templateFn: (name) => htmlTemplate(name, classPrefix), suffix: suffix, extension: 'html' });
+      file({ name, targetPath, templateFn: (name) => scssTemplate(name, classPrefix), suffix: suffix, extension: 'scss' });
+{{else}}
       file({ name, targetPath, templateFn: htmlTemplate, suffix: suffix, extension: 'html' });
       file({ name, targetPath, templateFn: scssTemplate, suffix: suffix, extension: 'scss' });
+{{/if}}
 {{#if i18n}}
       await generateLocales({ targetPath, name, isView: false });
 {{/if}}
@@ -67,8 +72,24 @@ const creators = {
 // isDryRun() also covers "npm run generate <type> <path> --dry-run" without "--".
 const dryRun = isDryRun();
 // A leading "--" is pnpm passing on npm's form (pnpm run generate -- component x).
+{{#if widget}}
+const args = process.argv.slice(2);
+const positionals = (args[0] === '--' ? args.slice(1) : args).filter((arg) => arg !== '--dry-run');
+// --class-prefix <name>: the prefix of a component's root class (default: the widget's starter tag).
+let classPrefix = '{{widgetTag}}';
+const prefixAt = positionals.findIndex((arg) => arg === '--class-prefix' || arg.startsWith('--class-prefix='));
+if (prefixAt !== -1) {
+  const [flag] = positionals.splice(prefixAt, 1);
+  classPrefix = flag.includes('=') ? flag.slice(flag.indexOf('=') + 1) : positionals.splice(prefixAt, 1)[0];
+  if (!/^[a-zA-Z][\w-]*$/.test(classPrefix ?? '')) {
+    showUsageAndExit(`--class-prefix needs a class name: a letter, then letters, digits, "_" or "-" (got "${classPrefix ?? ''}").`);
+  }
+}
+const [rawType, rawFullPath] = positionals;
+{{else}}
 const args = process.argv.slice(2);
 const [rawType, rawFullPath] = (args[0] === '--' ? args.slice(1) : args).filter((arg) => arg !== '--dry-run');
+{{/if}}
 // Every file written, or that would be with --dry-run.
 const filePaths = [];
 
@@ -133,7 +154,11 @@ async function generateLocales({ targetPath, name, isView }) {
 
 function showUsageAndExit(message) {
   print.boldError(`\n${message}`);
+{{#if widget}}
+  print.warn("Usage: {{packageManager}} run generate <type> <path> [--class-prefix <name>] [--dry-run]");
+{{else}}
   print.warn("Usage: {{packageManager}} run generate <type> <path> [--dry-run]");
+{{/if}}
   print.warn(`Supported types: ${Object.keys(creators).join(", ")}`);
   process.exit(1);
 }
