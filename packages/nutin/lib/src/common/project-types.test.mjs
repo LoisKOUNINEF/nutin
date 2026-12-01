@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { PROJECT_TYPES, OFFERED_TYPES, typeOf, buildTypeContext, incompatibilityOf, widgetTagOf } from './project-types.mjs';
+import { PROJECT_TYPES, OFFERED_TYPES, typeOf, typeMetaOf, buildTypeContext, incompatibilityOf, widgetTagOf } from './project-types.mjs';
 
 test('typeOf: the meta\'s type, else the legacy extension key', () => {
   assert.equal(typeOf({ type: 'widget' }), 'widget');
@@ -16,7 +16,8 @@ test('buildTypeContext: capability flags, and the extension surface (or false)',
   assert.equal(buildTypeContext({ extension: 'side-panel' }).type, 'extension');
   // A widget is router-less but keeps dev mode (its demo page).
   assert.deepEqual(buildTypeContext({ type: 'widget' }, 'shop'), { type: 'widget', extension: false, widget: true, router: false, i18n: false, seo: false, dev: true, widgetTag: 'shop-widget' });
-  assert.throws(() => buildTypeContext({ type: 'nope' }), /Unknown project type/);
+  // A hand-edited meta: a UserError (no stack trace), with the valid types.
+  assert.throws(() => buildTypeContext({ type: 'nope' }), (error) => error.name === 'UserError' && /Unknown project type "nope"/.test(error.message) && /webapp, extension, widget/.test(error.hint));
 });
 
 test('incompatibilityOf: per type', () => {
@@ -41,4 +42,20 @@ test('widgetTagOf: a valid custom element name from the project name', () => {
   assert.equal(widgetTagOf('3d-viewer'), 'x-3d-viewer');
   assert.equal(widgetTagOf('font-face'), 'font-face-widget');
   assert.equal(widgetTagOf('42'), 'x-42');
+  // package.json names nutin-new never gave: a scope, capitals, other characters.
+  assert.equal(widgetTagOf('@acme/shop'), 'shop-widget');
+  assert.equal(widgetTagOf('@acme/shop-cart'), 'shop-cart');
+  assert.equal(widgetTagOf('My Shop'), 'my-shop');
+});
+
+test('buildTypeContext: a widget\'s recorded tag wins over the package name', () => {
+  assert.equal(buildTypeContext({ type: 'widget', widgetTag: 'shop-cart' }, 'renamed').widgetTag, 'shop-cart');
+  assert.equal(buildTypeContext({ type: 'widget' }, 'renamed').widgetTag, 'renamed-widget');
+});
+
+test('typeMetaOf: the type, and a widget\'s tag once known', () => {
+  assert.deepEqual(typeMetaOf({ extension: 'popup' }), { type: 'extension' });
+  assert.deepEqual(typeMetaOf({ type: 'widget', widgetTag: 'shop-cart' }), { type: 'widget', widgetTag: 'shop-cart' });
+  assert.deepEqual(typeMetaOf({ type: 'widget' }), { type: 'widget' });
+  assert.deepEqual(typeMetaOf({ widgetTag: 'stray-tag' }), { type: 'webapp' });
 });

@@ -16,6 +16,6 @@
 - **Data in:** attributes, typed `'string'`, `'number'`, `'boolean'` or `'json'`. When the host changes them, the root (a `WidgetComponent`) gets `onConfigChanged(config, changed)`, which re-renders by default.
 - **Data out:** DOM events on the element. The shell dispatches `ready` and `error` (errors never reach the host page); your components dispatch their own with `composed: true`.
 - **Styles** are compiled under the tags (or into each element's shadow root, with `encapsulation: 'shadow'`), after a reset of what the host page would pass on. The build fails on CSS that would reach the host page. Host pages theme the elements with `--{{widgetTag}}-font` and `--{{widgetTag}}-color`.
-- **Before a release:** `{{packageManager}} run build:prod`, then `{{packageManager}} run validate:widget -- --url <where widget.js is served>`: it checks the build, and prints the host page's snippet, with an integrity hash for a versioned URL.
+- **Before a release:** `{{packageManager}} run build:prod`, then `{{packageManager}} run validate:widget -- --url <where widget.js is served>`: it checks the build, and prints the host page's snippet. Add `--sri` for an integrity hash, only for a versioned URL (`/v1.2.0/widget.js`): a stable URL's file changes on each deploy.
 
 Mounting from script, shadow DOM, the host page's CSP, size budgets, serving it with Docker: [How do I create a widget?](https://www.nutin.dev/docs/cli/create-a-widget)

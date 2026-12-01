@@ -21,10 +21,10 @@ type WidgetEntry<A extends Nutin.WidgetAttributes> =
   | (new (mountTarget: HTMLElement) => WidgetRoot);
 
 // The script that loaded the widget, read once while it runs: assets resolve against it.
-// document.currentScript is null for a module or some loaders: then the last script named widget.js.
-const SCRIPT = (document.currentScript as HTMLScriptElement | null)
-  ?? Array.from(document.querySelectorAll<HTMLScriptElement>('script[src$="/widget.js"]')).pop()
-  ?? null;
+// widget.js is a classic script (IIFE), so this runs with document.currentScript set. Never guessed
+// from the page's other scripts: another widget.js there may be someone else's, on another origin.
+// null (in tests): assets resolve against the page.
+const SCRIPT = document.currentScript as HTMLScriptElement | null;
 const SCRIPT_BASE = new URL('.', SCRIPT?.src || location.href).href;
 
 /** The URL of a file shipped with the widget (`assetUrl('assets/logo.svg')`), from the script's folder. */

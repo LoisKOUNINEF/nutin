@@ -55,6 +55,11 @@ describe('widget-css', () => {
       shadow: '@layer theme,utilities;.a{color:red}@media(min-width:1px){.b{margin:0}}/* } */@keyframes my-widget-in{to{opacity:1}}',
     });
     expect(splitDocumentRules('.a{b:c}')).toEqual({ document: '', shadow: '.a{b:c}' });
+    // An escaped quote stays inside its string; what follows the last rule stays too.
+    expect(splitDocumentRules('.a::before{content:"\\"}"}@font-face{font-family:"q\\""}/* end */')).toEqual({
+      document: '@font-face{font-family:"q\\""}',
+      shadow: '.a::before{content:"\\"}"}/* end */',
+    });
   });
 
   it('widgetReset: its rules pass the leak check', () => {

@@ -1,4 +1,6 @@
 import { EXTENSION_SURFACES } from './extension.mjs';
+import { UserError } from '../utils/errors.mjs';
+import { META_FILE_NAME } from './package-data.mjs';
 
 // The project types, `nutin-new --type <type>`. Everything that varies by type lives here.
 // - capabilities: derived into the template context (never stored in the project meta).
@@ -48,30 +50,42 @@ export function typeOf({ type, extension } = {}) {
   return extension ? 'extension' : DEFAULT_TYPE;
 }
 
+// The type's part of the project meta, as nutin-update rewrites it: `type` (metas from before it only
+// had `extension`), and a widget's `widgetTag` once it's known (see withWidgetTag()).
+export function typeMetaOf(meta) {
+  const type = typeOf(meta);
+  return { type, ...(type === 'widget' && meta.widgetTag ? { widgetTag: meta.widgetTag } : {}) };
+}
+
 // The type's part of the template context: `type`, the capability flags, `extension`
 // (the surface, or false), which templates before the type map read, `widget`, and a widget's `widgetTag`.
-// projectName: the package's name, which a widget's starter tag comes from.
+// A widget's starter tag is the meta's (source.widgetTag): the Trusted Types policy, the theme variables
+// and the generator's class prefix are named after it, so it never changes with the package's name.
+// projectName: the package's name, the tag's origin when nothing recorded it (a new project).
 export function buildTypeContext(source = {}, projectName = '') {
   const type = typeOf(source);
   const definition = PROJECT_TYPES[type];
-  if (!definition) throw new Error(`Unknown project type: ${type}`);
+  if (!definition) {
+    throw new UserError(`Unknown project type "${type}".`, { hint: `Set "type" in ${META_FILE_NAME} to one of: ${Object.keys(PROJECT_TYPES).join(', ')}.` });
+  }
   return {
     type,
     extension: type === 'extension' ? (source.extension || EXTENSION_SURFACES[0]) : false,
     // For the few branches that are the widget's own, as `extension` is the extension's.
     widget: type === 'widget',
     ...definition.capabilities,
-    ...(type === 'widget' ? { widgetTag: widgetTagOf(projectName) } : {}),
+    ...(type === 'widget' ? { widgetTag: source.widgetTag ?? widgetTagOf(projectName) } : {}),
   };
 }
 
 // Names the HTML spec keeps from custom elements, though they have a hyphen.
 export const RESERVED_ELEMENT_NAMES = ['annotation-xml', 'color-profile', 'font-face', 'font-face-src', 'font-face-uri', 'font-face-format', 'font-face-name', 'missing-glyph'];
 
-// A widget project's starter tag, from the project's name (lowercase letters, digits, - and _):
-// a custom element name starts with a letter and has a hyphen. `foo` → `foo-widget`, `3d` → `x-3d`.
+// A widget project's starter tag, from a package name: a custom element name (lowercase letters, digits,
+// ".", "_" and "-") starts with a letter and has a hyphen. `foo` → `foo-widget`, `3d` → `x-3d`,
+// `@acme/shop` → `shop-widget` (the scope dropped), `My Shop` → `my-shop`.
 export function widgetTagOf(projectName) {
-  let tag = String(projectName).toLowerCase();
+  let tag = String(projectName).replace(/^@[^/]*\//, '').toLowerCase().replace(/[^a-z0-9._-]+/g, '-');
   if (!/^[a-z]/.test(tag)) tag = `x-${tag}`;
   if (!tag.includes('-') || RESERVED_ELEMENT_NAMES.includes(tag)) tag = `${tag}-widget`;
   return tag;

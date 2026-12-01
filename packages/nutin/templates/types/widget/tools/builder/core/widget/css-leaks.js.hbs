@@ -3,26 +3,38 @@
 
 const NESTING_AT_RULES = /^@(media|supports|layer|container|scope|document|starting-style)\b/;
 
-// [{ prelude, body? , children? }]: an at-rule with a block of rules gets children.
+// The index after the string or comment starting at i, or i when there's none there. A string ends at
+// its unescaped quote; one never closed, or a comment, runs to the end of the CSS.
+function skipStringOrComment(css, i) {
+  const c = css[i];
+  if (c === '"' || c === "'") {
+    let j = i + 1;
+    while (j < css.length && css[j] !== c) j += css[j] === '\\' ? 2 : 1;
+    return Math.min(j + 1, css.length);
+  }
+  if (c === '/' && css[i + 1] === '*') {
+    const end = css.indexOf('*/', i + 2);
+    return end === -1 ? css.length : end + 2;
+  }
+  return i;
+}
+
+// [{ prelude, body?, children?, start, end }]: an at-rule with a block of rules gets children.
+// start/end: the rule's source, css.slice(start, end), with the whitespace and comments before it.
+// Comments are left out of preludes and kept in bodies; strings are kept whole, escapes included.
 export function parseCss(css) {
   let i = 0;
   function readUntil(stops) {
     let out = '';
     let depth = 0;
     while (i < css.length) {
+      const next = skipStringOrComment(css, i);
+      if (next !== i) {
+        if (css[i] !== '/') out += css.slice(i, next);
+        i = next;
+        continue;
+      }
       const c = css[i];
-      if (c === '"' || c === "'") {
-        const end = css.indexOf(c, i + 1);
-        const stop = end === -1 ? css.length : end + 1;
-        out += css.slice(i, stop);
-        i = stop;
-        continue;
-      }
-      if (c === '/' && css[i + 1] === '*') {
-        const end = css.indexOf('*/', i + 2);
-        i = end === -1 ? css.length : end + 2;
-        continue;
-      }
       if (c === '(') depth++;
       if (c === ')') depth--;
       if (depth === 0 && stops.includes(c)) break;
@@ -35,14 +47,13 @@ export function parseCss(css) {
     let depth = 1;
     const start = i;
     while (depth > 0 && i < css.length) {
-      const c = css[i];
-      if (c === '"' || c === "'") {
-        const end = css.indexOf(c, i + 1);
-        i = end === -1 ? css.length : end + 1;
+      const next = skipStringOrComment(css, i);
+      if (next !== i) {
+        i = next;
         continue;
       }
-      if (c === '{') depth++;
-      else if (c === '}') depth--;
+      if (css[i] === '{') depth++;
+      else if (css[i] === '}') depth--;
       i++;
     }
     return css.slice(start, i - 1);
@@ -50,15 +61,16 @@ export function parseCss(css) {
   function block() {
     const rules = [];
     while (i < css.length) {
+      const start = i;
       const prelude = readUntil('{};').trim();
       const c = css[i++];
       if (c === '}' || c === undefined) break;
       if (c === ';') {
-        if (prelude) rules.push({ prelude });
+        if (prelude) rules.push({ prelude, start, end: i });
         continue;
       }
-      if (NESTING_AT_RULES.test(prelude)) rules.push({ prelude, children: block() });
-      else rules.push({ prelude, body: skipBlock() });
+      const content = NESTING_AT_RULES.test(prelude) ? { children: block() } : { body: skipBlock() };
+      rules.push({ prelude, ...content, start, end: i });
     }
     return rules;
   }
@@ -88,7 +100,8 @@ const compact = (selector) => selector.replace(/\s+/g, ' ').replace(/\s*([>+~,])
 
 /**
  * The problems in the widget's compiled CSS, as messages ([] when none).
- * - every selector starts with one of the tags, or with :is(…the tags);
+ * - every selector starts with one of the tags, or with :is(…the tags), and goes inside it: not to its
+ *   siblings (+, ~), which are the host page's;
  * - none targets html, body, :root or :host under them, which never match inside the element;
  * - global names (@keyframes, @font-face families, @property, @counter-style) start with one of the tags:
  *   they're document-wide, and would clash with the host page's;
@@ -137,6 +150,7 @@ export function findLeaks(css, { tags, tailwind = false }) {
       for (const selector of splitSelectors(prelude)) {
         const rest = scopedRest(selector);
         if (rest === null) problems.push(`"${selector}" isn't under ${tags.join(', ')}: it would style the host page`);
+        else if (/^[+~]/.test(rest)) problems.push(`"${selector}" styles the element's siblings: they're the host page's`);
         else if (/^ ?(html|body|:root|:host)\b/.test(rest)) problems.push(`"${selector}" never matches: ${rest.trim().split(/[ >+~]/)[0]} is outside the widget`);
       }
     }

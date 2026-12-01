@@ -5,10 +5,10 @@ import { print } from '../utils/print.mjs';
 import { UserError } from '../utils/errors.mjs';
 import { PACKAGE_VERSION as packageVersion, META_FILE_NAME, CHANGELOG_URL } from '../common/package-data.mjs';
 import { readProjectMeta, updateProjectMeta } from '../common/project-meta.mjs';
-import { typeOf } from '../common/project-types.mjs';
+import { typeMetaOf } from '../common/project-types.mjs';
 import { fetchOldTemplates } from './fetch-old-templates.mjs';
 import { parseVersion, compareVersions, assertValidVersion } from './version-compare.mjs';
-import { bootstrapProjectMeta } from '../common/meta-bootstrap-prompt.mjs';
+import { bootstrapProjectMeta, withWidgetTag } from '../common/meta-bootstrap-prompt.mjs';
 import { printUpdateSummary } from './update-summary-printer.mjs';
 import { writeUpdateReport, REPORT_FILE_NAME } from './conflict-report-writer.mjs';
 import { mergeFile, hasConflictMarkers, CONFLICT_MARKER } from './three-way-merge.mjs';
@@ -72,7 +72,8 @@ export class ProjectUpdater {
   async resolveMeta(projectPath, writer) {
     const meta = (await readProjectMeta(projectPath, writer)) ?? (await bootstrapProjectMeta(projectPath, writer));
     assertValidVersion(meta.version);
-    return meta;
+    // A widget's tag, when its meta is from before nutin recorded it: written back with the update.
+    return withWidgetTag(projectPath, meta);
   }
 
   // Files the last update left with conflict markers (meta.unmergedFiles).
@@ -137,7 +138,7 @@ export class ProjectUpdater {
 
     if (toUpdate.length === 0 && toAdd.length === 0 && conflicts.length === 0 && !i18nMigration && routerlessSteps.length === 0) {
       print.boldSuccess('\n✅ Nothing to update.');
-      await updateProjectMeta(projectPath, { version: packageVersion, type: typeOf(meta) }, writer);
+      await updateProjectMeta(projectPath, { version: packageVersion, ...typeMetaOf(meta) }, writer);
       if (dryRun) writer.printPlan(projectPath);
       return;
     }
@@ -207,10 +208,10 @@ export class ProjectUpdater {
       await writeUpdateReport(projectPath, { merged, conflicted, binaryConflicts, manualSteps }, meta.version, packageVersion, writer);
     }
 
-    // type: written for metas from before it existed (they only had `extension`).
+    // type (and a widget's widgetTag): written for metas from before they existed.
     await updateProjectMeta(projectPath, {
       version: packageVersion,
-      type: typeOf(meta),
+      ...typeMetaOf(meta),
       unmergedFiles: conflicted.map(({ relPath }) => relPath),
     }, writer);
 

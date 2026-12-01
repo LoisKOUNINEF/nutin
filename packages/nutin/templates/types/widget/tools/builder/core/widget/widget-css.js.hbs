@@ -1,5 +1,6 @@
 import path from 'path';
 import { pathToFileURL } from 'url';
+import { parseCss } from './css-leaks.js';
 
 // The selector every widget rule sits under. :is() takes the specificity of its most specific
 // argument, so several tags weigh as much as one.
@@ -38,34 +39,19 @@ export function widgetReset(tags, { shadow = false } = {}) {
   return shadow ? element : element + `${scope} :where(*,::before,::after){all:revert}`;
 }
 
+const DOCUMENT_RULE = /^@(property|font-face)\b/;
+
 // The top-level rules a shadow root's stylesheet ignores, though they're document-wide anyway:
-// @property (Tailwind's) and @font-face. Returns { document, shadow }: those rules, and the rest.
-// Reads compressed CSS: comments and strings are skipped, braces counted.
+// @property (Tailwind's) and @font-face. Returns { document, shadow }: those rules, and the rest, in
+// order, each as written (with the comments before it).
 export function splitDocumentRules(css) {
   const parts = { document: '', shadow: '' };
-  let start = 0;
-  let depth = 0;
-  for (let i = 0; i < css.length; i++) {
-    const char = css[i];
-    if (char === '"' || char === "'") {
-      for (i++; i < css.length && css[i] !== char; i++) if (css[i] === '\\') i++;
-    } else if (char === '/' && css[i + 1] === '*') {
-      i = css.indexOf('*/', i + 2);
-      if (i === -1) i = css.length;
-      else i++;
-    } else if (char === '{') {
-      depth++;
-    } else if (char === '}' && --depth === 0) {
-      const rule = css.slice(start, i + 1);
-      parts[/^\s*@(property|font-face)\b/.test(rule) ? 'document' : 'shadow'] += rule.trim();
-      start = i + 1;
-    } else if (char === ';' && depth === 0) {
-      // A statement at the top level (@charset, @import, @layer a, b;).
-      parts.shadow += css.slice(start, i + 1).trim();
-      start = i + 1;
-    }
+  const rules = parseCss(css);
+  for (const rule of rules) {
+    parts[DOCUMENT_RULE.test(rule.prelude) ? 'document' : 'shadow'] += css.slice(rule.start, rule.end).trim();
   }
-  parts.shadow += css.slice(start).trim();
+  // What follows the last rule (a comment, an unterminated statement).
+  parts.shadow += css.slice(rules.at(-1)?.end ?? 0).trim();
   return parts;
 }
 

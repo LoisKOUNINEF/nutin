@@ -52,6 +52,9 @@ test('branch rule: a file has a type/capability/feature branch if and only if it
   assert.deepEqual(problems, []);
 });
 
+// listTemplates() lists a file once per layer that has it, and the two writers disagree on which wins:
+// a new project keeps the last layer's (each overwrites), nutin-add (skipExisting) the first one's.
+// If an overlap is ever needed, dedupe in listTemplates() instead (last layer wins) so they agree.
 test('no two layers generate the same file, for every type and every feature combination it allows', async () => {
   const subsets = (items) => items.reduce((all, item) => [...all, ...all.map((s) => [...s, item])], [[]]);
   for (const type of Object.keys(PROJECT_TYPES)) {

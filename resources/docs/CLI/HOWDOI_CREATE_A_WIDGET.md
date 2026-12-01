@@ -204,15 +204,15 @@ Set `tailwind: true`: `src/styles/tailwind.css` is ready for a widget, and its o
 ```bash
 npm run dev          # the demo page, rebuilt and reloaded on each change
 npm run build:prod   # dist/src/widget.js (the styles inside it), its .gz/.br copies and the assets
-npm run validate:widget -- --url https://cdn.example.com/my-widget/v1/widget.js
+npm run validate:widget -- --url https://cdn.example.com/my-widget/v1.2.0/widget.js --sri
 ```
 
 `src/index.html` is a host page for development: put your elements on it, with the attributes and listeners a real host would use. It's served by `dev`/`serve`, and isn't part of the widget.
 
 `validate:widget` checks the production build (no source maps or sources in `dist/src`, not a dev build), prints `widget.js`'s size, and the snippet for a host page:
 
-- for a **versioned URL** (`/v1/`, `@1.2.3`, a content hash in the name), with an `integrity` hash and `crossorigin` (SRI);
-- for a stable URL, without: each deploy changes the file, and a pasted hash would then block it.
+- `--url <where widget.js is served>`: the snippet's URL (an absolute `http(s)` URL; `--url=<url>` works too);
+- `--sri`: adds an `integrity` hash and `crossorigin` (SRI). Only for a URL whose file never changes once published (`/v1.2.0/`, `@1.2.3`, a content hash in the name): at a stable URL each deploy changes the file, and a pasted hash would then block it. Nothing guesses this from the URL for you (`/sites/42/` may be a tenant, not a version): without `--sri`, a URL that looks versioned gets a hint.
 
 **A size budget:** set `widget.budget` in `nutin.config.js`, in bytes, with any of `min`, `gzip` and `brotli`: `budget: { gzip: 10240 }`. `validate:widget` then fails naming each size over its budget and by how much, and otherwise prints what's left. `false`, the default, sets no limit: your code grows by design. Run it in CI to catch a dependency that doubles the widget.
 
@@ -242,7 +242,7 @@ beforeAll(() => registerWidgets(widgets));
 
 `nutin-add docker` builds an nginx image for them: CORS on every response, a plain-text 404 for anything else, and `widget.js` cached for 5 minutes (a deploy shows within 5 minutes). See [Widget servers](../OPTIONS_AND_FEATURES/HOWDOI_USE_DOCKER_FEATURE.md#widget-servers).
 
-**Versioning:** a host page linking to `/widget.js` gets each deploy. To let hosts upgrade when they choose, and use SRI, publish each release under its own path (`/v1/widget.js`, `/v1.2.0/widget.js`) and keep the older ones.
+**Versioning:** a host page linking to `/widget.js` gets each deploy. To let hosts upgrade when they choose, and use SRI, publish each release under its own path (`/v1/widget.js`, `/v1.2.0/widget.js`) and keep the older ones; `validate:widget --url <that URL> --sri` prints the snippet with its hash.
 
 ## Limits
 

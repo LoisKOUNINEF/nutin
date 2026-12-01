@@ -26,6 +26,8 @@ export async function writeProjectMeta(projectPath, context, writer = realWriter
     lang: context.lang ?? 'ts',
     type,
     extension,
+    // A widget's starter tag, recorded: see buildTypeContext().
+    ...(type === 'widget' && context.widgetTag ? { widgetTag: context.widgetTag } : {}),
     features: extractFeatures(context),
   };
 

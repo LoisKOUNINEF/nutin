@@ -1,9 +1,13 @@
 import crypto from 'crypto';
-import vm from 'vm';
 import zlib from 'zlib';
+import { UserError } from '../utils/index.js';
 
-// A URL whose file never changes once published: a version or a content hash in it
-// (/v1/, /1.2.3/, @1.2.3, widget.0123abcd.js). Only those can carry an integrity hash.
+// The snippet's URL without --url.
+export const PLACEHOLDER_URL = 'https://your-cdn.example.com/widget.js';
+
+// A URL that looks like its file never changes once published: a version or a content hash in it
+// (/v1/, /1.2.3/, @1.2.3, widget.0123abcd.js). Only a hint to add --sri: a path can hold numbers
+// that aren't versions (/sites/42/), so this never adds an integrity hash by itself.
 export function isVersionedUrl(url) {
   return /\/v?\d+(\.\d+)*\//.test(url) || /@\d+(\.\d+)*/.test(url) || /\.[0-9a-f]{8,}\.js(\?|$)/.test(url);
 }
@@ -12,14 +16,51 @@ export function sriHash(content) {
   return `sha384-${crypto.createHash('sha384').update(content).digest('base64')}`;
 }
 
-// What a host page pastes. With SRI only for a versioned URL: a stable widget.js changes on each
-// deploy, and a pasted integrity hash would then block it.
-export function embedSnippet(url, tags, content) {
-  const element = `<${tags[0]}></${tags[0]}>`;
-  if (isVersionedUrl(url)) {
-    return { versioned: true, html: `<script src="${url}" integrity="${sriHash(content)}" crossorigin="anonymous" defer></script>\n${element}` };
+// validate:widget's options: `--url <url>` (or `--url=<url>`), an absolute http(s) URL, and `--sri`.
+// { url, sri, placeholder }: placeholder when no --url was given.
+export function parseReleaseArgs(argv) {
+  const sri = argv.includes('--sri');
+  const value = optionValue(argv, '--url');
+  if (value === undefined) {
+    if (sri) throw new UserError('--sri needs --url <where widget.js is served>: the hash pins that URL\'s file.');
+    return { url: PLACEHOLDER_URL, sri, placeholder: true };
   }
-  return { versioned: false, html: `<script src="${url}" defer></script>\n${element}` };
+  return { url: parseHttpUrl(value), sri, placeholder: false };
+}
+
+// The value of `--name value` or `--name=value`: undefined without the option, '' when it has none.
+function optionValue(argv, name) {
+  const inline = argv.find((arg) => arg.startsWith(`${name}=`));
+  if (inline !== undefined) return inline.slice(name.length + 1);
+  const at = argv.indexOf(name);
+  if (at === -1) return undefined;
+  return argv[at + 1] ?? '';
+}
+
+function parseHttpUrl(value) {
+  let url;
+  try {
+    url = new URL(value);
+  } catch {
+    throw new UserError(`--url needs an absolute URL, like https://cdn.example.com/v1/widget.js (got "${value}").`);
+  }
+  if (url.protocol !== 'https:' && url.protocol !== 'http:') {
+    throw new UserError(`--url must be an http(s) URL (got "${value}").`);
+  }
+  return url.href;
+}
+
+// For a double-quoted HTML attribute.
+function escapeAttribute(value) {
+  return value.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
+}
+
+// What a host page pastes. With `sri`, an integrity hash, and the crossorigin it needs: only for a URL
+// whose file never changes once published. A stable widget.js changes on each deploy, and a pasted
+// integrity hash would then block it.
+export function embedSnippet(url, tags, content, { sri = false } = {}) {
+  const integrity = sri ? ` integrity="${sriHash(content)}" crossorigin="anonymous"` : '';
+  return `<script src="${escapeAttribute(url)}"${integrity} defer></script>\n<${tags[0]}></${tags[0]}>`;
 }
 
 export function sizes(content) {
@@ -44,13 +85,46 @@ export function findCssLiteral(widgetJs, css) {
     const literal = widgetJs.slice(at - 1, end + 1);
     // A template literal with a substitution isn't plain text.
     if (quote === '`' && literal.includes('${')) continue;
-    try {
-      if (vm.runInNewContext(literal) === css) return [at - 1, end + 1];
-    } catch {
-      // Not a literal after all: the next occurrence.
-    }
+    if (decodeStringLiteral(literal) === css) return [at - 1, end + 1];
   }
   return null;
+}
+
+// What a JS string literal ('…', "…" or a `…` without substitutions) holds, through JSON.parse: never
+// evaluated. A '…' or `…` is first rewritten as "…". null for what JSON can't read (JS-only escapes:
+// \x, \0, \v, \$, a line continuation, \' in "…"): the caller then counts all of widget.js.
+export function decodeStringLiteral(literal) {
+  try {
+    return JSON.parse(literal[0] === '"' ? literal : toJsonString(literal));
+  } catch {
+    return null;
+  }
+}
+
+const JSON_CONTROL_ESCAPES = { '\n': '\\n', '\r': '\\r', '\t': '\\t' };
+
+// '…' or `…` → "…": its own quote unescaped, a bare " and raw control characters escaped.
+function toJsonString(literal) {
+  const quote = literal[0];
+  const body = literal.slice(1, -1);
+  let json = '"';
+  for (let i = 0; i < body.length; i++) {
+    const char = body[i];
+    if (char === '\\' && body[i + 1] === quote) {
+      json += quote;
+      i++;
+    } else if (char === '\\') {
+      json += char + (body[i + 1] ?? '');
+      i++;
+    } else if (char === '"') {
+      json += '\\"';
+    } else if (char < ' ') {
+      json += JSON_CONTROL_ESCAPES[char] ?? `\\u${char.charCodeAt(0).toString(16).padStart(4, '0')}`;
+    } else {
+      json += char;
+    }
+  }
+  return `${json}"`;
 }
 
 // Each file's own size, compressed where it shrinks: woff2 or png don't, an SVG does.
