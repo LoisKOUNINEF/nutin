@@ -82,10 +82,11 @@ export function sanitizeToFragment(value: unknown, trustLevel: Nutin.TrustLevel 
 function sanitizedHolder(value: unknown, trustLevel: Nutin.TrustLevel): HTMLTemplateElement {
   const holder = newTemplate();
   const raws = rawsOf(value);
-  // The markup is spelled out in both branches: a local would stay in builds without the define.
+  // A raw()/html`` value's markup, else the value as text ('' for null or undefined, which have no raws).
+  // Spelled out in both branches: a local would stay in builds without the define (measured: +3-6 B gzip).
   holder.innerHTML = globalThis.__NUTIN_TRUSTED_TYPES__
-    ? trustedHtml(value === null || value === undefined ? '' : raws ? (value as { value: string }).value : String(value))
-    : value === null || value === undefined ? '' : raws ? (value as { value: string }).value : String(value);
+    ? trustedHtml(raws ? (value as { value: string }).value : String(value ?? ''))
+    : raws ? (value as { value: string }).value : String(value ?? '');
   for (const root of templateRootsOf(holder)) {
     if (trustLevel !== 'trusted') sanitizeNode(root, trustLevel);
     if (raws) resolveRaws(root, raws, trustLevel);

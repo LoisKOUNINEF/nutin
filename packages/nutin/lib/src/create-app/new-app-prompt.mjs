@@ -71,26 +71,29 @@ export async function newAppPrompt(initialName, cliOptions = {}) {
 // --type, --surface and the deprecated --extension [surface] → { type, surface? }.
 // An extension without a surface asks for it.
 export function resolveType({ type, surface, extension } = {}) {
-  let legacySurface;
   /* DEPRECATED: Will be removed in the next major version. */
-  if (extension !== undefined) {
-    print.warn('--extension is deprecated: use --type extension (and --surface <surface>).');
-    if (type && type !== 'extension') {
-      throw new UserError(`--extension can't be combined with --type ${type}.`);
-    }
-    if (typeof extension === 'string') {
-      if (surface && surface !== extension) {
-        throw new UserError(`--extension ${extension} and --surface ${surface} don't agree.`, { hint: 'Use --type extension --surface <surface>.' });
-      }
-      legacySurface = extension;
-    }
-  }
+  if (extension !== undefined) return resolveLegacyExtension({ type, surface, extension });
 
-  const resolvedType = type ?? (extension !== undefined ? 'extension' : DEFAULT_TYPE);
+  const resolvedType = type ?? DEFAULT_TYPE;
   if (surface && resolvedType !== 'extension') {
     throw new UserError(`--surface only applies to --type extension, not --type ${resolvedType}.`);
   }
-  return { type: resolvedType, surface: surface ?? legacySurface };
+  return { type: resolvedType, surface };
+}
+
+/* DEPRECATED: Will be removed in the next major version. */
+// --extension [surface]: an alias of --type extension [--surface <surface>] (commander gives `true`
+// without a surface).
+function resolveLegacyExtension({ type, surface, extension }) {
+  print.warn('--extension is deprecated: use --type extension (and --surface <surface>).');
+  if (type && type !== 'extension') {
+    throw new UserError(`--extension can't be combined with --type ${type}.`);
+  }
+  if (typeof extension !== 'string') return { type: 'extension', surface };
+  if (surface && surface !== extension) {
+    throw new UserError(`--extension ${extension} and --surface ${surface} don't agree.`, { hint: 'Use --type extension --surface <surface>.' });
+  }
+  return { type: 'extension', surface: extension };
 }
 
 function validateProjectName(input) {

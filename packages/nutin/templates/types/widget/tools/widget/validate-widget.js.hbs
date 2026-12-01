@@ -9,7 +9,7 @@ import path from 'path';
 import { print, errorExit, UserError } from '../utils/index.js';
 import { readWidgetTags } from '../builder/core/widget/widget-tags.js';
 import { resolveWidgetConfig } from '../builder/core/widget/widget-config.js';
-import { embedSnippet, isVersionedUrl, parseReleaseArgs, sizes, budgetSizes, checkBudget, checkShippedFiles } from './release.js';
+import { budgetLabel, embedSnippet, isVersionedUrl, parseReleaseArgs, sizes, budgetSizes, checkBudget, checkShippedFiles } from './release.js';
 import nutinConfig from '../../nutin.config.js';
 
 const DIST = path.resolve('dist', 'src');
@@ -64,7 +64,7 @@ function checkWidgetBudget(content, files) {
   } else if (!include.includes('css')) {
     print.warn('The CSS couldn\'t be told apart in widget.js (no dist/.widget.css: rebuild): the budget counts all of widget.js.');
   }
-  const counted = ['widget.js' + (include.includes('css') || !split ? '' : ' without its CSS'), ...(include.includes('assets') ? ['assets/'] : [])].join(' + ');
+  const counted = budgetLabel(include, split);
   const result = checkBudget(measured, budget);
   if (result.over.length) {
     throw new UserError(`Over budget (nutin.config.js "widget.budget", counting ${counted}):\n  - ${result.over.join('\n  - ')}`);

@@ -6,7 +6,7 @@ import { FEATURES } from './feature-registry.mjs';
 import { detectPackageManager } from './package-json-helper.mjs';
 import { writeProjectMeta } from './project-meta.mjs';
 import { META_FILE_NAME, PACKAGE_VERSION } from './package-data.mjs';
-import { DEFAULT_TYPE, typeOf, typeName, incompatibilityOf } from './project-types.mjs';
+import { DEFAULT_TYPE, projectTypeOf, typeName, incompatibilityOf } from './project-types.mjs';
 import { UserError } from '../utils/errors.mjs';
 
 const fs = fsExtra.default;
@@ -37,7 +37,7 @@ export async function detectWidgetTag(projectPath) {
 // The meta, with a widget's tag (`widgetTag`) when it was written before nutin recorded it: read from
 // src/app/widgets. Left out when it can't be read: the tag then comes from the package's name.
 export async function withWidgetTag(projectPath, meta) {
-  if (typeOf(meta) !== 'widget' || meta.widgetTag) return meta;
+  if (projectTypeOf(meta) !== 'widget' || meta.widgetTag) return meta;
   const widgetTag = await detectWidgetTag(projectPath);
   return widgetTag ? { ...meta, widgetTag } : meta;
 }
@@ -55,6 +55,14 @@ export async function detectType(projectPath) {
     return { type: 'extension', extension: manifest.includes('default_popup') ? 'popup' : 'side-panel' };
   }
   return { type: DEFAULT_TYPE, extension: false };
+}
+
+// What the bootstrap detected, in words: "a TypeScript project", "a JavaScript browser extension (popup)".
+export function describeProject(lang, type, extension) {
+  const language = lang === 'js' ? 'a JavaScript' : 'a TypeScript';
+  if (type === DEFAULT_TYPE) return `${language} project`;
+  if (extension) return `${language} ${typeName(type)} (${extension})`;
+  return `${language} ${typeName(type)}`;
 }
 
 // writer: see project-writer.mjs (a dry run asks the same questions, and records the write).
@@ -99,7 +107,6 @@ export async function bootstrapProjectMeta(projectPath, writer) {
   const lang = await detectLang(projectPath);
   const flags = Object.fromEntries(FEATURES.map((f) => [f.key, features.includes(f.key)]));
 
-  const kind = `${lang === 'js' ? 'a JavaScript' : 'a TypeScript'} ${type === DEFAULT_TYPE ? 'project' : typeName(type)}${extension ? ` (${extension})` : ''}`;
-  print.gray(`Detected ${kind} using ${packageManager} — edit ${META_FILE_NAME} if that's wrong.`);
+  print.gray(`Detected ${describeProject(lang, type, extension)} using ${packageManager} — edit ${META_FILE_NAME} if that's wrong.`);
   return writeProjectMeta(projectPath, { version: version.trim(), packageManager, lang, type, extension, widgetTag, ...flags }, writer);
 }

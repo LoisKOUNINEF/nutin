@@ -1,12 +1,12 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { PROJECT_TYPES, OFFERED_TYPES, typeOf, typeMetaOf, buildTypeContext, incompatibilityOf, widgetTagOf } from './project-types.mjs';
+import { PROJECT_TYPES, OFFERED_TYPES, projectTypeOf, typeMetaOf, buildTypeContext, incompatibilityOf, widgetTagOf } from './project-types.mjs';
 
-test('typeOf: the meta\'s type, else the legacy extension key', () => {
-  assert.equal(typeOf({ type: 'widget' }), 'widget');
-  assert.equal(typeOf({ extension: 'popup' }), 'extension');
-  assert.equal(typeOf({ extension: false }), 'webapp');
-  assert.equal(typeOf({}), 'webapp');
+test('projectTypeOf: the meta\'s type, else the legacy extension key', () => {
+  assert.equal(projectTypeOf({ type: 'widget' }), 'widget');
+  assert.equal(projectTypeOf({ extension: 'popup' }), 'extension');
+  assert.equal(projectTypeOf({ extension: false }), 'webapp');
+  assert.equal(projectTypeOf({}), 'webapp');
 });
 
 test('buildTypeContext: capability flags, and the extension surface (or false)', () => {

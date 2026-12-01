@@ -76,14 +76,9 @@ const dryRun = isDryRun();
 const args = process.argv.slice(2);
 const positionals = (args[0] === '--' ? args.slice(1) : args).filter((arg) => arg !== '--dry-run');
 // --class-prefix <name>: the prefix of a component's root class (default: the widget's starter tag).
-let classPrefix = '{{widgetTag}}';
-const prefixAt = positionals.findIndex((arg) => arg === '--class-prefix' || arg.startsWith('--class-prefix='));
-if (prefixAt !== -1) {
-  const [flag] = positionals.splice(prefixAt, 1);
-  classPrefix = flag.includes('=') ? flag.slice(flag.indexOf('=') + 1) : positionals.splice(prefixAt, 1)[0];
-  if (!/^[a-zA-Z][\w-]*$/.test(classPrefix ?? '')) {
-    showUsageAndExit(`--class-prefix needs a class name: a letter, then letters, digits, "_" or "-" (got "${classPrefix ?? ''}").`);
-  }
+const classPrefix = takeOption(positionals, '--class-prefix') ?? '{{widgetTag}}';
+if (!/^[a-zA-Z][\w-]*$/.test(classPrefix)) {
+  showUsageAndExit(`--class-prefix needs a class name: a letter, then letters, digits, "_" or "-" (got "${classPrefix}").`);
 }
 const [rawType, rawFullPath] = positionals;
 {{else}}
@@ -152,6 +147,18 @@ async function generateLocales({ targetPath, name, isView }) {
 }
 {{/if}}
 
+{{#if widget}}
+// Removes `--name value` or `--name=value` from args, and returns the value: undefined without the
+// option, '' when it has none.
+function takeOption(args, name) {
+  const at = args.findIndex((arg) => arg === name || arg.startsWith(`${name}=`));
+  if (at === -1) return undefined;
+  const [flag] = args.splice(at, 1);
+  if (flag !== name) return flag.slice(name.length + 1);
+  return args.splice(at, 1)[0] ?? '';
+}
+
+{{/if}}
 function showUsageAndExit(message) {
   print.boldError(`\n${message}`);
 {{#if widget}}

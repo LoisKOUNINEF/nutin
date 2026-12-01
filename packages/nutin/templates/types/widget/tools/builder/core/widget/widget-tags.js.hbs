@@ -6,6 +6,7 @@ import { PATHS } from '../app/paths.js';
 export const WIDGETS_FILE = path.join(PATHS.sourceApp, 'widgets.{{#if (eq lang "js")}}js{{else}}ts{{/if}}');
 
 // Names the HTML spec keeps from custom elements, though they have a hyphen.
+// Also in nutin's CLI (lib/src/common/project-types.mjs, RESERVED_ELEMENT_NAMES), for the starter tag.
 const RESERVED = new Set(['annotation-xml', 'color-profile', 'font-face', 'font-face-src', 'font-face-uri', 'font-face-format', 'font-face-name', 'missing-glyph']);
 
 // Skips the comment, string or template literal starting at i, and returns the index after it,

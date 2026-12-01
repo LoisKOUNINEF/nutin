@@ -165,10 +165,8 @@ function restoreAnimations(animations: AnimationState[]): void {
 // A selection in plain or contenteditable text is dropped when its nodes leave the document.
 function captureSelection(elements: HTMLElement[]): SelectionState | null {
 {{#if widget}}
-  if (globalThis.__NUTIN_WIDGET_SHADOW__) {
-    const root = rootOf(elements[0]!);
-    if (root instanceof ShadowRoot) return captureShadowSelection(root, elements);
-  }
+  // The define first: light-DOM builds drop the shadow code.
+  if (globalThis.__NUTIN_WIDGET_SHADOW__ && rootOf(elements[0]!) instanceof ShadowRoot) return captureShadowSelection(elements);
 {{/if}}
   const selection = SafeDom.invoke<Selection | null>(document, 'getSelection');
   if (!selection || !selection.rangeCount) return null;
@@ -183,7 +181,8 @@ function captureSelection(elements: HTMLElement[]): SelectionState | null {
 // The document's selection can't see into a shadow root. Chrome has shadowRoot.getSelection();
 // elsewhere, getComposedRanges() gives its range (its direction is lost: restored forward).
 // Without either, the selection isn't kept.
-function captureShadowSelection(root: ShadowRoot, elements: HTMLElement[]): SelectionState | null {
+function captureShadowSelection(elements: HTMLElement[]): SelectionState | null {
+  const root = rootOf(elements[0]!) as ShadowRoot;
   const isKept = (node: Node | null): node is Node => !!node && elements.some(element => element.contains(node));
   const own = (root as ShadowRoot & { getSelection?(): Selection | null }).getSelection?.();
   if (own) {

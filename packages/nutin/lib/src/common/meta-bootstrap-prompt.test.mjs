@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
-import { detectType, detectWidgetTag, withWidgetTag } from './meta-bootstrap-prompt.mjs';
+import { describeProject, detectType, detectWidgetTag, withWidgetTag } from './meta-bootstrap-prompt.mjs';
 
 const WIDGETS = `import { defineWidgets } from '../core/index.js';
 // The custom elements this widget defines.
@@ -58,4 +58,10 @@ test('withWidgetTag: only a widget meta without one gets the tag read from src/a
   await withProject({}, async (dir) => {
     assert.deepEqual(await withWidgetTag(dir, { type: 'widget' }), { type: 'widget' });
   });
+});
+
+test('describeProject: the language, the type, and an extension\'s surface', () => {
+  assert.equal(describeProject('ts', 'webapp', false), 'a TypeScript project');
+  assert.equal(describeProject('js', 'extension', 'popup'), 'a JavaScript browser extension (popup)');
+  assert.equal(describeProject('ts', 'widget', false), 'a TypeScript widget');
 });

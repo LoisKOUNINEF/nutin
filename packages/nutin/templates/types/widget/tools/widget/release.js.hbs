@@ -155,6 +155,13 @@ export function budgetSizes({ widgetJs, css, assets = [] }, include = []) {
   return { measured, js, css: { min: whole.min - js.min, gzip: whole.gzip - js.gzip, brotli: whole.brotli - js.brotli }, split: Boolean(literal) };
 }
 
+// What the budget counts, for its messages: "widget.js without its CSS", "widget.js + assets/"...
+// split: whether the CSS was told apart in widget.js (see budgetSizes()).
+export function budgetLabel(include = [], split = true) {
+  const js = include.includes('css') || !split ? 'widget.js' : 'widget.js without its CSS';
+  return include.includes('assets') ? `${js} + assets/` : js;
+}
+
 // widget.js's sizes against nutin.config.js "widget.budget" (bytes; only the sizes it sets):
 // `over` names each size above its budget and by how much, `headroom` what's left of the others.
 export function checkBudget(measured, budget) {

@@ -15,19 +15,18 @@ function gatesOnFeature(source, featureKey) {
   return new RegExp(`\\{\\{[#^]?(if|unless)\\s+${featureKey}\\b`).test(source);
 }
 
-// [{ templatePath, relDir }]: the gated templates, with the folder they're generated in, and the
-// layers' partials they compile with.
+// { templates: [{ templatePath, relDir }], partials }: the gated templates, with the folder they're
+// generated in, and the layers' partials they compile with.
 async function findGatedTemplates(fileGenerator, featureKey, context) {
   const layers = await fileGenerator.projectLayers(fileGenerator.getTemplatesRoot(), context);
-  const partials = await fileGenerator.partialsOf(layers);
-  const found = [];
+  const templates = [];
   for (const entry of await fileGenerator.listTemplates(layers, context)) {
     if (!entry.templatePath?.endsWith('.hbs')) continue;
     if (gatesOnFeature(await fs.readFile(entry.templatePath, 'utf8'), featureKey)) {
-      found.push({ templatePath: entry.templatePath, relDir: path.dirname(entry.relPath), partials });
+      templates.push({ templatePath: entry.templatePath, relDir: path.dirname(entry.relPath) });
     }
   }
-  return found;
+  return { templates, partials: await fileGenerator.partialsOf(layers) };
 }
 
 const toLines = (text) => text.replace(/\n$/, '').split('\n');
@@ -93,9 +92,9 @@ function applyInsertions(current, insertions) {
 }
 
 export async function patchBaseTemplates(projectPath, feature, context, fileGenerator, writer = realWriter) {
-  const templates = await findGatedTemplates(fileGenerator, feature.key, context);
+  const { templates, partials } = await findGatedTemplates(fileGenerator, feature.key, context);
 
-  for (const { templatePath, relDir, partials } of templates) {
+  for (const { templatePath, relDir } of templates) {
     const fileName = path.basename(templatePath);
     const before = await fileGenerator.isRenderTemplateFile(templatePath, fileName, { ...context, [feature.key]: false }, { partials });
     const after = await fileGenerator.isRenderTemplateFile(templatePath, fileName, context, { partials });

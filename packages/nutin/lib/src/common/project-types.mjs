@@ -7,7 +7,7 @@ import { META_FILE_NAME } from './package-data.mjs';
 //   Templates branch on them ({{#if router}}), not on the type's name.
 // - excludes: generated paths (folders end with '/') this type doesn't get, from the shared layers.
 // - incompatibleFeatures: features nutin-add refuses for this type, with the reason.
-// - offered: listed by --type (widget isn't, yet).
+// - offered: listed by --type's choices (a type in progress can stay unlisted).
 export const PROJECT_TYPES = {
   webapp: {
     capabilities: { router: true, i18n: true, seo: true, dev: true },
@@ -43,7 +43,7 @@ export const DEFAULT_TYPE = 'webapp';
 export const OFFERED_TYPES = Object.keys(PROJECT_TYPES).filter((type) => PROJECT_TYPES[type].offered);
 
 // The type a project meta (or the create-app preferences) describes.
-export function typeOf({ type, extension } = {}) {
+export function projectTypeOf({ type, extension } = {}) {
   if (type) return type;
   /* DEPRECATED: Will be removed in the next major version. */
   // Metas written before `type` existed only have `extension` (false, or the surface).
@@ -53,7 +53,7 @@ export function typeOf({ type, extension } = {}) {
 // The type's part of the project meta, as nutin-update rewrites it: `type` (metas from before it only
 // had `extension`), and a widget's `widgetTag` once it's known (see withWidgetTag()).
 export function typeMetaOf(meta) {
-  const type = typeOf(meta);
+  const type = projectTypeOf(meta);
   return { type, ...(type === 'widget' && meta.widgetTag ? { widgetTag: meta.widgetTag } : {}) };
 }
 
@@ -63,7 +63,7 @@ export function typeMetaOf(meta) {
 // and the generator's class prefix are named after it, so it never changes with the package's name.
 // projectName: the package's name, the tag's origin when nothing recorded it (a new project).
 export function buildTypeContext(source = {}, projectName = '') {
-  const type = typeOf(source);
+  const type = projectTypeOf(source);
   const definition = PROJECT_TYPES[type];
   if (!definition) {
     throw new UserError(`Unknown project type "${type}".`, { hint: `Set "type" in ${META_FILE_NAME} to one of: ${Object.keys(PROJECT_TYPES).join(', ')}.` });
@@ -79,6 +79,7 @@ export function buildTypeContext(source = {}, projectName = '') {
 }
 
 // Names the HTML spec keeps from custom elements, though they have a hyphen.
+// Also in templates/types/widget/tools/builder/core/widget/widget-tags.js.hbs (RESERVED): keep both in sync.
 export const RESERVED_ELEMENT_NAMES = ['annotation-xml', 'color-profile', 'font-face', 'font-face-src', 'font-face-uri', 'font-face-format', 'font-face-name', 'missing-glyph'];
 
 // A widget project's starter tag, from a package name: a custom element name (lowercase letters, digits,

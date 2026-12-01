@@ -110,8 +110,15 @@ export function getExtensionScripts() {
   };
 }
 
+// The widget release check (validate:widget).
+export function getWidgetScripts() {
+  return {
+    "validate:widget": "node tools/widget/validate-widget.js",
+  };
+}
+
 export function getAllScripts(context) {
-  const { docker, markdown, lang, extension, dev } = context;
+  const { docker, markdown, lang, extension, widget, dev } = context;
   const build = 'node tools/builder/builder.js';
 
   const baseScripts = {
@@ -138,7 +145,7 @@ export function getAllScripts(context) {
     ['serve', 'serve:only', 'serve:prod', 'dev'].forEach((name) => delete scripts[name]);
   }
   if (extension) scripts = { ...scripts, ...getExtensionScripts() };
-  if (context.type === 'widget') scripts = { ...scripts, "validate:widget": "node tools/widget/validate-widget.js" };
+  if (widget) scripts = { ...scripts, ...getWidgetScripts() };
 
   if (docker) scripts = { ...scripts, ...getDockerScripts() };
   if (markdown) scripts = { ...scripts, ...getMarkdownScripts() };

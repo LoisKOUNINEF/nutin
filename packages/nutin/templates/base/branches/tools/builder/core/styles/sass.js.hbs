@@ -35,8 +35,9 @@ try {
   // widget.reset: false leaves the host page's inherited styles (and in light DOM, its bare-element rules) in.
   // With shadow roots, the reset is for the elements themselves, in the page: document.css (see check-widget-css.js).
   const reset = builderConfig.widget.reset ? widgetReset(tags, { shadow }) : '';
-  fs.writeFileSync(path.join(PATHS.tempSource, 'document.css'), shadow ? reset : '');
-  let css = (shadow ? '' : reset) + await compile(path.join(stylesPath, 'main.scss'));
+  const [documentCss, inlineReset] = shadow ? [reset, ''] : ['', reset];
+  fs.writeFileSync(path.join(PATHS.tempSource, 'document.css'), documentCss);
+  let css = inlineReset + await compile(path.join(stylesPath, 'main.scss'));
 
   const appInput = path.join(PATHS.source, 'app');
   // Partials (_name.scss) only exist to be @use'd — compiling them standalone would duplicate their CSS.

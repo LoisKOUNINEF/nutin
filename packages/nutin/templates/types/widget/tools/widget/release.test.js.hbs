@@ -1,4 +1,4 @@
-import { isVersionedUrl, sriHash, embedSnippet, parseReleaseArgs, PLACEHOLDER_URL, sizes, checkBudget, checkShippedFiles, findCssLiteral, decodeStringLiteral, assetSizes, budgetSizes } from './release.js';
+import { budgetLabel, isVersionedUrl, sriHash, embedSnippet, parseReleaseArgs, PLACEHOLDER_URL, sizes, checkBudget, checkShippedFiles, findCssLiteral, decodeStringLiteral, assetSizes, budgetSizes } from './release.js';
 
 describe('widget release', () => {
   it('isVersionedUrl (the --sri hint): a version or a content hash in the URL', () => {
@@ -36,6 +36,14 @@ describe('widget release', () => {
     expect(() => parseReleaseArgs(['--url', '/v1/widget.js'])).toThrow('absolute URL');
     expect(() => parseReleaseArgs(['--url', 'javascript:alert(1)'])).toThrow('http(s)');
     expect(() => parseReleaseArgs(['--sri'])).toThrow('--sri needs --url');
+  });
+
+  it('budgetLabel: what the budget counts', () => {
+    expect(budgetLabel([], true)).toBe('widget.js without its CSS');
+    expect(budgetLabel([], false)).toBe('widget.js');
+    expect(budgetLabel(['css'], true)).toBe('widget.js');
+    expect(budgetLabel(['assets'], true)).toBe('widget.js without its CSS + assets/');
+    expect(budgetLabel(['css', 'assets'], false)).toBe('widget.js + assets/');
   });
 
   it('sizes: minified, gzip and brotli bytes', () => {

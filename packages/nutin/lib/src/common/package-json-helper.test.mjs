@@ -3,7 +3,8 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
-import { runScriptCommand, detectPackageManager, PACKAGE_MANAGERS } from './package-json-helper.mjs';
+import { runScriptCommand, detectPackageManager, getAllScripts, PACKAGE_MANAGERS } from './package-json-helper.mjs';
+import { buildTypeContext } from './project-types.mjs';
 
 test('runScriptCommand: npm needs "--" before flags, the others don\'t', () => {
   assert.equal(runScriptCommand('npm', 'build'), 'npm run build');
@@ -31,4 +32,14 @@ test('detectPackageManager: from the lockfile, npm by default', async () => {
     await fs.rm(empty, { recursive: true, force: true });
   }
   assert.deepEqual(PACKAGE_MANAGERS, ['npm', 'yarn', 'pnpm', 'bun']);
+});
+
+test('getAllScripts: each type\'s own scripts, from its context flags', () => {
+  const scriptsOf = (type) => Object.keys(getAllScripts({ lang: 'ts', ...buildTypeContext({ type }, 'app') }));
+  const webapp = scriptsOf('webapp');
+  assert.ok(webapp.includes('dev') && !webapp.includes('validate:widget') && !webapp.includes('validate:extension'));
+  const widget = scriptsOf('widget');
+  assert.ok(widget.includes('dev') && widget.includes('validate:widget'));
+  const extension = scriptsOf('extension');
+  assert.ok(!extension.includes('dev') && extension.includes('validate:extension') && !extension.includes('validate:widget'));
 });

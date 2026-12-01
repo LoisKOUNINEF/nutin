@@ -38,13 +38,9 @@ function checkBudget(budget) {
   if (budget === null || typeof budget !== 'object' || Array.isArray(budget)) {
     throw new UserError(`nutin.config.js "widget.budget" must be ${valid} (got ${JSON.stringify(budget)}).`);
   }
-  for (const [name, value] of Object.entries(budget)) {
-    if (name === 'include') {
-      if (!Array.isArray(value) || value.some((item) => !BUDGET_INCLUDES.includes(item))) {
-        throw new UserError(`nutin.config.js "widget.budget.include" must be an array of ${BUDGET_INCLUDES.map((item) => `'${item}'`).join(' and ')} (got ${JSON.stringify(value)}).`);
-      }
-      continue;
-    }
+  const { include, ...sizes } = budget;
+  if (include !== undefined) checkBudgetInclude(include);
+  for (const [name, value] of Object.entries(sizes)) {
     if (!BUDGET_SIZES.includes(name)) {
       throw new UserError(`nutin.config.js "widget.budget" has an unknown size "${name}": it must be ${valid}.`);
     }
@@ -52,4 +48,10 @@ function checkBudget(budget) {
       throw new UserError(`nutin.config.js "widget.budget.${name}" must be a positive number of bytes (got ${JSON.stringify(value)}).`);
     }
   }
+}
+
+// "widget.budget.include": what the budget counts besides the JS.
+function checkBudgetInclude(include) {
+  if (Array.isArray(include) && include.every((item) => BUDGET_INCLUDES.includes(item))) return;
+  throw new UserError(`nutin.config.js "widget.budget.include" must be an array of ${BUDGET_INCLUDES.map((item) => `'${item}'`).join(' and ')} (got ${JSON.stringify(include)}).`);
 }
