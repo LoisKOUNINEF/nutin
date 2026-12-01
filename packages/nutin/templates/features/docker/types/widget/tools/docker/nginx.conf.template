@@ -85,6 +85,9 @@ server {
         # after nginx's own application/octet-stream.
         default_type text/plain;
         add_header Cache-Control "no-store" always;
+        # A location with its own add_header: the security headers too, as every other response.
+        include /etc/nginx/nutin/security.conf;
+        include /etc/nginx/nutin/cors.conf;
         return 200 "healthy\n";
     }
 

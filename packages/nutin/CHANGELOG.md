@@ -113,7 +113,7 @@
 
 - **Browser extensions no longer get router, view, i18n or SEO code.** `generate` makes no views, and `src/core/config.ts` isn't generated. The extension bundle is 142 B smaller (gzip). Web apps are unchanged. **Existing extension projects**, after `nutin-update`: delete the files it lists as no longer generated, and remove `initI18n` from `src/app/main.ts`. `nutin-update` lists both steps in its output and in `NUTIN-UPDATE-REPORT.md`.
 
-- **Docker: the security headers are in one file.** `tools/docker/security.conf` holds them, and each location of `nginx.conf.template` that sets a header includes it, instead of repeating six lines (a location's own `add_header` still drops its parent's). The image copies it to `/etc/nginx/nutin/`. `nutin-update` adds the file, and merges the change into your `nginx.conf.template` and `Dockerfile.template`. See [Headers](https://www.nutin.dev/docs/options-and-features/use-docker-feature#headers).
+- **Docker: the security headers are in one file.** `tools/docker/security.conf` holds them, and each location of `nginx.conf.template` that sets a header includes it, instead of repeating six lines (a location's own `add_header` still drops its parent's). `/health` now sends them too (with CORS on a widget's server), so every response carries them. The image copies it to `/etc/nginx/nutin/`. `nutin-update` adds the file, and merges the change into your `nginx.conf.template` and `Dockerfile.template`. See [Headers](https://www.nutin.dev/docs/options-and-features/use-docker-feature#headers).
 
 - **CLI templates are organized by project type:** a shared `base/`, `types/<type>/`, and `branches/` folders for the files that vary by type or feature. Generated projects are unchanged.
 
