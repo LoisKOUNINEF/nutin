@@ -43,13 +43,13 @@ export type NextStep = { command: string } | { note: string };
 
 // What nutin-new prints once the project is ready, line by line.
 export const NEXT_STEPS: Record<ProjectType, (packageManager: PackageManager) => NextStep[]> = {
-  webapp: (packageManager) => [{ command: `${packageManager} run dev # watch mode, port 9090. --port to use another port.` }],
+  webapp: (packageManager) => [{ command: `${packageManager} run serve # http://localhost:9090` }],
   extension: (packageManager) => [
     { command: `${packageManager} run build` },
-    { note: 'Then load dist/chrome unpacked in chrome://extensions (Developer mode), or dist/firefox/manifest.json in Firefox\'s about:debugging.' },
+    { note: 'Load dist/chrome unpacked in Developer mode chrome://extensions, or dist/firefox/manifest.json in about:debugging.' },
   ],
   widget: (packageManager) => [
-    { command: `${packageManager} run dev # watch mode, port 9090. --port to use another port.` },
+    { command: `${packageManager} run serve # http://localhost:9090` },
   ],
 };
 

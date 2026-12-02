@@ -13,6 +13,7 @@
     "ws:build:prod": "npm run build:prod -w",
     "ws:serve": "npm run serve -w",
     "ws:serve:only": "npm run serve:only -w",
+    "ws:serve:prod": "npm run serve:prod -w",
     "ws:dev": "npm run dev -w",
     "ws:generate": "npm run generate -w",
     "ws:watch": "npm run watch -w",

@@ -39,7 +39,7 @@ export class HomeConfiguratorComponent extends Component {
       factory: (el) => new SnippetComponent(el, { content: 'npx @nutin/cli my-nutin-app', type: 'bash' }),
     }, {
       selector: 'snippet-run',
-      factory: (el) => new SnippetComponent(el, { content: 'cd my-nutin-app\nnpm run serve # port 9090', type: 'bash' }),
+      factory: (el) => new SnippetComponent(el, { content: 'cd my-nutin-app\nnpm run serve # http://localhost:9090', type: 'bash' }),
     }];
   }
 

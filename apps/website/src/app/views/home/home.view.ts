@@ -77,7 +77,7 @@ class HomeView extends View {
     },{
       selector: 'snippet-see',
       factory: (el) => new SnippetComponent(el, {
-        content: 'npm run dev # port 9090 - watch mode',
+        content: 'npm run dev # http://localhost:9090 - watch mode. Pass --port to use another port.',
         type: 'bash',
       })
     }]
