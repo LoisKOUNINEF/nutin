@@ -1,7 +1,7 @@
 import process from 'process';
 import nutinConfig from '../../nutin.config.js';
 import { errorExit, UserError } from '../utils/index.js';
-import { NATIVE_CLASS_FEATURES } from './core/prod-bundle/bundle-options.js';
+import { NATIVE_CLASS_FEATURES, trustedTypesPolicies } from './core/prod-bundle/bundle-options.js';
 import { resolveWidgetConfig } from './core/widget/widget-config.js';
 
 function validateConfig(config) {
@@ -18,8 +18,10 @@ function validateConfig(config) {
     errorExit(new UserError('nutin.config.js is missing the required "builder.esbuild" object.'), 'builder.config');
   }
   validateLowerClassFeatures(config.builder.esbuild.lowerClassFeatures);
-  if (config.trustedTypes !== undefined && typeof config.trustedTypes !== 'boolean') {
-    errorExit(new UserError(`nutin.config.js "trustedTypes" must be true or false (got ${JSON.stringify(config.trustedTypes)}).`), 'builder.config');
+  try {
+    trustedTypesPolicies(config.trustedTypes);
+  } catch (error) {
+    errorExit(error, 'builder.config');
   }
 }
 
@@ -66,7 +68,8 @@ export const builderConfig = {
   typecheckOnly: process.env.NUTIN_TYPECHECK === '1',
   markdownSources: nutinConfig.markdownSources,
   tailwind: nutinConfig.tailwind,
-  trustedTypes: nutinConfig.trustedTypes === true,
+  // true, or an array of the page's other policy names: core's policy is on either way.
+  trustedTypes: nutinConfig.trustedTypes === true || Array.isArray(nutinConfig.trustedTypes),
   // nutin.config.js "widget", checked, with the defaults for missing keys.
   widget: widgetConfig(nutinConfig),
 };

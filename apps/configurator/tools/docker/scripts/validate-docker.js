@@ -3,7 +3,7 @@ import { errorExit, isDryRun } from '../../utils/index.js';
 import nutinConfig from '../../../nutin.config.js';
 import { validateDockerPorts } from './docker-ports.js';
 import { renderTemplate, renderFromTemplate } from './render-docker-template.js';
-import { TRUSTED_TYPES_POLICY } from '../../builder/core/prod-bundle/bundle-options.js';
+import { trustedTypesPolicies } from '../../builder/core/prod-bundle/bundle-options.js';
 
 const DOCKER_DIR = path.join(process.cwd(), 'tools', 'docker');
 const PLACEHOLDER = '__PORTS_PLACEHOLDER__';
@@ -33,9 +33,20 @@ async function validateDocker() {
 
   await render('nginx.conf.template', 'nginx.conf', [
     [PLACEHOLDER, ports.map((port) => `listen ${port};`).join('\n    ')],
-    // nutin.config.js "trustedTypes": the CSP enforces the policy core parses HTML through.
-    [TRUSTED_TYPES_PLACEHOLDER, nutinConfig.trustedTypes === true ? ` require-trusted-types-for 'script'; trusted-types ${TRUSTED_TYPES_POLICY};` : ''],
+    [TRUSTED_TYPES_PLACEHOLDER, trustedTypesDirectives()],
   ]).catch((err) => errorExit(err.message, 'validate-docker'));
+}
+
+// nutin.config.js "trustedTypes": the CSP enforces the policy core parses HTML through, plus the
+// page's other policies the array names.
+function trustedTypesDirectives() {
+  let names;
+  try {
+    names = trustedTypesPolicies(nutinConfig.trustedTypes);
+  } catch (err) {
+    errorExit(err, 'validate-docker');
+  }
+  return names.length ? ` require-trusted-types-for 'script'; trusted-types ${names.join(' ')};` : '';
 }
 
 validateDocker().catch((err) => {

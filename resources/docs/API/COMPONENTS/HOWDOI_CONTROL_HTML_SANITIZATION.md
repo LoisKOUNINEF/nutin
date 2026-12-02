@@ -131,6 +131,14 @@ Set `trustedTypes: true` in `nutin.config.js` to make Nutin work on such a page:
 - The page's CSP has to allow the name: `trusted-types nutin`. With the [Docker feature](../../OPTIONS_AND_FEATURES/HOWDOI_USE_DOCKER_FEATURE.md#trusted-types), nginx's CSP gets both directives.
 - Without `trustedTypes`, none of the policy's code is in the bundle.
 
+The page's other policies need their names in the CSP too: an embedded [widget](../../CLI/HOWDOI_CREATE_A_WIDGET.md)'s (its tag), a library's, your own. List them in an array instead of `true`. It turns Trusted Types on too, and the Docker feature's CSP lists them after `nutin`:
+
+```js
+trustedTypes: ['shop-widget'], // CSP: trusted-types nutin shop-widget;
+```
+
+Policy names use letters, digits and `- # = _ / @ . %`; `nutin` itself and duplicates are refused.
+
 What the CSP then blocks is your code's own HTML strings: `el.innerHTML = …`, libraries that do the same (Alpine's `x-html`, for example), and a `sanitizeTemplate()` string assigned to `innerHTML` (insert `sanitizeToFragment()`'s nodes instead). Browsers without Trusted Types don't enforce it.
 
 ## Token values are raw

@@ -1,4 +1,4 @@
-import { sharedDefine, slimNutinConfig, isPlainData, NATIVE_CLASS_FEATURES, classFeatureSupport, clientDefine, TRUSTED_TYPES_POLICY } from './bundle-options.js';
+import { sharedDefine, slimNutinConfig, isPlainData, NATIVE_CLASS_FEATURES, classFeatureSupport, clientDefine, TRUSTED_TYPES_POLICY, trustedTypesPolicies } from './bundle-options.js';
 
 describe('bundle-options', () => {
   it('classFeatureSupport marks every native class feature as supported by default', () => {
@@ -40,6 +40,27 @@ describe('bundle-options', () => {
     expect(clientDefine({ isProd: true, trustedTypes: true })['globalThis.__NUTIN_TRUSTED_TYPES__']).toBe(JSON.stringify(TRUSTED_TYPES_POLICY));
     expect(TRUSTED_TYPES_POLICY).toBe('nutin-configurator');
     expect('globalThis.__NUTIN_TRUSTED_TYPES__' in sharedDefine({ isProd: true, trustedTypes: true })).toBe(false);
+  });
+
+  it('trustedTypesPolicies lists no policy when off, the app\'s own with true, then the array\'s names', () => {
+    expect(trustedTypesPolicies(undefined)).toEqual([]);
+    expect(trustedTypesPolicies(false)).toEqual([]);
+    expect(trustedTypesPolicies(true)).toEqual([TRUSTED_TYPES_POLICY]);
+    expect(trustedTypesPolicies([])).toEqual([TRUSTED_TYPES_POLICY]);
+    expect(trustedTypesPolicies(['shop-widget', 'a11y-elements', 'x#=_/@.%9'])).toEqual([TRUSTED_TYPES_POLICY, 'shop-widget', 'a11y-elements', 'x#=_/@.%9']);
+  });
+
+  it('trustedTypesPolicies throws a UserError for anything but true, false or policy names', () => {
+    for (const invalid of ['yes', 1, null, {}, [1], [''], ["'none'"], ["'allow-duplicates'"], ['*'], ['two words'], [TRUSTED_TYPES_POLICY], ['shop-widget', 'shop-widget']]) {
+      let error;
+      try {
+        trustedTypesPolicies(invalid);
+      } catch (e) {
+        error = e;
+      }
+      expect(error?.name).toBe('UserError');
+      expect(error.message).toContain('"trustedTypes"');
+    }
   });
 
   it('clientDefine names the widget\'s global with widget.globalName, else false', () => {

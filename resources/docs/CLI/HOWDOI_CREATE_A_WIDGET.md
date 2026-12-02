@@ -130,7 +130,7 @@ handle.unmount();            // removes the element: its components are destroye
 
 - `script-src` allows the widget's origin.
 - No `style-src 'unsafe-inline'` needed: the styles go into a constructed stylesheet (`document.adoptedStyleSheets`). Where that's unavailable, the fallback `<style>` gets the script tag's `nonce`.
-- With `require-trusted-types-for 'script'`, `trusted-types` lists the widget's policy name, its tag (`trusted-types my-widget`). Without it, that widget doesn't render, and the rest of the page is unaffected.
+- With `require-trusted-types-for 'script'`, `trusted-types` lists the widget's policy name, its tag (`trusted-types my-widget`). Without it, that widget doesn't render, and the rest of the page is unaffected. A Nutin app with Trusted Types lists it in its own config: `trustedTypes: ['my-widget']`.
 - `font-src`, `img-src` and `connect-src` allow the widget's origin if it loads fonts, images, or calls its API there.
 
 ## Styles

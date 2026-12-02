@@ -9,7 +9,7 @@ import { markdownSourcesCopy } from './markdown-sources-copy.js';
 {{#if i18n}}
 import { rootRedirect } from './root-redirect.js';
 {{/if}}
-import { TRUSTED_TYPES_POLICY } from '../../builder/core/prod-bundle/bundle-options.js';
+import { trustedTypesPolicies } from '../../builder/core/prod-bundle/bundle-options.js';
 
 const DOCKER_DIR = path.join(process.cwd(), 'tools', 'docker');
 const PLACEHOLDER = '__PORTS_PLACEHOLDER__';
@@ -69,9 +69,20 @@ async function validateDocker() {
 {{#if i18n}}
     [ROOT_REDIRECT_PLACEHOLDER, redirects],
 {{/if}}
-    // nutin.config.js "trustedTypes": the CSP enforces the policy core parses HTML through.
-    [TRUSTED_TYPES_PLACEHOLDER, nutinConfig.trustedTypes === true ? ` require-trusted-types-for 'script'; trusted-types ${TRUSTED_TYPES_POLICY};` : ''],
+    [TRUSTED_TYPES_PLACEHOLDER, trustedTypesDirectives()],
   ]).catch((err) => errorExit(err.message, 'validate-docker'));
+}
+
+// nutin.config.js "trustedTypes": the CSP enforces the policy core parses HTML through, plus the
+// page's other policies the array names.
+function trustedTypesDirectives() {
+  let names;
+  try {
+    names = trustedTypesPolicies(nutinConfig.trustedTypes);
+  } catch (err) {
+    errorExit(err, 'validate-docker');
+  }
+  return names.length ? ` require-trusted-types-for 'script'; trusted-types ${names.join(' ')};` : '';
 }
 
 validateDocker().catch((err) => {

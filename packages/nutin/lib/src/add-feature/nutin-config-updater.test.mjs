@@ -30,6 +30,9 @@ test('updateNutinConfig: after the last "Nutin options" line, whichever the proj
   assert.match(await updated('export default {\n  tailwind: false,\n  trustedTypes: true,\n\n  builder: {},\n};\n', 'docker'), /trustedTypes: true,\n\n {2}\/\/ Nutin features\n {2}dockerPorts/);
   // A web app from before trustedTypes.
   assert.match(await updated('export default {\n  tailwind: false,\n  generateSEOFiles: false,\n\n  builder: {},\n};\n', 'docker'), /generateSEOFiles: false,\n\n {2}\/\/ Nutin features\n {2}dockerPorts/);
+  // trustedTypes as an array of policy names, on one line or several.
+  assert.match(await updated("export default {\n  trustedTypes: ['shop-widget'], // [x\n\n  builder: {},\n};\n", 'docker'), /\['shop-widget'\], \/\/ \[x\n\n {2}\/\/ Nutin features\n {2}dockerPorts/);
+  assert.match(await updated("export default {\n  trustedTypes: [\n    'shop-widget',\n    'a11y-elements',\n  ],\n\n  builder: {},\n};\n", 'docker'), /'a11y-elements',\n {2}\],\n\n {2}\/\/ Nutin features\n {2}dockerPorts/);
   // The block exists already: the feature's lines go in it.
   assert.match(await updated(`export default {\n  trustedTypes: false,\n\n  // Nutin features\n${DOCKER}};\n`, 'markdown'), /\/\/ Nutin features\n {2}markdownSources: \{[\s\S]*dockerPorts/);
 });

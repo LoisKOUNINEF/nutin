@@ -1,4 +1,5 @@
 import { pathToFileURL } from 'url';
+import { UserError } from '../../../utils/index.js';
 
 // nutin.config.js keys only the tooling reads — never worth shipping to the browser.
 // markdownSources reaches the markdown feature's runtime through a define instead (see
@@ -9,6 +10,34 @@ const TOOLING_ONLY_KEYS = ['builder', 'testinNutin', 'dockerPorts', 'markdownSou
 // A host page's CSP lists it: `trusted-types nutin-configurator`. Named after the widget, so two widgets
 // on one page don't ask for the same name.
 export const TRUSTED_TYPES_POLICY = 'nutin-configurator';
+
+// A Trusted Types policy name, as CSP's `trusted-types` directive accepts it.
+const POLICY_NAME = /^[A-Za-z0-9\-#=_/@.%]+$/;
+
+/**
+ * nutin.config.js "trustedTypes" as the names the CSP's `trusted-types` lists: none when it's off;
+ * else TRUSTED_TYPES_POLICY, then the array's names (the other policies the page creates, such as an
+ * embedded widget's tag). Throws a UserError unless it's true, false or an array of policy names.
+ */
+export function trustedTypesPolicies(trustedTypes) {
+  if (trustedTypes === undefined || trustedTypes === false) return [];
+  if (trustedTypes === true) return [TRUSTED_TYPES_POLICY];
+  if (!Array.isArray(trustedTypes)) {
+    throw new UserError(`nutin.config.js "trustedTypes" must be true, false, or an array of the other policy names the page creates (got ${JSON.stringify(trustedTypes)}).`);
+  }
+  const names = [TRUSTED_TYPES_POLICY];
+  for (const name of trustedTypes) {
+    if (typeof name !== 'string' || !POLICY_NAME.test(name)) {
+      throw new UserError(`nutin.config.js "trustedTypes" has an invalid policy name ${JSON.stringify(name)}: letters, digits and - # = _ / @ . % only.`);
+    }
+    if (name === TRUSTED_TYPES_POLICY) {
+      throw new UserError(`nutin.config.js "trustedTypes" lists ${JSON.stringify(name)}, this app's own policy: it's always in the CSP, leave it out.`);
+    }
+    if (names.includes(name)) throw new UserError(`nutin.config.js "trustedTypes" lists ${JSON.stringify(name)} twice.`);
+    names.push(name);
+  }
+  return names;
+}
 
 const NUTIN_CONFIG_FILTER = /[\\/]nutin\.config\.js$/;
 

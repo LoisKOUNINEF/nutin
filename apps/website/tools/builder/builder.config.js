@@ -1,7 +1,7 @@
 import process from 'process';
 import nutinConfig from '../../nutin.config.js';
 import { errorExit, UserError } from '../utils/index.js';
-import { NATIVE_CLASS_FEATURES } from './core/prod-bundle/bundle-options.js';
+import { NATIVE_CLASS_FEATURES, trustedTypesPolicies } from './core/prod-bundle/bundle-options.js';
 // Validates "i18n" on load (an invalid value stops the build there).
 import { I18N_ENABLED, LANGUAGES, DEFAULT_LANGUAGE, I18N_LISTS_NO_LANGUAGE } from '../utils/languages.js';
 
@@ -19,8 +19,10 @@ function validateConfig(config) {
     errorExit(new UserError('nutin.config.js is missing the required "builder.esbuild" object.'), 'builder.config');
   }
   validateLowerClassFeatures(config.builder.esbuild.lowerClassFeatures);
-  if (config.trustedTypes !== undefined && typeof config.trustedTypes !== 'boolean') {
-    errorExit(new UserError(`nutin.config.js "trustedTypes" must be true or false (got ${JSON.stringify(config.trustedTypes)}).`), 'builder.config');
+  try {
+    trustedTypesPolicies(config.trustedTypes);
+  } catch (error) {
+    errorExit(error, 'builder.config');
   }
 }
 
@@ -74,7 +76,8 @@ export const builderConfig = {
   i18nListsNoLanguage: I18N_LISTS_NO_LANGUAGE,
   markdownSources: nutinConfig.markdownSources,
   tailwind: nutinConfig.tailwind,
-  trustedTypes: nutinConfig.trustedTypes === true,
+  // true, or an array of the page's other policy names: core's policy is on either way.
+  trustedTypes: nutinConfig.trustedTypes === true || Array.isArray(nutinConfig.trustedTypes),
   generateSEO: nutinConfig.generateSEOFiles,
   WELL_KNOWN_NON_SEO_ROUTES: wellKnownNonSEORoutes,
 };

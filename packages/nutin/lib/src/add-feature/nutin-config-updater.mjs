@@ -4,8 +4,9 @@ import { print } from '../utils/print.mjs';
 import { realWriter } from '../common/project-writer.mjs';
 
 // The block goes after the last "Nutin options" line: trustedTypes (every type, since 3.2.0), else
-// generateSEOFiles (web apps from before it), else tailwind.
-const OPTION_LINE_RES = ['trustedTypes', 'generateSEOFiles', 'tailwind'].map((key) => new RegExp(`^([ \\t]*${key}:[^\\n]*\\n)`, 'm'));
+// generateSEOFiles (web apps from before it), else tailwind. An array value (trustedTypes' policy
+// names) may span lines: the block goes after its closing bracket's line.
+const OPTION_LINE_RES = ['trustedTypes', 'generateSEOFiles', 'tailwind'].map((key) => new RegExp(`^([ \\t]*${key}:(?:[ \\t]*\\[[^\\]]*\\])?[^\\n]*\\n)`, 'm'));
 const FEATURES_HEADER_RE = /^([ \t]*\/\/ Nutin features[^\n]*\n)/m;
 const FEATURES_HEADER = '\n  // Nutin features\n';
 
