@@ -36,8 +36,7 @@ try {
   // In light DOM, the reset comes first in main.css. With shadow roots, it's for the elements themselves,
   // in the page: document.css (see check-widget-css.js), and main.css starts without it.
   const reset = builderConfig.widget.reset ? widgetReset(tags, { shadow }) : '';
-  const documentReset = shadow ? reset : '';
-  const inlineReset = shadow ? '' : reset;
+  const [documentReset, inlineReset] = shadow ? [reset, ''] : ['', reset];
   fs.writeFileSync(path.join(PATHS.tempSource, 'document.css'), documentReset);
   let css = inlineReset + await compile(path.join(stylesPath, 'main.scss'));
 

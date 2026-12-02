@@ -93,6 +93,11 @@ function rootOf(element: Node): Document | ShadowRoot {
 }
 
 {{/if}}
+// Whether a node is inside one of the kept elements.
+function keptIn(elements: HTMLElement[], node: Node | null): node is Node {
+  return !!node && elements.some(element => element.contains(node));
+}
+
 function captureFocus(elements: HTMLElement[]): FocusState | null {
 {{#if widget}}
   const active = SafeDom.prop<Element | null>(globalThis.__NUTIN_WIDGET_SHADOW__ ? rootOf(elements[0]!) : document, 'activeElement');
@@ -172,8 +177,7 @@ function captureSelection(elements: HTMLElement[]): SelectionState | null {
   if (!selection || !selection.rangeCount) return null;
 
   const { anchorNode, anchorOffset, focusNode, focusOffset } = selection;
-  const isKept = (node: Node | null): node is Node => !!node && elements.some(element => element.contains(node));
-  if (!isKept(anchorNode) || !isKept(focusNode)) return null;
+  if (!keptIn(elements, anchorNode) || !keptIn(elements, focusNode)) return null;
   return { anchorNode, anchorOffset, focusNode, focusOffset };
 }
 
@@ -183,11 +187,10 @@ function captureSelection(elements: HTMLElement[]): SelectionState | null {
 // Without either, the selection isn't kept.
 function captureShadowSelection(elements: HTMLElement[]): SelectionState | null {
   const root = rootOf(elements[0]!) as ShadowRoot;
-  const isKept = (node: Node | null): node is Node => !!node && elements.some(element => element.contains(node));
-  const own = (root as ShadowRoot & { getSelection?(): Selection | null }).getSelection?.();
+  const own =(root as ShadowRoot & { getSelection?(): Selection | null }).getSelection?.();
   if (own) {
     const { anchorNode, anchorOffset, focusNode, focusOffset } = own;
-    return own.rangeCount && isKept(anchorNode) && isKept(focusNode) ? { anchorNode, anchorOffset, focusNode, focusOffset } : null;
+    return own.rangeCount && keptIn(elements, anchorNode) && keptIn(elements, focusNode) ?{ anchorNode, anchorOffset, focusNode, focusOffset } : null;
   }
   const selection = SafeDom.invoke<Selection | null>(document, 'getSelection') as (Selection & {
     getComposedRanges?(options: { shadowRoots: ShadowRoot[] }): StaticRange[];
@@ -195,7 +198,7 @@ function captureShadowSelection(elements: HTMLElement[]): SelectionState | null 
   if (!selection?.rangeCount || typeof selection.getComposedRanges !== 'function') return null;
   try {
     const [range] = selection.getComposedRanges({ shadowRoots: [root] });
-    if (!range || !isKept(range.startContainer) || !isKept(range.endContainer)) return null;
+    if (!range || !keptIn(elements, range.startContainer) || !keptIn(elements, range.endContainer)) return null;
     return { anchorNode: range.startContainer, anchorOffset: range.startOffset, focusNode: range.endContainer, focusOffset: range.endOffset };
   } catch {
     // An engine with the older getComposedRanges(...shadowRoots) signature.
