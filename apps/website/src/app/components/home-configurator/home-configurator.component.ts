@@ -2,6 +2,7 @@ import { Component, I18nService, html } from '../../../core/index.js';
 import { markdownLanguage } from '../../markdown/markdown-i18n.js';
 import { SnippetComponent } from '../snippet/snippet.component.js';
 import { loadConfigurator } from '../../helpers/configurator/load-configurator.helper.js';
+import { PrismHighlighter } from '../../helpers/prism/prism-highlighter.js';
 
 const t = (key: string) => I18nService.translate(`home-configurator.${key}`);
 
@@ -22,6 +23,10 @@ export class HomeConfiguratorComponent extends Component {
   #widget: HTMLElement | undefined;
   #ready = false;
   #timer: ReturnType<typeof setTimeout> | undefined;
+  #highlighter: MutationObserver | undefined;
+  // The <code> elements already highlighted: highlighting changes their children, which the observer
+  // sees too. The widget re-renders its blocks as new elements, so each one is highlighted once.
+  #highlighted = new WeakSet<HTMLElement>();
 
   constructor(mountTarget: HTMLElement) {
     super({ templateFn, mountTarget });
@@ -39,6 +44,7 @@ export class HomeConfiguratorComponent extends Component {
 
   protected override onBeforeDestroy(): void {
     clearTimeout(this.#timer);
+    this.#highlighter?.disconnect();
   }
 
   protected _toggle(): void {
@@ -80,6 +86,8 @@ export class HomeConfiguratorComponent extends Component {
       if (!this.#ready) this.#fail();
     });
     this.#widget = widget;
+    this.#highlighter = new MutationObserver(() => this.#highlight(widget));
+    this.#highlighter.observe(widget, { childList: true, subtree: true });
     this.#find('slot').appendChild(widget);
   }
 
@@ -87,11 +95,23 @@ export class HomeConfiguratorComponent extends Component {
     clearTimeout(this.#timer);
     if (this.#ready || this.isDestroyed) return;
     // A retry starts from a new element.
+    this.#highlighter?.disconnect();
     this.#widget?.remove();
     this.#widget = undefined;
     const wasLoading = this.#mode === 'loading';
     this.#show('defaults');
     if (wasLoading) this.#find('note').textContent = t('failed');
+  }
+
+  // The widget's code blocks, highlighted with this site's Prism and colours (it renders in the light
+  // DOM, so the page can reach them; the widget itself ships no highlighter). Its commands are shell;
+  // its nutin.config.js excerpt is the block that starts with a "// nutin.config.js" comment.
+  #highlight(widget: HTMLElement): void {
+    widget.querySelectorAll<HTMLElement>('pre code').forEach((code) => {
+      if (this.#highlighted.has(code)) return;
+      this.#highlighted.add(code);
+      PrismHighlighter.highlightCode(code, code.textContent?.startsWith('// nutin.config.js') ? 'javascript' : 'bash');
+    });
   }
 
   #show(mode: Mode): void {

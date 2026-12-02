@@ -3,7 +3,7 @@ import {
   LANGUAGE_CODE_PATTERN, projectNameProblem,
 } from './cli-options.js';
 import type {
-  Encapsulation, ExtensionBrowser, ExtensionSurface, Feature, PackageManager, ProjectType,
+  Encapsulation, ExtensionBrowser, ExtensionSurface, Feature, Language, PackageManager, ProjectType,
 } from './cli-options.js';
 
 // Everything the visitor picks. Options a type doesn't get are kept (switching back restores them)
@@ -11,7 +11,7 @@ import type {
 export interface ConfiguratorState {
   name: string;
   packageManager: PackageManager;
-  lang: 'ts' | 'js';
+  lang: Language;
   type: ProjectType;
   surface: ExtensionSurface;
   features: Feature[];

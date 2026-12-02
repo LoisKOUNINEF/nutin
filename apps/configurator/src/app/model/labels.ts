@@ -1,4 +1,6 @@
-import type { ExtensionBrowser, ExtensionSurface, Feature, PackageManager, ProjectType } from './cli-options.js';
+import type {
+  Encapsulation, ExtensionBrowser, ExtensionSurface, Feature, Language, PackageManager, ProjectType,
+} from './cli-options.js';
 
 // The configurator's words. Doc paths are relative to the docs-url attribute (https://www.nutin.dev by default).
 
@@ -11,6 +13,16 @@ export const TYPE_LABELS: Record<ProjectType, { label: string; hint: string; doc
 export const SURFACE_LABELS: Record<ExtensionSurface, string> = {
   'side-panel': 'Side panel',
   popup: 'Popup',
+};
+
+export const LANGUAGE_LABELS: Record<Language, string> = {
+  ts: 'TypeScript',
+  js: 'JavaScript',
+};
+
+export const ENCAPSULATION_LABELS: Record<Encapsulation, { label: string; hint: string }> = {
+  light: { label: 'Light DOM', hint: 'Styles scoped under the tag.' },
+  shadow: { label: 'Shadow DOM', hint: 'The host page\'s styles can\'t reach in.' },
 };
 
 export const PACKAGE_MANAGER_LABELS: Record<PackageManager, string> = {

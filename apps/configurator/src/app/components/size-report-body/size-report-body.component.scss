@@ -1,4 +1,4 @@
-$border: var(--nutin-configurator-border, #d0d7de);
+@use "variables" as *;
 
 .nutin-configurator__sizes-body {
   display: grid;

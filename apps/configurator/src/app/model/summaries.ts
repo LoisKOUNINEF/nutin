@@ -1,7 +1,9 @@
 import { CONFIG_DEFAULTS, EXTENSION_BROWSERS } from './cli-options.js';
 import { isCompatible, problemsOf } from './configurator-state.js';
 import type { ConfiguratorState, StateField } from './configurator-state.js';
-import { BROWSER_LABELS, FEATURE_LABELS, PACKAGE_MANAGER_LABELS, SURFACE_LABELS, TYPE_LABELS } from './labels.js';
+import {
+  BROWSER_LABELS, FEATURE_LABELS, LANGUAGE_LABELS, PACKAGE_MANAGER_LABELS, SURFACE_LABELS, TYPE_LABELS,
+} from './labels.js';
 
 // The form's three foldable sections, and the fields whose problems belong to each.
 export type Section = 'project' | 'features' | 'build';
@@ -19,7 +21,7 @@ export function sectionChoices(state: ConfiguratorState, section: Section): stri
       state.name || 'no name',
       TYPE_LABELS[state.type].label,
       ...(state.type === 'extension' ? [SURFACE_LABELS[state.surface]] : []),
-      state.lang === 'ts' ? 'TypeScript' : 'JavaScript',
+      LANGUAGE_LABELS[state.lang],
       PACKAGE_MANAGER_LABELS[state.packageManager],
     ];
   }

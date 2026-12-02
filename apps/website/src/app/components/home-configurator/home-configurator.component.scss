@@ -20,6 +20,16 @@ body {
   --a11y-spinner-color: var(--primary);
 }
 
+// The widget's code blocks, highlighted by HomeConfiguratorComponent: the site's token colours, and
+// shell commands kept plain (comments excepted), like the home page's own snippets.
+nutin-configurator {
+  @include mixins.prism-tokens;
+
+  code[data-prism-language="bash"] .token:not(.comment) {
+    color: var(--text);
+  }
+}
+
 // Where the site's dark tokens apply (_styles.scss): the class, or the OS preference before one is set.
 .dark-theme {
   --nutin-configurator-color-scheme: dark;

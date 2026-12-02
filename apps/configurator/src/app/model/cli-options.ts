@@ -67,7 +67,12 @@ export function projectNameProblem(name: string): string | null {
 export const EXTENSION_BROWSERS = ['chrome', 'firefox'] as const;
 export type ExtensionBrowser = typeof EXTENSION_BROWSERS[number];
 
-export type Encapsulation = 'light' | 'shadow';
+// --js-only or not.
+export const LANGUAGES = ['ts', 'js'] as const;
+export type Language = typeof LANGUAGES[number];
+
+export const ENCAPSULATIONS = ['light', 'shadow'] as const;
+export type Encapsulation = typeof ENCAPSULATIONS[number];
 
 // The nutin.config.js keys the configurator offers, with their generated value per type.
 // A key a type doesn't get is absent.

@@ -1,5 +1,4 @@
-$border: var(--nutin-configurator-border, #d0d7de);
-$accent: var(--nutin-configurator-accent, #2563eb);
+@use "variables" as *;
 
 .nutin-configurator__sizes {
   border-top: 1px solid $border;
@@ -9,11 +8,6 @@ $accent: var(--nutin-configurator-accent, #2563eb);
 .nutin-configurator__summary {
   cursor: pointer;
   font-weight: 600;
-}
-
-.nutin-configurator__summary:focus-visible {
-  outline: 2px solid $accent;
-  outline-offset: 2px;
 }
 
 .nutin-configurator__about {

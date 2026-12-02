@@ -1,9 +1,4 @@
-$border: var(--nutin-configurator-border, #d0d7de);
-$accent: var(--nutin-configurator-accent, #2563eb);
-$error: var(--nutin-configurator-error, #cf222e);
-$surface: var(--nutin-configurator-surface, #ffffff);
-
-$muted: var(--nutin-configurator-muted, #57606a);
+@use "variables" as *;
 
 .nutin-configurator__form {
   display: grid;
@@ -30,11 +25,6 @@ $muted: var(--nutin-configurator-muted, #57606a);
   padding: 10px 12px;
   cursor: pointer;
   list-style-position: inside;
-}
-
-.nutin-configurator__section-summary:focus-visible {
-  outline: 2px solid $accent;
-  outline-offset: 2px;
 }
 
 .nutin-configurator__section-title {
@@ -84,23 +74,23 @@ $muted: var(--nutin-configurator-muted, #57606a);
   border: 0;
 }
 
-.nutin-configurator__group {
+// The fieldsets: no frame of their own (each section has one).
+.nutin-configurator__group,
+.nutin-configurator__choices {
   display: grid;
-  align-content: start;
-  gap: 12px;
   min-width: 0;
   margin: 0;
   padding: 0;
   border: 0;
 }
 
+.nutin-configurator__group {
+  align-content: start;
+  gap: 12px;
+}
+
 .nutin-configurator__choices {
-  display: grid;
   gap: 6px;
-  min-width: 0;
-  margin: 0;
-  padding: 0;
-  border: 0;
 }
 
 .nutin-configurator__choices > .nutin-configurator__label {
@@ -145,10 +135,4 @@ $muted: var(--nutin-configurator-muted, #57606a);
 
 .nutin-configurator__input[aria-invalid="true"] {
   border-color: $error;
-}
-
-.nutin-configurator__input:focus-visible,
-.nutin-configurator__control:focus-visible {
-  outline: 2px solid $accent;
-  outline-offset: 2px;
 }

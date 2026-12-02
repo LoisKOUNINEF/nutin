@@ -31,7 +31,7 @@ describe('HomeView', () => {
   });
 
   it('routes its own links through the SPA router', () => {
-    view.element.querySelector('[data-event="click:navigateTo:changelog"]').click();
+    view.element.querySelector('[data-event="click:_navigateTo:changelog"]').click();
     expect(navigateSpy.lastCall[0]).toBe('/changelog');
   });
 

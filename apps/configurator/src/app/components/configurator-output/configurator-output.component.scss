@@ -1,7 +1,4 @@
-$border: var(--nutin-configurator-border, #d0d7de);
-$accent: var(--nutin-configurator-accent, #2563eb);
-$code-bg: var(--nutin-configurator-code-bg, #f6f8fa);
-$muted: var(--nutin-configurator-muted, #57606a);
+@use "variables" as *;
 
 .nutin-configurator__output {
   display: grid;
@@ -28,19 +25,12 @@ $muted: var(--nutin-configurator-muted, #57606a);
   font-weight: 700;
 }
 
-.nutin-configurator__pre:focus-visible {
-  outline: 2px solid $accent;
-  outline-offset: 2px;
-}
-
 .nutin-configurator__pre {
   margin: 0;
   padding: 12px;
   overflow-x: auto;
   border-radius: 6px;
   background: $code-bg;
-  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-  font-size: 0.875em;
   line-height: 1.6;
   white-space: pre;
 }

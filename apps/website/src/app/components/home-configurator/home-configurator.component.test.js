@@ -160,4 +160,41 @@ describe('HomeConfiguratorComponent', () => {
     scripts()[0].dispatchEvent(new Event('error'));
     await settle();
   });
+
+  it('highlights the widget\'s code blocks with the site\'s Prism, each new block once, by its language', async () => {
+    const languages = [];
+    window.Prism = {
+      languages: { bash: {}, javascript: {} },
+      tokenize: (text, grammar) => {
+        languages.push(grammar === window.Prism.languages.javascript ? 'javascript' : 'bash');
+        return [{ type: 'word', content: text }];
+      },
+    };
+    const { component, toggle } = mount();
+    try {
+      toggle();
+      widget().innerHTML = '<pre><code>npx @nutin/cli my-nutin-app -p npm</code></pre><pre><code>// nutin.config.js: only the keys to change</code></pre>';
+      await settle();
+      const [commands, config] = widget().querySelectorAll('code');
+      expect([commands.dataset.prismLanguage, config.dataset.prismLanguage]).toEqual(['bash', 'javascript']);
+      expect(commands.querySelector('.token.word').textContent).toBe('npx @nutin/cli my-nutin-app -p npm');
+      expect(languages).toEqual(['bash', 'javascript']);
+
+      // A re-render: only the new block.
+      widget().querySelector('pre').replaceWith(Object.assign(document.createElement('pre'), { innerHTML: '<code>cd shop</code>' }));
+      await settle();
+      expect(languages).toEqual(['bash', 'javascript', 'bash']);
+      expect(widget().querySelector('code').dataset.prismLanguage).toBe('bash');
+
+      const kept = widget();
+      component.destroy();
+      kept.querySelector('pre').replaceWith(Object.assign(document.createElement('pre'), { innerHTML: '<code>cd blog</code>' }));
+      await settle();
+      expect(languages.length).toBe(3);
+    } finally {
+      delete window.Prism;
+      scripts()[0]?.dispatchEvent(new Event('error'));
+      await settle();
+    }
+  });
 });

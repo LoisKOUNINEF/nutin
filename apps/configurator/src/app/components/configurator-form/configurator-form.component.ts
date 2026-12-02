@@ -1,12 +1,12 @@
 import { Component, html, nutinFor } from '../../../core/index.js';
 import {
-  DEFAULT_PROJECT_NAME, EXTENSION_BROWSERS, EXTENSION_SURFACES, FEATURES, INCOMPATIBLE_FEATURES, PACKAGE_MANAGERS, PROJECT_TYPES,
+  DEFAULT_PROJECT_NAME, ENCAPSULATIONS, EXTENSION_BROWSERS, EXTENSION_SURFACES, LANGUAGES, FEATURES, INCOMPATIBLE_FEATURES, PACKAGE_MANAGERS, PROJECT_TYPES,
 } from '../../model/cli-options.js';
 import type { Feature, ProjectType } from '../../model/cli-options.js';
 import { isCompatible, parseLanguages, problemsOf, resetSection, withType } from '../../model/configurator-state.js';
 import type { ConfiguratorState, StateField } from '../../model/configurator-state.js';
 import {
-  BROWSER_LABELS, DOCS, FEATURE_LABELS, PACKAGE_MANAGER_LABELS, SURFACE_LABELS, TYPE_LABELS,
+  BROWSER_LABELS, DOCS, ENCAPSULATION_LABELS, FEATURE_LABELS, LANGUAGE_LABELS, PACKAGE_MANAGER_LABELS, SURFACE_LABELS, TYPE_LABELS,
 } from '../../model/labels.js';
 import { widgetTagOf } from '../../model/widget-tag.js';
 import { sectionChoices, sectionHasProblem } from '../../model/summaries.js';

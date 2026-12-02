@@ -33,14 +33,10 @@
 
     <fieldset class="nutin-configurator__choices">
       <legend class="nutin-configurator__label">Language</legend>
-      <label class="nutin-configurator__choice">
-        <input class="nutin-configurator__control" type="radio" name="${config.uid}-lang" data-field="lang" value="ts" ${config.state.lang === 'ts' && 'checked'}>
-        <span class="nutin-configurator__choice-text">TypeScript</span>
-      </label>
-      <label class="nutin-configurator__choice">
-        <input class="nutin-configurator__control" type="radio" name="${config.uid}-lang" data-field="lang" value="js" ${config.state.lang === 'js' && 'checked'}>
-        <span class="nutin-configurator__choice-text">JavaScript</span>
-      </label>
+      ${nutinFor(LANGUAGES, (lang) => html`<label class="nutin-configurator__choice">
+        <input class="nutin-configurator__control" type="radio" name="${config.uid}-lang" data-field="lang" value="${lang}" ${config.state.lang === lang && 'checked'}>
+        <span class="nutin-configurator__choice-text">${LANGUAGE_LABELS[lang]}</span>
+      </label>`)}
     </fieldset>
 
     <fieldset class="nutin-configurator__choices">
@@ -102,14 +98,10 @@
 
     <fieldset class="nutin-configurator__choices" data-types="widget">
       <legend class="nutin-configurator__label">Encapsulation</legend>
-      <label class="nutin-configurator__choice">
-        <input class="nutin-configurator__control" type="radio" name="${config.uid}-encapsulation" data-field="encapsulation" value="light" ${config.state.encapsulation === 'light' && 'checked'}>
-        <span class="nutin-configurator__choice-text">Light DOM<span class="nutin-configurator__hint">Styles scoped under the tag.</span></span>
-      </label>
-      <label class="nutin-configurator__choice">
-        <input class="nutin-configurator__control" type="radio" name="${config.uid}-encapsulation" data-field="encapsulation" value="shadow" ${config.state.encapsulation === 'shadow' && 'checked'}>
-        <span class="nutin-configurator__choice-text">Shadow DOM<span class="nutin-configurator__hint">The host page's styles can't reach in.</span></span>
-      </label>
+      ${nutinFor(ENCAPSULATIONS, (encapsulation) => html`<label class="nutin-configurator__choice">
+        <input class="nutin-configurator__control" type="radio" name="${config.uid}-encapsulation" data-field="encapsulation" value="${encapsulation}" ${config.state.encapsulation === encapsulation && 'checked'}>
+        <span class="nutin-configurator__choice-text">${ENCAPSULATION_LABELS[encapsulation].label}<span class="nutin-configurator__hint">${ENCAPSULATION_LABELS[encapsulation].hint}</span></span>
+      </label>`)}
     </fieldset>
 
     <div class="nutin-configurator__field" data-types="widget">
