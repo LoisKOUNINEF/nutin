@@ -1,20 +1,27 @@
 import { Component, assetUrl, html } from '../../../core/index.js';
 import { transferOf } from '../../model/sizes.js';
 import type { SizesReport } from '../../model/sizes.js';
+import { TYPE_LABELS } from '../../model/labels.js';
 import { SizeReportBodyComponent } from '../size-report-body/size-report-body.component.js';
 
-const templateFn = () => html`__TEMPLATE_PLACEHOLDER__`;
+export interface SizeReportConfig {
+  docsUrl: string;
+  // Where widget.js came from: its own origin, on a host page.
+  origin: string;
+}
 
-// "What this widget weighs": widget.js's sizes, as built (widget-sizes.json, next to widget.js) and as
+const templateFn = (config: SizeReportConfig) => html`__TEMPLATE_PLACEHOLDER__`;
+
+// "What is this widget?": how it's built and integrated into the page, then widget.js's sizes, as built (widget-sizes.json, next to widget.js) and as
 // this page transferred it (Resource Timing). Loaded the first time the panel opens, so the report
 // isn't part of the widget's load. The <details> stays put (its open state, the summary's focus):
 // only the body re-renders.
-export class SizeReportComponent extends Component {
+export class SizeReportComponent extends Component<HTMLElement, SizeReportConfig> {
   #body: SizeReportBodyComponent | undefined;
   #requested = false;
 
-  constructor(mountTarget: HTMLElement) {
-    super({ templateFn, mountTarget });
+  constructor(mountTarget: HTMLElement, config: SizeReportConfig) {
+    super({ templateFn, mountTarget, config });
   }
 
   public override registerChildren(): Nutin.ComponentConfig[] {

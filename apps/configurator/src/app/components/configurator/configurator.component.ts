@@ -1,4 +1,4 @@
-import { WidgetComponent, html } from '../../../core/index.js';
+import { WidgetComponent, assetUrl, html } from '../../../core/index.js';
 import { defaultState } from '../../model/configurator-state.js';
 import type { ConfiguratorState } from '../../model/configurator-state.js';
 import { ConfiguratorFormComponent } from '../configurator-form/configurator-form.component.js';
@@ -36,7 +36,7 @@ export class ConfiguratorComponent extends WidgetComponent<ConfiguratorConfig> {
         state: this.#state,
         defaults: defaultState(this.config.name || undefined),
         uid: this.#uid,
-        docsUrl: (this.config.docsUrl ?? DEFAULT_DOCS_URL).replace(/\/+$/, ''),
+        docsUrl: this.#docsUrl(),
         onChange: (state) => this.#onChange(state),
       }),
     }, {
@@ -44,7 +44,7 @@ export class ConfiguratorComponent extends WidgetComponent<ConfiguratorConfig> {
       factory: (element) => (this.#output = new ConfiguratorOutputComponent(element, { state: this.#state, uid: this.#uid })),
     }, {
       selector: 'sizes',
-      factory: (element) => new SizeReportComponent(element),
+      factory: (element) => new SizeReportComponent(element, { docsUrl: this.#docsUrl(), origin: new URL(assetUrl('widget.js')).origin }),
     }];
   }
 
@@ -52,6 +52,10 @@ export class ConfiguratorComponent extends WidgetComponent<ConfiguratorConfig> {
   public override onConfigChanged(config: ConfiguratorConfig, changed: string[]): void {
     if (changed.includes('name') && config.name) this.#state = { ...this.#state, name: config.name };
     super.onConfigChanged(config, changed);
+  }
+
+  #docsUrl(): string {
+    return (this.config.docsUrl ?? DEFAULT_DOCS_URL).replace(/\/+$/, '');
   }
 
   #onChange(state: ConfiguratorState): void {

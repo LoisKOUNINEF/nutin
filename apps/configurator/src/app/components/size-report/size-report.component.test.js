@@ -10,7 +10,7 @@ const flush = () => new Promise((resolve) => setTimeout(resolve));
 function mount() {
   const target = document.createElement('div');
   document.body.appendChild(target);
-  const report = new SizeReportComponent(target);
+  const report = new SizeReportComponent(target, { docsUrl: 'https://docs.example', origin: 'https://widgets.example' });
   report.render();
   const root = report.getElement();
   // Setting open fires the toggle event (asynchronously), as in a browser.
@@ -80,6 +80,22 @@ describe('SizeReportComponent', () => {
         await open();
         expect(root.textContent).toContain('Not recorded by this page.');
       });
+    } finally {
+      cleanup();
+    }
+  });
+
+  it('says how the widget is built and integrated, with its origin and the docs link, before the size', () => {
+    const { root, cleanup } = mount();
+    try {
+      expect(root.querySelector('summary').textContent).toBe('What is this widget?');
+      const about = root.querySelector('.nutin-configurator__about');
+      expect(about.textContent).toContain('This widget was built with Nutin');
+      expect(about.textContent).toContain('https://widgets.example');
+      expect(about.textContent).toContain('Trusted Types policy, nutin-configurator');
+      expect(about.querySelector('a').getAttribute('href')).toBe('https://docs.example/docs/cli/create-a-widget');
+      expect(about.querySelector('h3').textContent).toBe('Size');
+      expect(about.querySelector('h3').compareDocumentPosition(about.querySelector('.nutin-configurator__sizes-body')) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     } finally {
       cleanup();
     }
