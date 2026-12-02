@@ -8,11 +8,11 @@
   },
   "scripts": {
     "build": "node tools/builder/builder.js",
-    "build:prod": "node tools/builder/builder.js --prod",
+    "build:prod": "node tools/builder/builder.js --prod && node tools/widget/write-sizes.js",
     "typecheck": "node tools/builder/builder.js --typecheck",
     "serve": "node tools/builder/builder.js && node tools/dev/serve.js",
     "serve:only": "node tools/dev/serve.js",
-    "serve:prod": "node tools/builder/builder.js --prod && node tools/dev/serve.js",
+    "serve:prod": "node tools/builder/builder.js --prod && node tools/widget/write-sizes.js && node tools/dev/serve.js",
     "dev": "node tools/dev/dev-serve.js",
     "generate": "node tools/generator/generator.js",
     "testin-nutin": "node tools/builder/builder.js && node tools/testin-nutin/runner.js",

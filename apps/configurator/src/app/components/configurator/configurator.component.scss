@@ -8,6 +8,8 @@ $error: var(--nutin-configurator-error, #cf222e);
 $radius: var(--nutin-configurator-radius, 8px);
 
 .nutin-configurator__root {
+  // The form's layout follows the widget's own width, not the viewport's: host columns vary.
+  container-type: inline-size;
   display: grid;
   gap: 16px;
   padding: 16px;

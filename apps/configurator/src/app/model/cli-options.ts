@@ -51,6 +51,10 @@ export const NEXT_STEPS: Record<ProjectType, (packageManager: PackageManager) =>
   ],
 };
 
+// What nutin-new's prompts default to (lib/src/create-app/context-builder.mjs "defaults").
+export const DEFAULT_PROJECT_NAME = 'my-nutin-app';
+export const DEFAULT_PACKAGE_MANAGER: PackageManager = 'npm';
+
 // The project name: the CLI's rule and messages (validateProjectName()).
 export const PROJECT_NAME_PATTERN = /^[a-z0-9-_]+$/;
 

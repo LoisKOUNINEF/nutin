@@ -8,8 +8,8 @@ const state = (changes = {}) => ({ ...defaultState(), ...changes });
 describe('build-commands', () => {
   it('the untouched state creates a TypeScript web app with npm, without any prompt', () => {
     expect(buildCommands(defaultState())).toEqual([
-      'npx @nutin/cli my-app -p npm',
-      'cd my-app',
+      'npx @nutin/cli my-nutin-app -p npm',
+      'cd my-nutin-app',
       'npm run serve',
     ]);
   });
@@ -17,18 +17,18 @@ describe('build-commands', () => {
   it('every package manager goes to -p and to the next steps', () => {
     for (const packageManager of PACKAGE_MANAGERS) {
       const lines = buildCommands(state({ packageManager }));
-      expect(lines[0]).toBe(`npx @nutin/cli my-app -p ${packageManager}`);
+      expect(lines[0]).toBe(`npx @nutin/cli my-nutin-app -p ${packageManager}`);
       expect(lines[lines.length - 1]).toBe(`${packageManager} run serve`);
     }
   });
 
   it('JavaScript adds --js-only', () => {
-    expect(createCommand(state({ lang: 'js' }))).toBe('npx @nutin/cli my-app -p npm --js-only');
+    expect(createCommand(state({ lang: 'js' }))).toBe('npx @nutin/cli my-nutin-app -p npm --js-only');
   });
 
   it('an extension always names its surface, and its explanation is a comment', () => {
     const lines = buildCommands(withType(state({ surface: 'popup', packageManager: 'pnpm' }), 'extension'));
-    expect(lines[0]).toBe('npx @nutin/cli my-app -p pnpm --type extension --surface popup');
+    expect(lines[0]).toBe('npx @nutin/cli my-nutin-app -p pnpm --type extension --surface popup');
     expect(lines[2]).toBe('pnpm run build');
     expect(lines[3]).toContain('# Then load dist/chrome unpacked');
     expect(createCommand(withType(state(), 'extension'))).toContain('--surface side-panel');
@@ -36,20 +36,20 @@ describe('build-commands', () => {
 
   it('leaving the extension type drops --surface', () => {
     const extension = withType(state({ surface: 'popup' }), 'extension');
-    expect(createCommand(withType(extension, 'widget'))).toBe('npx @nutin/cli my-app -p npm --type widget');
-    expect(createCommand(withType(extension, 'webapp'))).toBe('npx @nutin/cli my-app -p npm');
+    expect(createCommand(withType(extension, 'widget'))).toBe('npx @nutin/cli my-nutin-app -p npm --type widget');
+    expect(createCommand(withType(extension, 'webapp'))).toBe('npx @nutin/cli my-nutin-app -p npm');
   });
 
   it('a widget runs its demo page', () => {
     const lines = buildCommands(withType(state({ lang: 'js', packageManager: 'bun' }), 'widget'));
-    expect(lines[0]).toBe('npx @nutin/cli my-app -p bun --js-only --type widget');
+    expect(lines[0]).toBe('npx @nutin/cli my-nutin-app -p bun --js-only --type widget');
     expect(lines[2]).toBe('bun run dev');
     expect(lines[3]).toContain('# The demo page (src/index.html)');
   });
 
   it('features come after a commit, one add each, or `add all` when the type takes them all', () => {
     expect(buildCommands(state({ features: ['docker'] }))).toEqual([
-      'npx @nutin/cli my-app -p npm', 'cd my-app', COMMIT, 'npx @nutin/cli add docker', 'npm run serve',
+      'npx @nutin/cli my-nutin-app -p npm', 'cd my-nutin-app', COMMIT, 'npx @nutin/cli add docker', 'npm run serve',
     ]);
     expect(buildCommands(state({ features: ['markdown'] })).slice(2, 4)).toEqual([COMMIT, 'npx @nutin/cli add markdown']);
     expect(buildCommands(state({ features: ['docker', 'markdown'] })).slice(2, 4)).toEqual([COMMIT, 'npx @nutin/cli add all']);

@@ -142,4 +142,44 @@ describe('ConfiguratorFormComponent', () => {
       cleanup();
     }
   });
+
+  it('the three sections start folded, each with its choices under its title, updated as they change', () => {
+    const { field, input, root, cleanup } = mount();
+    const summary = (section) => root.querySelector(`[data-summary="${section}"]`);
+    try {
+      const sections = [...root.querySelectorAll('details')];
+      expect(sections.length).toBe(3);
+      expect(sections.some((section) => section.open)).toBe(false);
+      expect(summary('project').textContent).toBe('my-nutin-app · Web app · TypeScript · npm');
+      expect(summary('features').textContent).toBe('None');
+      expect(summary('build').textContent).toBe('Defaults');
+      field('features', 'docker').checked = true;
+      input(field('features', 'docker'));
+      expect(summary('features').textContent).toBe('Docker');
+      field('name').value = 'Bad Name';
+      input(field('name'));
+      expect(summary('project').textContent).toBe('Bad Name · Web app · TypeScript · npm · needs a fix');
+      expect(summary('project').classList.contains('nutin-configurator__section-choices--problem')).toBe(true);
+      expect(summary('build').classList.contains('nutin-configurator__section-choices--problem')).toBe(false);
+    } finally {
+      cleanup();
+    }
+  });
+
+  it('the default name is the placeholder, and an emptied field falls back to it', () => {
+    const { field, input, last, root, cleanup } = mount();
+    try {
+      expect(field('name').value).toBe('');
+      expect(field('name').placeholder).toBe('my-nutin-app');
+      field('name').value = 'shop';
+      input(field('name'));
+      expect(last().name).toBe('shop');
+      field('name').value = '   ';
+      input(field('name'));
+      expect(last().name).toBe('my-nutin-app');
+      expect(root.querySelector('[data-problem="name"]').textContent).toBe('');
+    } finally {
+      cleanup();
+    }
+  });
 });

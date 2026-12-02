@@ -1,0 +1,43 @@
+$border: var(--nutin-configurator-border, #d0d7de);
+
+.nutin-configurator__sizes-body {
+  display: grid;
+  gap: 8px;
+  padding-top: 8px;
+  overflow-x: auto;
+}
+
+.nutin-configurator__table {
+  border-collapse: collapse;
+  font-size: 0.875em;
+  font-variant-numeric: tabular-nums;
+}
+
+.nutin-configurator__caption {
+  padding-bottom: 4px;
+  text-align: left;
+  font-weight: 600;
+}
+
+.nutin-configurator__table th,
+.nutin-configurator__table td {
+  padding: 4px 12px 4px 0;
+  border-bottom: 1px solid $border;
+  text-align: right;
+  white-space: nowrap;
+}
+
+.nutin-configurator__table th[scope="row"] {
+  text-align: left;
+  font-weight: 400;
+}
+
+.nutin-configurator__total th[scope="row"],
+.nutin-configurator__total td {
+  font-weight: 600;
+}
+
+.nutin-configurator__sizes-line {
+  margin: 0;
+  font-size: 0.875em;
+}

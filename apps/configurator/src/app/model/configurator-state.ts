@@ -1,5 +1,5 @@
 import {
-  CONFIG_DEFAULTS, DEFAULT_TYPE, EXTENSION_SURFACES, FEATURES, GLOBAL_NAME_PATTERN, INCOMPATIBLE_FEATURES,
+  CONFIG_DEFAULTS, DEFAULT_PACKAGE_MANAGER, DEFAULT_PROJECT_NAME, DEFAULT_TYPE, EXTENSION_SURFACES, FEATURES, GLOBAL_NAME_PATTERN, INCOMPATIBLE_FEATURES,
   LANGUAGE_CODE_PATTERN, projectNameProblem,
 } from './cli-options.js';
 import type {
@@ -26,11 +26,11 @@ export interface ConfiguratorState {
 
 export type StateField = 'name' | 'i18n' | 'globalName' | 'browsers';
 
-export function defaultState(name = 'my-app'): ConfiguratorState {
+export function defaultState(name = DEFAULT_PROJECT_NAME): ConfiguratorState {
   const webapp = CONFIG_DEFAULTS.webapp;
   return {
     name,
-    packageManager: 'npm',
+    packageManager: DEFAULT_PACKAGE_MANAGER,
     lang: 'ts',
     type: DEFAULT_TYPE,
     surface: EXTENSION_SURFACES[0],

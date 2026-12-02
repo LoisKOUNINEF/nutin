@@ -3,10 +3,72 @@ $accent: var(--nutin-configurator-accent, #2563eb);
 $error: var(--nutin-configurator-error, #cf222e);
 $surface: var(--nutin-configurator-surface, #ffffff);
 
+$muted: var(--nutin-configurator-muted, #57606a);
+
 .nutin-configurator__form {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr));
-  gap: 16px;
+  gap: 8px;
+}
+
+// Wide enough (a desktop column): the three sections side by side, each opening downwards.
+@container (min-width: 720px) {
+  .nutin-configurator__form {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    align-items: start;
+  }
+}
+
+// Each group folds: its title, and its current choices under it.
+.nutin-configurator__section {
+  border: 1px solid $border;
+  border-radius: 6px;
+}
+
+.nutin-configurator__section-summary {
+  // list-item keeps the browser's disclosure triangle (a grid or flex summary loses it).
+  display: list-item;
+  padding: 10px 12px;
+  cursor: pointer;
+  list-style-position: inside;
+}
+
+.nutin-configurator__section-summary:focus-visible {
+  outline: 2px solid $accent;
+  outline-offset: 2px;
+}
+
+.nutin-configurator__section-title {
+  font-size: 1.125em;
+  font-weight: 700;
+}
+
+.nutin-configurator__section-choices {
+  display: block;
+  margin-top: 2px;
+  font-size: 0.875em;
+  font-style: italic;
+  color: $muted;
+}
+
+.nutin-configurator__section-choices--problem {
+  color: $error;
+}
+
+.nutin-configurator__section > .nutin-configurator__group {
+  padding: 4px 12px 12px;
+}
+
+// Read by screen readers (the fieldset's name), not shown: the summary shows the title.
+.nutin-configurator__visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
 }
 
 .nutin-configurator__group {
@@ -17,13 +79,6 @@ $surface: var(--nutin-configurator-surface, #ffffff);
   margin: 0;
   padding: 0;
   border: 0;
-}
-
-.nutin-configurator__legend {
-  padding: 0;
-  margin-bottom: 4px;
-  font-size: 1.125em;
-  font-weight: 700;
 }
 
 .nutin-configurator__choices {

@@ -12,11 +12,11 @@ function mount(config = {}) {
 }
 
 describe('ConfiguratorComponent', () => {
-  it('starts from the name attribute, my-app without one', () => {
+  it('starts from the name attribute, my-nutin-app without one', () => {
     const plain = mount();
     const named = mount({ name: 'shop' });
     try {
-      expect(plain.commands().split('\n')[0]).toBe('npx @nutin/cli my-app -p npm');
+      expect(plain.commands().split('\n')[0]).toBe('npx @nutin/cli my-nutin-app -p npm');
       expect(named.commands().split('\n')[0]).toBe('npx @nutin/cli shop -p npm');
     } finally {
       plain.cleanup();

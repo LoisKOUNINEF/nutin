@@ -1,6 +1,6 @@
 import { Component, html, nutinFor } from '../../../core/index.js';
 import {
-  EXTENSION_BROWSERS, EXTENSION_SURFACES, FEATURES, INCOMPATIBLE_FEATURES, PACKAGE_MANAGERS, PROJECT_TYPES,
+  DEFAULT_PROJECT_NAME, EXTENSION_BROWSERS, EXTENSION_SURFACES, FEATURES, INCOMPATIBLE_FEATURES, PACKAGE_MANAGERS, PROJECT_TYPES,
 } from '../../model/cli-options.js';
 import type { Feature, ProjectType } from '../../model/cli-options.js';
 import { isCompatible, parseLanguages, problemsOf, withType } from '../../model/configurator-state.js';
@@ -9,6 +9,8 @@ import {
   BROWSER_LABELS, DOCS, FEATURE_LABELS, PACKAGE_MANAGER_LABELS, SURFACE_LABELS, TYPE_LABELS,
 } from '../../model/labels.js';
 import { widgetTagOf } from '../../model/widget-tag.js';
+import { sectionChoices, sectionHasProblem } from '../../model/summaries.js';
+import type { Section } from '../../model/summaries.js';
 
 export interface ConfiguratorFormConfig {
   state: ConfiguratorState;
@@ -21,6 +23,7 @@ export interface ConfiguratorFormConfig {
 const templateFn = (config: ConfiguratorFormConfig) => html`__TEMPLATE_PLACEHOLDER__`;
 
 const PROBLEM_FIELDS: StateField[] = ['name', 'i18n', 'globalName', 'browsers'];
+const SECTIONS: Section[] = ['project', 'features', 'build'];
 
 // The form is rendered once, from the state: typing never re-renders it (focus and caret stay).
 // Each input reads the whole form back into a state, then patches what depends on it in place.
@@ -69,7 +72,8 @@ export class ConfiguratorFormComponent extends Component<HTMLElement, Configurat
   #read(): ConfiguratorState {
     const globalName = this.#value('globalName').trim();
     return {
-      name: this.#value('name').trim(),
+      // Empty: the CLI's default name, shown as the placeholder.
+      name: this.#value('name').trim() || DEFAULT_PROJECT_NAME,
       packageManager: this.#choice('packageManager'),
       lang: this.#choice('lang'),
       type: this.#choice<ProjectType>('type'),
@@ -114,6 +118,14 @@ export class ConfiguratorFormComponent extends Component<HTMLElement, Configurat
     });
 
     root.querySelector('[data-tag]')!.textContent = problems.name ? '-' : `<${widgetTagOf(state.name)}>`;
+
+    // Each section's choices under its title, and a flag when one of its fields needs a fix.
+    SECTIONS.forEach((section) => {
+      const summary = root.querySelector(`[data-summary="${section}"]`)!;
+      const problem = sectionHasProblem(state, section);
+      summary.textContent = `${sectionChoices(state, section).join(' · ')}${problem ? ' · needs a fix' : ''}`;
+      summary.classList.toggle('nutin-configurator__section-choices--problem', problem);
+    });
 
     const typeDoc = root.querySelector<HTMLAnchorElement>('[data-type-doc]')!;
     typeDoc.href = `${this.config.docsUrl}${TYPE_LABELS[state.type].doc}`;

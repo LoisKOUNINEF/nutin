@@ -2,7 +2,7 @@
 // CLI's options drifts from the real ones. Fix cli-options.ts (or widget-tag.ts) to match.
 import { readFileSync } from 'node:fs';
 import {
-  CONFIG_DEFAULTS, DEFAULT_TYPE, EXTENSION_SURFACES, FEATURES, INCOMPATIBLE_FEATURES, NEXT_STEPS,
+  CONFIG_DEFAULTS, DEFAULT_PACKAGE_MANAGER, DEFAULT_PROJECT_NAME, DEFAULT_TYPE, EXTENSION_SURFACES, FEATURES, INCOMPATIBLE_FEATURES, NEXT_STEPS,
   OPT_IN_PACKAGES, PACKAGE_MANAGERS, PROJECT_TYPES, projectNameProblem,
 } from '#root/dist/src/app/model/cli-options.js';
 import { widgetTagOf } from '#root/dist/src/app/model/widget-tag.js';
@@ -11,6 +11,7 @@ import * as cliSurfaces from '../../../../../packages/nutin/lib/src/common/exten
 import * as cliPackages from '../../../../../packages/nutin/lib/src/common/package-json-helper.mjs';
 import * as cliFeatures from '../../../../../packages/nutin/lib/src/common/feature-registry.mjs';
 import { validateProjectName } from '../../../../../packages/nutin/lib/src/create-app/new-app-prompt.mjs';
+import { defaults as cliDefaults } from '../../../../../packages/nutin/lib/src/create-app/context-builder.mjs';
 import { TemplateCompiler } from '../../../../../packages/nutin/lib/src/common/template-compiler.mjs';
 
 const TEMPLATES = new URL('../../../../../packages/nutin/templates/', import.meta.url);
@@ -29,6 +30,11 @@ describe('cli-options parity with packages/nutin', () => {
     expect([...PROJECT_TYPES]).toEqual(cliTypes.OFFERED_TYPES);
     expect(DEFAULT_TYPE).toBe(cliTypes.DEFAULT_TYPE);
     expect([...EXTENSION_SURFACES]).toEqual(cliSurfaces.EXTENSION_SURFACES);
+  });
+
+  it('the prompts\' defaults: project name and package manager', () => {
+    expect(DEFAULT_PROJECT_NAME).toBe(cliDefaults.projectName);
+    expect(DEFAULT_PACKAGE_MANAGER).toBe(cliDefaults.packageManager);
   });
 
   it('features and what each type refuses, with the CLI\'s reasons', () => {

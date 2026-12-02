@@ -3,9 +3,10 @@ import { defaultState } from '../../model/configurator-state.js';
 import type { ConfiguratorState } from '../../model/configurator-state.js';
 import { ConfiguratorFormComponent } from '../configurator-form/configurator-form.component.js';
 import { ConfiguratorOutputComponent } from '../configurator-output/configurator-output.component.js';
+import { SizeReportComponent } from '../size-report/size-report.component.js';
 
 // <nutin-configurator name="my-app" docs-url="https://www.nutin.dev">
-// - name: the starting project name (my-app).
+// - name: the starting project name (the CLI's default, my-nutin-app).
 // - docs-url: where the docs links point, without a trailing slash. "" links to the host's own /docs/....
 export const configuratorAttributes = { name: 'string', docsUrl: 'string' } as const;
 type ConfiguratorConfig = Nutin.WidgetConfig<typeof configuratorAttributes>;
@@ -40,6 +41,9 @@ export class ConfiguratorComponent extends WidgetComponent<ConfiguratorConfig> {
     }, {
       selector: 'output',
       factory: (element) => (this.#output = new ConfiguratorOutputComponent(element, { state: this.#state, uid: this.#uid })),
+    }, {
+      selector: 'sizes',
+      factory: (element) => new SizeReportComponent(element),
     }];
   }
 

@@ -22,7 +22,7 @@ describe('ConfiguratorOutputComponent', () => {
   it('shows the commands, and no config block while nothing changed', () => {
     const { blocks, cleanup } = mount();
     try {
-      expect(blocks()).toEqual(['npx @nutin/cli my-app -p npm\ncd my-app\nnpm run serve']);
+      expect(blocks()).toEqual(['npx @nutin/cli my-nutin-app -p npm\ncd my-nutin-app\nnpm run serve']);
     } finally {
       cleanup();
     }
@@ -61,7 +61,7 @@ describe('ConfiguratorOutputComponent', () => {
         await Promise.resolve(); await Promise.resolve();
         expect(status()).toBe('Copied the nutin.config.js changes.');
       });
-      expect(written[0].startsWith('npx @nutin/cli my-app -p npm\n')).toBe(true);
+      expect(written[0].startsWith('npx @nutin/cli my-nutin-app -p npm\n')).toBe(true);
       expect(written[1]).toContain('tailwind: true,');
     } finally {
       cleanup();
