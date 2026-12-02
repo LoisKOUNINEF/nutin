@@ -32,9 +32,9 @@ export const PACKAGE_MANAGER_LABELS: Record<PackageManager, string> = {
   bun: 'Bun',
 };
 
-export const FEATURE_LABELS: Record<Feature, { label: string; hint: string; doc: string }> = {
-  docker: { label: 'Docker', hint: 'An nginx image with security headers.', doc: '/docs/options-and-features/use-docker-feature' },
-  markdown: { label: 'Markdown pages', hint: 'Pages compiled from Markdown folders at build time.', doc: '/docs/options-and-features/use-markdown-feature' },
+export const FEATURE_LABELS: Record<Feature, { label: string; hint: string }> = {
+  docker: { label: 'Docker', hint: 'An nginx image with security headers.' },
+  markdown: { label: 'Markdown pages', hint: 'Pages compiled from Markdown folders at build time.' },
 };
 
 export const BROWSER_LABELS: Record<ExtensionBrowser, string> = {
@@ -45,7 +45,4 @@ export const BROWSER_LABELS: Record<ExtensionBrowser, string> = {
 export const DOCS = {
   features: '/docs/cli/add-a-feature',
   options: '/docs/options-and-features/configure-nutin',
-  tailwind: '/docs/options-and-features/use-tailwind-css',
-  i18n: '/docs/options-and-features/use-i18n',
-  seo: '/docs/options-and-features/use-seo-file-generation',
 };

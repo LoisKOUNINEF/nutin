@@ -26,7 +26,7 @@ export class ConfiguratorComponent extends WidgetComponent<ConfiguratorConfig> {
 
   constructor(mountTarget: HTMLElement, config: ConfiguratorConfig) {
     super({ templateFn, mountTarget, config });
-    this.#state = defaultState(config.name || undefined);
+    this.#state = this.#defaults();
   }
 
   public override registerChildren(): Nutin.ComponentConfig[] {
@@ -34,7 +34,7 @@ export class ConfiguratorComponent extends WidgetComponent<ConfiguratorConfig> {
       selector: 'form',
       factory: (element) => new ConfiguratorFormComponent(element, {
         state: this.#state,
-        defaults: defaultState(this.config.name || undefined),
+        defaults: this.#defaults(),
         uid: this.#uid,
         docsUrl: this.#docsUrl(),
         onChange: (state) => this.#onChange(state),
@@ -52,6 +52,11 @@ export class ConfiguratorComponent extends WidgetComponent<ConfiguratorConfig> {
   public override onConfigChanged(config: ConfiguratorConfig, changed: string[]): void {
     if (changed.includes('name') && config.name) this.#state = { ...this.#state, name: config.name };
     super.onConfigChanged(config, changed);
+  }
+
+  // The starting state: from the name attribute, else the CLI's default name.
+  #defaults(): ConfiguratorState {
+    return defaultState(this.config.name || undefined);
   }
 
   #docsUrl(): string {

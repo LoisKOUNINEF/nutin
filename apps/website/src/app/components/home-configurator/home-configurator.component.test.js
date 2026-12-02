@@ -151,6 +151,25 @@ describe('HomeConfiguratorComponent', () => {
     await settle();
   });
 
+  it('back while loading stops the timeout: the element stays, and reopening waits for it again', async () => {
+    const { find, toggle } = mount();
+    toggle();
+    const loading = widget();
+    toggle();
+    advanceTimersByTime(LOAD_TIMEOUT);
+    expect(widget()).toBe(loading);
+    expect(find('note').textContent).toBe('');
+
+    toggle();
+    expect(find('loading').hidden).toBe(false);
+    expect(widget()).toBe(loading);
+    expect(scripts().length).toBe(1);
+    widget().dispatchEvent(new Event('ready'));
+    expect(find('slot').hidden).toBe(false);
+    scripts()[0].dispatchEvent(new Event('error'));
+    await settle();
+  });
+
   it('destroyed while loading: the timeout does nothing', async () => {
     const { component, toggle } = mount();
     toggle();
@@ -173,24 +192,25 @@ describe('HomeConfiguratorComponent', () => {
     const { component, toggle } = mount();
     try {
       toggle();
-      widget().innerHTML = '<pre><code>npx @nutin/cli my-nutin-app -p npm</code></pre><pre><code>// nutin.config.js: only the keys to change</code></pre>';
+      widget().innerHTML = '<pre><code data-language="bash">npx @nutin/cli my-nutin-app -p npm</code></pre><pre><code data-language="javascript">export default {}</code></pre><pre><code data-language="python">print()</code></pre>';
       await settle();
-      const [commands, config] = widget().querySelectorAll('code');
-      expect([commands.dataset.prismLanguage, config.dataset.prismLanguage]).toEqual(['bash', 'javascript']);
+      const [commands, config, unknown] = widget().querySelectorAll('code');
+      // Only the two grammars the site loads: anything else is shell.
+      expect([commands.dataset.prismLanguage, config.dataset.prismLanguage, unknown.dataset.prismLanguage]).toEqual(['bash', 'javascript', 'bash']);
       expect(commands.querySelector('.token.word').textContent).toBe('npx @nutin/cli my-nutin-app -p npm');
-      expect(languages).toEqual(['bash', 'javascript']);
+      expect(languages).toEqual(['bash', 'javascript', 'bash']);
 
       // A re-render: only the new block.
       widget().querySelector('pre').replaceWith(Object.assign(document.createElement('pre'), { innerHTML: '<code>cd shop</code>' }));
       await settle();
-      expect(languages).toEqual(['bash', 'javascript', 'bash']);
+      expect(languages).toEqual(['bash', 'javascript', 'bash', 'bash']);
       expect(widget().querySelector('code').dataset.prismLanguage).toBe('bash');
 
       const kept = widget();
       component.destroy();
       kept.querySelector('pre').replaceWith(Object.assign(document.createElement('pre'), { innerHTML: '<code>cd blog</code>' }));
       await settle();
-      expect(languages.length).toBe(3);
+      expect(languages.length).toBe(4);
     } finally {
       delete window.Prism;
       scripts()[0]?.dispatchEvent(new Event('error'));

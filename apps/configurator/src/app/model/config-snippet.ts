@@ -15,7 +15,7 @@ function sameValue(a: Value, b: Value): boolean {
 }
 
 // [key, value] pairs that differ from the generated value, for the keys this type gets.
-function changed(pairs: [string, Value, Value | undefined][]): string[] {
+function changedKeyLines(pairs: [string, Value, Value | undefined][]): string[] {
   return pairs
     .filter(([, , generated]) => generated !== undefined)
     .filter(([, value, generated]) => !sameValue(value, generated as Value))
@@ -25,7 +25,7 @@ function changed(pairs: [string, Value, Value | undefined][]): string[] {
 // The nutin.config.js keys to change after creation, or null when every key keeps its generated value.
 export function buildConfigSnippet(state: ConfiguratorState): string | null {
   const defaults = CONFIG_DEFAULTS[state.type];
-  const top = changed([
+  const top = changedKeyLines([
     ['tailwind', state.tailwind, defaults.tailwind],
     ['i18n', state.i18n, defaults.i18n],
     ['generateSEOFiles', state.generateSEOFiles, defaults.generateSEOFiles],
@@ -37,11 +37,11 @@ export function buildConfigSnippet(state: ConfiguratorState): string | null {
     `  // …keep the other ${name} keys`,
     '},',
   ]);
-  const widget = block('widget', changed([
+  const widget = block('widget', changedKeyLines([
     ['globalName', state.globalName, defaults.widget?.globalName],
     ['encapsulation', state.encapsulation, defaults.widget?.encapsulation],
   ]));
-  const extension = block('extension', changed([
+  const extension = block('extension', changedKeyLines([
     ['browsers', state.browsers, defaults.extension?.browsers],
   ]));
   const lines = [...top, ...widget, ...extension];

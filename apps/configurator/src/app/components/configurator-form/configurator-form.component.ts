@@ -3,14 +3,13 @@ import {
   DEFAULT_PROJECT_NAME, ENCAPSULATIONS, EXTENSION_BROWSERS, EXTENSION_SURFACES, LANGUAGES, FEATURES, INCOMPATIBLE_FEATURES, PACKAGE_MANAGERS, PROJECT_TYPES,
 } from '../../model/cli-options.js';
 import type { Feature, ProjectType } from '../../model/cli-options.js';
-import { isCompatible, parseLanguages, problemsOf, resetSection, withType } from '../../model/configurator-state.js';
-import type { ConfiguratorState, StateField } from '../../model/configurator-state.js';
+import { SECTIONS, isCompatible, isSectionDefault, parseLanguages, problemsOf, resetSection, sameState, withType } from '../../model/configurator-state.js';
+import type { ConfiguratorState, ProblemField, Section } from '../../model/configurator-state.js';
 import {
   BROWSER_LABELS, DOCS, ENCAPSULATION_LABELS, FEATURE_LABELS, LANGUAGE_LABELS, PACKAGE_MANAGER_LABELS, SURFACE_LABELS, TYPE_LABELS,
 } from '../../model/labels.js';
 import { widgetTagOf } from '../../model/widget-tag.js';
 import { sectionChoices, sectionHasProblem } from '../../model/summaries.js';
-import type { Section } from '../../model/summaries.js';
 
 export interface ConfiguratorFormConfig {
   state: ConfiguratorState;
@@ -24,14 +23,18 @@ export interface ConfiguratorFormConfig {
 
 const templateFn = (config: ConfiguratorFormConfig) => html`__TEMPLATE_PLACEHOLDER__`;
 
-const PROBLEM_FIELDS: StateField[] = ['name', 'i18n', 'globalName', 'browsers'];
-const SECTIONS: Section[] = ['project', 'features', 'build'];
+const PROBLEM_FIELDS: ProblemField[] = ['name', 'i18n', 'globalName', 'browsers'];
 const RESET_MESSAGES: Record<Section | 'all', string> = {
   project: 'Project reset to defaults.',
   features: 'Features reset to defaults.',
   build: 'Build options reset to defaults.',
   all: 'All choices reset to defaults.',
 };
+
+// The controls, by how each shows its state's value (#writeBack()).
+type TextField = 'name' | 'i18n' | 'globalName';
+type ChoiceField = 'packageManager' | 'lang' | 'type' | 'surface' | 'encapsulation' | 'features' | 'browsers';
+type FlagField = 'tailwind' | 'generateSEOFiles' | 'trustedTypes';
 
 // The form is rendered once, from the state: typing never re-renders it (focus and caret stay).
 // Each input reads the whole form back into a state, then patches what depends on it in place.
@@ -42,36 +45,44 @@ export class ConfiguratorFormComponent extends Component<HTMLElement, Configurat
 
   protected override onAfterRender(): void {
     super.onAfterRender();
-    this.#apply(this.config.state);
+    this.#syncDerivedControls(this.config.state);
   }
 
-  protected _update(): void {
+  protected _onInput(): void {
     let state = this.#read();
     if (state.type !== this.config.state.type) {
       state = withType(state, state.type);
       this.#writeBack(state);
     }
-    this.#setStatus('');
+    this.#showResetStatus(null);
+    // Nothing the outputs would show differently (a space typed at the end of a field, say).
+    if (sameState(state, this.config.state)) return;
     this.#commit(state);
   }
 
-  // A section's Reset (or Reset all): the controls show the reset state, focus stays on the button.
+  // A section's Reset (or Reset all): the controls show the reset state. The button is then disabled
+  // (nothing left to reset), which would drop the focus: it goes to the section's title (Reset all: the first's).
   protected _reset(section: Section | 'all'): void {
     const { defaults, state } = this.config;
-    const reset = section === 'all' ? { ...defaults, features: [...defaults.features], i18n: [...defaults.i18n], browsers: [...defaults.browsers] } : resetSection(state, section, defaults);
+    const reset = resetSection(state, section, defaults);
     this.#writeBack(reset);
-    this.#setStatus(RESET_MESSAGES[section]);
+    this.#showResetStatus(section);
     this.#commit(reset);
+    const summaries = this.element.querySelectorAll<HTMLElement>('summary');
+    summaries[section === 'all' ? 0 : SECTIONS.indexOf(section)]!.focus();
   }
 
   #commit(state: ConfiguratorState): void {
     this.config = { ...this.config, state };
-    this.#apply(state);
+    this.#syncDerivedControls(state);
     this.config.onChange(state);
   }
 
-  #setStatus(message: string): void {
-    this.element.querySelector('[data-reset-status]')!.textContent = message;
+  // The message next to the clicked Reset; the others' are cleared. null: none (an input).
+  #showResetStatus(section: Section | 'all' | null): void {
+    this.element.querySelectorAll<HTMLElement>('[data-reset-status]').forEach((status) => {
+      status.textContent = section && status.dataset.resetStatus === section ? RESET_MESSAGES[section] : '';
+    });
   }
 
   #inputs(field: string): HTMLInputElement[] {
@@ -118,25 +129,27 @@ export class ConfiguratorFormComponent extends Component<HTMLElement, Configurat
   // The controls show a state that didn't come from them: a new type (features it refuses,
   // trustedTypes' default) or a reset. Every control, the way the template renders it.
   #writeBack(state: ConfiguratorState): void {
-    const text: Record<string, string> = {
+    const text: Record<TextField, string> = {
       name: state.name === DEFAULT_PROJECT_NAME ? '' : state.name,
       i18n: state.i18n.join(', '),
       globalName: state.globalName || '',
     };
-    const chosen: Record<string, string[]> = {
+    const chosen: Record<ChoiceField, string[]> = {
       packageManager: [state.packageManager], lang: [state.lang], type: [state.type], surface: [state.surface],
       encapsulation: [state.encapsulation], features: state.features, browsers: state.browsers,
     };
-    const flags: Record<string, boolean> = { tailwind: state.tailwind, generateSEOFiles: state.generateSEOFiles, trustedTypes: state.trustedTypes };
+    const flags: Record<FlagField, boolean> = { tailwind: state.tailwind, generateSEOFiles: state.generateSEOFiles, trustedTypes: state.trustedTypes };
     this.element.querySelectorAll<HTMLInputElement>('[data-field]').forEach((input) => {
       const field = input.dataset.field!;
-      if (field in text) input.value = text[field]!;
-      else if (field in chosen) input.checked = chosen[field]!.includes(input.value);
-      else input.checked = flags[field]!;
+      if (field in text) input.value = text[field as TextField];
+      else if (field in chosen) input.checked = chosen[field as ChoiceField].includes(input.value);
+      else if (field in flags) input.checked = flags[field as FlagField];
     });
   }
 
-  #apply(state: ConfiguratorState): void {
+  // What depends on the state, patched in place: the type's own fields, refused features, problems,
+  // the starter tag, the sections' summaries and Reset buttons, the type's docs link.
+  #syncDerivedControls(state: ConfiguratorState): void {
     const root = this.element;
     root.querySelectorAll<HTMLElement>('[data-types]').forEach((element) => {
       element.hidden = !(element.dataset.types ?? '').split(' ').includes(state.type);
@@ -163,9 +176,14 @@ export class ConfiguratorFormComponent extends Component<HTMLElement, Configurat
     // Each section's choices under its title, and a flag when one of its fields needs a fix.
     SECTIONS.forEach((section) => {
       const summary = root.querySelector(`[data-summary="${section}"]`)!;
-      const problem = sectionHasProblem(state, section);
+      const problem = sectionHasProblem(problems, section);
       summary.textContent = `${sectionChoices(state, section).join(' · ')}${problem ? ' · needs a fix' : ''}`;
       summary.classList.toggle('nutin-configurator__section-choices--problem', problem);
+    });
+
+    // A Reset with nothing to reset is disabled.
+    root.querySelectorAll<HTMLButtonElement>('[data-reset]').forEach((button) => {
+      button.disabled = isSectionDefault(state, button.dataset.reset as Section | 'all', this.config.defaults);
     });
 
     const typeDoc = root.querySelector<HTMLAnchorElement>('[data-type-doc]')!;

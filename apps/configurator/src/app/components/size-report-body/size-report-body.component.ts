@@ -1,5 +1,5 @@
 import { Component, html, nutinFor, nutinIf } from '../../../core/index.js';
-import { bytes, transferText } from '../../model/sizes.js';
+import { formatBytes, transferText } from '../../model/sizes.js';
 import type { Sizes, SizesReport, Transfer } from '../../model/sizes.js';
 
 export interface SizeReportBodyConfig {
@@ -18,8 +18,7 @@ interface Row {
 // widget.js, then its JS and CSS apart (when the build could tell them apart), then the assets.
 export function rowsOf(report: SizesReport): Row[] {
   const parts: Row[] = report.split ? [{ label: 'JS', sizes: report.js }, { label: 'CSS', sizes: report.css }] : [];
-  const assets: Row = { label: report.assets.files ? `Assets (${report.assets.files})` : 'Assets (none)', sizes: report.assets };
-  return [{ label: 'widget.js', sizes: report.widgetJs, total: true }, ...parts, assets];
+  return [{ label: 'widget.js', sizes: report.widgetJs, total: true }, ...parts];
 }
 
 const templateFn = (config: SizeReportBodyConfig) => html`__TEMPLATE_PLACEHOLDER__`;

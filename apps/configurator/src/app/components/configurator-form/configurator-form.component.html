@@ -1,4 +1,4 @@
-<div class="nutin-configurator__form" data-event="input:_update">
+<div class="nutin-configurator__form" data-event="input:_onInput">
   <details class="nutin-configurator__section">
     <summary class="nutin-configurator__section-summary">
       <span class="nutin-configurator__section-title">Project</span>
@@ -46,7 +46,10 @@
         <span class="nutin-configurator__choice-text">${PACKAGE_MANAGER_LABELS[packageManager]}</span>
       </label>`)}
     </fieldset>
-    <button class="nutin-configurator__button nutin-configurator__reset" type="button" data-event="click:_reset:project">Reset<span class="nutin-configurator__visually-hidden"> project</span> to defaults</button>
+    <div class="nutin-configurator__reset-line">
+      <button class="nutin-configurator__button" type="button" data-reset="project" data-event="click:_reset:project">Reset<span class="nutin-configurator__visually-hidden"> project</span> to defaults</button>
+      <p class="nutin-configurator__hint" role="status" data-reset-status="project"></p>
+    </div>
     </fieldset>
   </details>
 
@@ -62,7 +65,10 @@
       <span class="nutin-configurator__choice-text">${FEATURE_LABELS[feature].label}<span class="nutin-configurator__hint" id="${config.uid}-${feature}-note" data-feature-note="${feature}"></span></span>
     </label>`)}
     <a class="nutin-configurator__link" href="${config.docsUrl}${DOCS.features}" target="_blank" rel="noopener">How do I add a feature?</a>
-    <button class="nutin-configurator__button nutin-configurator__reset" type="button" data-event="click:_reset:features">Reset<span class="nutin-configurator__visually-hidden"> features</span> to defaults</button>
+    <div class="nutin-configurator__reset-line">
+      <button class="nutin-configurator__button" type="button" data-reset="features" data-event="click:_reset:features">Reset<span class="nutin-configurator__visually-hidden"> features</span> to defaults</button>
+      <p class="nutin-configurator__hint" role="status" data-reset-status="features"></p>
+    </div>
     </fieldset>
   </details>
 
@@ -121,12 +127,15 @@
     </fieldset>
 
     <a class="nutin-configurator__link" href="${config.docsUrl}${DOCS.options}" target="_blank" rel="noopener">How do I configure Nutin?</a>
-    <button class="nutin-configurator__button nutin-configurator__reset" type="button" data-event="click:_reset:build">Reset<span class="nutin-configurator__visually-hidden"> build options</span> to defaults</button>
+    <div class="nutin-configurator__reset-line">
+      <button class="nutin-configurator__button" type="button" data-reset="build" data-event="click:_reset:build">Reset<span class="nutin-configurator__visually-hidden"> build options</span> to defaults</button>
+      <p class="nutin-configurator__hint" role="status" data-reset-status="build"></p>
+    </div>
     </fieldset>
   </details>
 
-  <div class="nutin-configurator__reset-all">
-    <button class="nutin-configurator__button" type="button" data-event="click:_reset:all">Reset all to defaults</button>
-    <p class="nutin-configurator__hint" role="status" data-reset-status></p>
+  <div class="nutin-configurator__reset-line nutin-configurator__reset-all">
+    <button class="nutin-configurator__button" type="button" data-reset="all" data-event="click:_reset:all">Reset all to defaults</button>
+    <p class="nutin-configurator__hint" role="status" data-reset-status="all"></p>
   </div>
 </div>

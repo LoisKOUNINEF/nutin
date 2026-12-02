@@ -18,7 +18,7 @@ It's a Nutin widget (`--type widget`): one custom element, `<nutin-configurator>
 <nutin-configurator docs-url="/en"></nutin-configurator>
 ```
 
-The website loads the script only when a visitor clicks "Customize this command" (`apps/website/src/app/components/home-configurator/`), and shows its default commands again if it fails to load.
+The website loads the script only when a visitor clicks "Customize those commands" (`apps/website/src/app/components/home-configurator/`), and shows its default commands again if it fails to load.
 
 **Attributes**
 
@@ -35,8 +35,8 @@ The website loads the script only when a visitor clicks "Customize this command"
 
 **The host page's side**
 
-- Its CSP lists the widget's origin in `script-src`, and in `connect-src` for the size report (`widget-sizes.json`).
-- The elements render in the light DOM, with their styles scoped under the tag. That's how the website can highlight the code blocks with its own PrismJS: the widget ships no highlighter.
+- Its CSP lists the widget's URL in `script-src`, and in `connect-src` for the size report (`widget-sizes.json`). The website lists only its path, `https://widgets.nutin.dev/configurator/`, not the whole shared host.
+- The elements render in the light DOM, with their styles scoped under the tag. That's how the website can highlight the code blocks with its own PrismJS: the widget ships no highlighter. Each block's `<code>` names its language in `data-language` (`bash` for the commands, `javascript` for the `nutin.config.js` excerpt).
 
 ## Structure
 

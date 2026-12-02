@@ -38,16 +38,19 @@ export const OPT_IN_PACKAGES = {
   tailwind: ['tailwindcss', '@tailwindcss/cli'],
 } as const;
 
-// What nutin-new prints once the project is ready.
-export const NEXT_STEPS: Record<ProjectType, (packageManager: PackageManager) => string[]> = {
-  webapp: (packageManager) => [`${packageManager} run serve`],
+// A line nutin-new prints once the project is ready: a command to run, or an explanation.
+export type NextStep = { command: string } | { note: string };
+
+// What nutin-new prints once the project is ready, line by line.
+export const NEXT_STEPS: Record<ProjectType, (packageManager: PackageManager) => NextStep[]> = {
+  webapp: (packageManager) => [{ command: `${packageManager} run serve` }],
   extension: (packageManager) => [
-    `${packageManager} run build`,
-    'Then load dist/chrome unpacked in chrome://extensions (Developer mode), or dist/firefox/manifest.json in Firefox\'s about:debugging.',
+    { command: `${packageManager} run build` },
+    { note: 'Then load dist/chrome unpacked in chrome://extensions (Developer mode), or dist/firefox/manifest.json in Firefox\'s about:debugging.' },
   ],
   widget: (packageManager) => [
-    `${packageManager} run dev`,
-    'The demo page (src/index.html) is a host page: the build ships dist/src/widget.js, which other sites include.',
+    { command: `${packageManager} run dev` },
+    { note: 'The demo page (src/index.html) is a host page: the build ships dist/src/widget.js, which other sites include.' },
   ],
 };
 
@@ -75,19 +78,20 @@ export const ENCAPSULATIONS = ['light', 'shadow'] as const;
 export type Encapsulation = typeof ENCAPSULATIONS[number];
 
 // The nutin.config.js keys the configurator offers, with their generated value per type.
-// A key a type doesn't get is absent.
+// A key a type doesn't get is absent. An extension's nutin.config.js does have `trustedTypes: false`,
+// but it isn't offered: no CSP in its manifest requires Trusted Types.
 export interface ConfigDefaults {
   tailwind: boolean;
   i18n?: string[];
   generateSEOFiles?: boolean;
-  trustedTypes: boolean;
+  trustedTypes?: boolean;
   widget?: { globalName: string | false; encapsulation: Encapsulation };
   extension?: { browsers: ExtensionBrowser[] };
 }
 
 export const CONFIG_DEFAULTS: Record<ProjectType, ConfigDefaults> = {
   webapp: { tailwind: false, i18n: [], generateSEOFiles: false, trustedTypes: false },
-  extension: { tailwind: false, trustedTypes: false, extension: { browsers: ['chrome', 'firefox'] } },
+  extension: { tailwind: false, extension: { browsers: ['chrome', 'firefox'] } },
   widget: { tailwind: false, trustedTypes: true, widget: { globalName: false, encapsulation: 'light' } },
 };
 

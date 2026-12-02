@@ -1,4 +1,4 @@
-import { bytes, transferOf, transferText } from '#root/dist/src/app/model/sizes.js';
+import { formatBytes, transferOf, transferText } from '#root/dist/src/app/model/sizes.js';
 
 describe('sizes', () => {
   it('transferOf: no entry, a hidden cross-origin one, a cache hit, a network load', () => {
@@ -15,8 +15,8 @@ describe('sizes', () => {
     expect(transferText({ kind: 'network', transferred: 13500, encoded: 13204, decoded: 46009 })).toBe('13,500 B transferred, headers included (13,204 B compressed, 46,009 B decoded).');
   });
 
-  it('bytes groups thousands', () => {
-    expect(bytes(46009)).toBe('46,009 B');
-    expect(bytes(0)).toBe('0 B');
+  it('formatBytes groups thousands', () => {
+    expect(formatBytes(46009)).toBe('46,009 B');
+    expect(formatBytes(0)).toBe('0 B');
   });
 });

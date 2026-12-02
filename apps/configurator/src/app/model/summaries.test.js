@@ -1,5 +1,5 @@
 import { sectionChoices, sectionHasProblem } from '#root/dist/src/app/model/summaries.js';
-import { defaultState, withType } from '#root/dist/src/app/model/configurator-state.js';
+import { defaultState, problemsOf, withType } from '#root/dist/src/app/model/configurator-state.js';
 
 const state = (changes = {}) => ({ ...defaultState(), ...changes });
 
@@ -8,7 +8,6 @@ describe('summaries', () => {
     expect(sectionChoices(defaultState(), 'project')).toEqual(['my-nutin-app', 'Web app', 'TypeScript', 'npm']);
     expect(sectionChoices(withType(state({ surface: 'popup', lang: 'js', packageManager: 'bun' }), 'extension'), 'project'))
       .toEqual(['my-nutin-app', 'Browser extension', 'Popup', 'JavaScript', 'Bun']);
-    expect(sectionChoices(state({ name: '' }), 'project')[0]).toBe('no name');
   });
 
   it('features: the picked ones the type takes, else None', () => {
@@ -27,10 +26,16 @@ describe('summaries', () => {
     expect(sectionChoices({ ...withType(defaultState(), 'extension'), browsers: [] }, 'build')).toEqual(['No browser']);
   });
 
+  it('build options: a widget without Trusted Types says so; an extension isn\'t offered them', () => {
+    expect(sectionChoices({ ...withType(defaultState(), 'widget'), trustedTypes: false }, 'build')).toEqual(['Trusted Types off']);
+    expect(sectionChoices({ ...withType(defaultState(), 'extension'), trustedTypes: true }, 'build')).toEqual(['Defaults']);
+  });
+
   it('a problem is flagged on its own section only', () => {
-    expect(sectionHasProblem(state({ name: 'Bad Name' }), 'project')).toBe(true);
-    expect(sectionHasProblem(state({ name: 'Bad Name' }), 'build')).toBe(false);
-    expect(sectionHasProblem(state({ i18n: ['f!'] }), 'build')).toBe(true);
-    expect(sectionHasProblem(defaultState(), 'features')).toBe(false);
+    const badName = problemsOf(state({ name: 'Bad Name' }));
+    expect(sectionHasProblem(badName, 'project')).toBe(true);
+    expect(sectionHasProblem(badName, 'build')).toBe(false);
+    expect(sectionHasProblem(problemsOf(state({ i18n: ['f!'] })), 'build')).toBe(true);
+    expect(sectionHasProblem(problemsOf(defaultState()), 'features')).toBe(false);
   });
 });

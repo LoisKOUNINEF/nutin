@@ -1,14 +1,12 @@
-import { CONFIG_DEFAULTS, EXTENSION_BROWSERS } from './cli-options.js';
-import { isCompatible, problemsOf } from './configurator-state.js';
-import type { ConfiguratorState, StateField } from './configurator-state.js';
+import { EXTENSION_BROWSERS } from './cli-options.js';
+import { activeFeatures, buildOptionsOf, defaultTrustedTypes } from './configurator-state.js';
+import type { ConfiguratorState, ProblemField, Problems, Section } from './configurator-state.js';
 import {
   BROWSER_LABELS, FEATURE_LABELS, LANGUAGE_LABELS, PACKAGE_MANAGER_LABELS, SURFACE_LABELS, TYPE_LABELS,
 } from './labels.js';
 
-// The form's three foldable sections, and the fields whose problems belong to each.
-export type Section = 'project' | 'features' | 'build';
-
-const SECTION_FIELDS: Record<Section, StateField[]> = {
+// The fields whose problems belong to each of the form's sections.
+const SECTION_FIELDS: Record<Section, ProblemField[]> = {
   project: ['name'],
   features: [],
   build: ['i18n', 'globalName', 'browsers'],
@@ -18,7 +16,7 @@ const SECTION_FIELDS: Record<Section, StateField[]> = {
 export function sectionChoices(state: ConfiguratorState, section: Section): string[] {
   if (section === 'project') {
     return [
-      state.name || 'no name',
+      state.name,
       TYPE_LABELS[state.type].label,
       ...(state.type === 'extension' ? [SURFACE_LABELS[state.surface]] : []),
       LANGUAGE_LABELS[state.lang],
@@ -26,29 +24,27 @@ export function sectionChoices(state: ConfiguratorState, section: Section): stri
     ];
   }
   if (section === 'features') {
-    const picked = state.features.filter((feature) => isCompatible(state.type, feature));
+    const picked = activeFeatures(state);
     return picked.length ? picked.map((feature) => FEATURE_LABELS[feature].label) : ['None'];
   }
-  const defaults = CONFIG_DEFAULTS[state.type];
+  // The build options the type offers that differ from its generated nutin.config.js.
+  const offered = buildOptionsOf(state.type);
   const choices: string[] = [];
   if (state.tailwind) choices.push('Tailwind CSS');
-  if (state.type === 'webapp') {
-    if (state.i18n.length) choices.push(`Languages: ${state.i18n.join(', ')}`);
-    if (state.generateSEOFiles) choices.push('SEO files');
+  if (offered.includes('i18n') && state.i18n.length) choices.push(`Languages: ${state.i18n.join(', ')}`);
+  if (offered.includes('generateSEOFiles') && state.generateSEOFiles) choices.push('SEO files');
+  if (offered.includes('trustedTypes') && state.trustedTypes !== defaultTrustedTypes(state.type)) {
+    choices.push(state.trustedTypes ? 'Trusted Types' : 'Trusted Types off');
   }
-  if (state.type !== 'widget' && state.trustedTypes !== defaults.trustedTypes) choices.push('Trusted Types');
-  if (state.type === 'widget') {
-    if (state.encapsulation === 'shadow') choices.push('Shadow DOM');
-    if (state.globalName) choices.push(`Global: ${state.globalName}`);
-  }
-  if (state.type === 'extension' && state.browsers.length !== EXTENSION_BROWSERS.length) {
+  if (offered.includes('encapsulation') && state.encapsulation === 'shadow') choices.push('Shadow DOM');
+  if (offered.includes('globalName') && state.globalName) choices.push(`Global: ${state.globalName}`);
+  if (offered.includes('browsers') && state.browsers.length !== EXTENSION_BROWSERS.length) {
     choices.push(state.browsers.length ? `${state.browsers.map((browser) => BROWSER_LABELS[browser]).join(', ')} only` : 'No browser');
   }
   return choices.length ? choices : ['Defaults'];
 }
 
 // Whether one of the section's fields has a problem: flagged in its summary, which may be folded.
-export function sectionHasProblem(state: ConfiguratorState, section: Section): boolean {
-  const problems = problemsOf(state);
+export function sectionHasProblem(problems: Problems, section: Section): boolean {
   return SECTION_FIELDS[section].some((field) => problems[field]);
 }

@@ -1,5 +1,6 @@
 import { ConfiguratorFormComponent } from '#root/dist/src/app/components/configurator-form/configurator-form.component.js';
-import { defaultState } from '#root/dist/src/app/model/configurator-state.js';
+import { buildOptionsOf, defaultState, withType } from '#root/dist/src/app/model/configurator-state.js';
+import { PROJECT_TYPES } from '#root/dist/src/app/model/cli-options.js';
 
 // A rendered form and the states it reports.
 function mount(state = defaultState(), defaults = defaultState()) {
@@ -13,7 +14,7 @@ function mount(state = defaultState(), defaults = defaultState()) {
   const input = (element) => element.dispatchEvent(new Event('input', { bubbles: true }));
   const last = () => changes[changes.length - 1];
   const shown = (selector) => !root.querySelector(selector).closest('[hidden]');
-  return { form, root, field, input, last, shown, cleanup: () => { form.destroy(); target.remove(); } };
+  return { form, root, field, input, last, shown, changes, cleanup: () => { form.destroy(); target.remove(); } };
 }
 
 describe('ConfiguratorFormComponent', () => {
@@ -74,7 +75,7 @@ describe('ConfiguratorFormComponent', () => {
       expect(shown('[data-field="surface"]')).toBe(true);
       expect(shown('[data-field="browsers"]')).toBe(true);
       expect(shown('[data-field="i18n"]')).toBe(false);
-      expect(root.querySelector('[data-type-doc]').textContent).toBe('How to create a browser extension');
+      expect(root.querySelector('[data-type-doc]').textContent).toBe('How do I create a browser extension?');
     } finally {
       cleanup();
     }
@@ -124,7 +125,7 @@ describe('ConfiguratorFormComponent', () => {
       ...defaultState('shop'), packageManager: 'bun', lang: 'js', type: 'widget', surface: 'popup', features: ['docker'],
       tailwind: true, i18n: ['en', 'fr'], generateSEOFiles: true, trustedTypes: false, globalName: 'Shop', encapsulation: 'shadow', browsers: ['firefox'],
     };
-    const { field, input, last, cleanup } = mount(state);
+    const { field, input, changes, cleanup } = mount(state);
     try {
       expect(field('lang', 'js').checked).toBe(true);
       expect(field('surface', 'popup').checked).toBe(true);
@@ -136,8 +137,9 @@ describe('ConfiguratorFormComponent', () => {
       expect(field('globalName').value).toBe('Shop');
       expect(field('encapsulation', 'shadow').checked).toBe(true);
       expect(field('browsers', 'chrome').checked).toBe(false);
+      // Read back, the form is the same state: no change to report.
       input(field('name'));
-      expect(last()).toEqual(state);
+      expect(changes).toEqual([]);
     } finally {
       cleanup();
     }
@@ -186,7 +188,9 @@ describe('ConfiguratorFormComponent', () => {
   it('each section\'s Reset puts its own controls back to the defaults, and says so', () => {
     const { field, input, last, root, cleanup } = mount();
     const click = (section) => root.querySelector(`[data-event="click:_reset:${section}"]`).click();
-    const status = () => root.querySelector('[data-reset-status]').textContent;
+    // The non-empty messages, by the Reset they sit next to.
+    const status = () => Object.fromEntries([...root.querySelectorAll('[data-reset-status]')]
+      .filter((element) => element.textContent).map((element) => [element.dataset.resetStatus, element.textContent]));
     try {
       field('name').value = 'shop';
       input(field('name'));
@@ -206,12 +210,14 @@ describe('ConfiguratorFormComponent', () => {
       expect(last().features).toEqual([]);
       expect(field('features', 'docker').checked).toBe(false);
       expect(last().name).toBe('shop');
-      expect(status()).toBe('Features reset to defaults.');
+      expect(status()).toEqual({ features: 'Features reset to defaults.' });
+      expect(root.querySelector('[data-reset-status="features"]').parentElement.contains(root.querySelector('[data-reset="features"]'))).toBe(true);
 
       click('build');
       expect([last().tailwind, last().i18n, last().globalName, last().trustedTypes]).toEqual([false, [], false, true]);
       expect([field('tailwind').checked, field('i18n').value, field('globalName').value, field('trustedTypes').checked]).toEqual([false, '', '', true]);
       expect(last().type).toBe('widget');
+      expect(status()).toEqual({ build: 'Build options reset to defaults.' });
 
       click('project');
       expect([last().name, last().type, last().packageManager]).toEqual(['my-nutin-app', 'webapp', 'npm']);
@@ -223,7 +229,7 @@ describe('ConfiguratorFormComponent', () => {
 
       field('lang', 'js').checked = true;
       input(field('lang', 'js'));
-      expect(status()).toBe('');
+      expect(status()).toEqual({});
     } finally {
       cleanup();
     }
@@ -244,8 +250,84 @@ describe('ConfiguratorFormComponent', () => {
       expect(last()).not.toBe(start);
       expect([field('name').value, field('features', 'markdown').checked, field('generateSEOFiles').checked, field('browsers', 'chrome').checked])
         .toEqual(['shop', false, false, true]);
-      expect(root.querySelector('[data-reset-status]').textContent).toBe('All choices reset to defaults.');
+      expect([...root.querySelectorAll('[data-reset-status]')].map((element) => element.textContent))
+        .toEqual(['', '', '', 'All choices reset to defaults.']);
       expect(root.querySelectorAll('details')[0].querySelector('[data-event="click:_reset:project"]').textContent).toBe('Reset project to defaults');
+    } finally {
+      cleanup();
+    }
+  });
+
+  it('shows exactly the build options the type offers (buildOptionsOf(), from its generated nutin.config.js)', () => {
+    for (const type of PROJECT_TYPES) {
+      const { root, cleanup } = mount(withType(defaultState(), type));
+      try {
+        const build = root.querySelectorAll('details')[2];
+        const shown = [...new Set([...build.querySelectorAll('[data-field]')].filter((input) => !input.closest('[hidden]')).map((input) => input.dataset.field))];
+        expect(shown.sort()).toEqual(buildOptionsOf(type).sort());
+      } finally {
+        cleanup();
+      }
+    }
+  });
+
+  it('a Reset is disabled while its section shows its defaults, and its reset moves the focus to the section\'s title', () => {
+    const { field, input, root, cleanup } = mount();
+    const button = (section) => root.querySelector(`[data-reset="${section}"]`);
+    const disabled = () => ['project', 'features', 'build', 'all'].map((section) => button(section).disabled);
+    try {
+      expect(disabled()).toEqual([true, true, true, true]);
+      field('tailwind').checked = true;
+      input(field('tailwind'));
+      expect(disabled()).toEqual([true, true, false, false]);
+      field('features', 'docker').checked = true;
+      input(field('features', 'docker'));
+      expect(disabled()).toEqual([true, false, false, false]);
+
+      button('build').focus();
+      button('build').click();
+      expect(disabled()).toEqual([true, false, true, false]);
+      expect(document.activeElement).toBe(root.querySelectorAll('summary')[2]);
+
+      button('all').click();
+      expect(disabled()).toEqual([true, true, true, true]);
+      expect(document.activeElement).toBe(root.querySelectorAll('summary')[0]);
+    } finally {
+      cleanup();
+    }
+  });
+
+  it('a hidden option doesn\'t enable a Reset: a widget\'s global name, once back to a web app', () => {
+    const { field, input, root, cleanup } = mount();
+    try {
+      field('type', 'widget').checked = true;
+      input(field('type', 'widget'));
+      field('globalName').value = 'Shop';
+      input(field('globalName'));
+      expect(root.querySelector('[data-reset="build"]').disabled).toBe(false);
+      field('type', 'webapp').checked = true;
+      input(field('type', 'webapp'));
+      expect(root.querySelector('[data-reset="build"]').disabled).toBe(true);
+      expect(root.querySelector('[data-reset="project"]').disabled).toBe(true);
+    } finally {
+      cleanup();
+    }
+  });
+
+  it('an input that changes no choice reports nothing (a trailing separator or space)', () => {
+    const { field, input, changes, cleanup } = mount();
+    try {
+      field('i18n').value = 'en';
+      input(field('i18n'));
+      expect(changes.length).toBe(1);
+      field('i18n').value = 'en, ';
+      input(field('i18n'));
+      field('name').value = 'my-nutin-app ';
+      input(field('name'));
+      expect(changes.length).toBe(1);
+      field('i18n').value = 'en, fr';
+      input(field('i18n'));
+      expect(changes.length).toBe(2);
     } finally {
       cleanup();
     }

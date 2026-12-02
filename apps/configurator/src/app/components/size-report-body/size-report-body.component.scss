@@ -11,17 +11,17 @@
   border-collapse: collapse;
   font-size: 0.875em;
   font-variant-numeric: tabular-nums;
+  max-width: 80ch;
 }
 
 .nutin-configurator__caption {
-  padding-bottom: 4px;
   text-align: left;
   font-weight: 600;
 }
 
 .nutin-configurator__table th,
 .nutin-configurator__table td {
-  padding: 4px 12px 4px 0;
+  padding: 4px 4px 4px 0;
   border-bottom: 1px solid $border;
   text-align: right;
   white-space: nowrap;
@@ -32,8 +32,7 @@
   font-weight: 400;
 }
 
-.nutin-configurator__total th[scope="row"],
-.nutin-configurator__total td {
+.nutin-configurator__brotli {
   font-weight: 600;
 }
 

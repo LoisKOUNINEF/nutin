@@ -11,7 +11,7 @@ export default {
     globalName: false,     // A global for host pages that mount from script: window.<name>.mount(tag, element, config). false: none
     reset: true,           // Stop the host page's inherited styles on each element; false lets the host's fonts and styles apply
     encapsulation: 'light', // 'shadow' renders each element in a shadow root: the host page's styles can't reach in
-    budget: { min: 58000, gzip: 18200, brotli: 16400, include: ['css'] }, // validate:widget fails above it, in bytes: any of { min, gzip, brotli }, for the JS only; include: ['css', 'assets'] counts more. false: no limit. Configurator: ~15% over the 12-02 build (50,252 / 15,817 / 14,248 B)
+    budget: { min: 58000, gzip: 18200, brotli: 16400, include: ['css'] }, // validate:widget fails above it, in bytes: any of { min, gzip, brotli }, for the JS only; include: ['css', 'assets'] counts more. false: no limit.
   },
 
   // Build pipeline

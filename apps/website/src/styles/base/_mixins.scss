@@ -1,6 +1,20 @@
 @use "sass:map";
 @use "variables" as *;
 
+// Where the site's dark tokens apply: the .dark-theme class (ThemeToggler), or the OS preference
+// before one is set. Used by the theme itself (_styles.scss) and the configurator widget's theme.
+@mixin dark-theme {
+  .dark-theme {
+    @content;
+  }
+
+  @media (prefers-color-scheme: dark) {
+    body:not(.light-theme) {
+      @content;
+    }
+  }
+}
+
 @mixin flex-center {
   display: flex;
   justify-content: center;

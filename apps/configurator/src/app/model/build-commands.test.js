@@ -1,4 +1,4 @@
-import { buildCommands, createCommand } from '#root/dist/src/app/model/build-commands.js';
+import { buildCommands, createCommand, projectOutputOf } from '#root/dist/src/app/model/build-commands.js';
 import { defaultState, withType } from '#root/dist/src/app/model/configurator-state.js';
 import { PACKAGE_MANAGERS } from '#root/dist/src/app/model/cli-options.js';
 
@@ -91,5 +91,14 @@ describe('build-commands', () => {
   it('a markdown left in the state of a type that refuses it asks for no packages', () => {
     const lines = buildCommands({ ...state({ features: ['markdown'] }), type: 'widget' });
     expect(lines.some((line) => line.includes('asks to install'))).toBe(false);
+  });
+
+  it('projectOutputOf: the commands and the snippet once, nothing while a field has a problem', () => {
+    expect(projectOutputOf(defaultState())).toEqual({ commands: buildCommands(defaultState()), configSnippet: null });
+    const output = projectOutputOf(state({ tailwind: true }));
+    expect(output.configSnippet).toContain('tailwind: true,');
+    expect(output.commands).toContain('# Then apply the nutin.config.js changes below.');
+    expect(projectOutputOf(state({ name: 'Bad Name' }))).toBe(null);
+    expect(projectOutputOf(state({ i18n: ["fr'"] }))).toBe(null);
   });
 });

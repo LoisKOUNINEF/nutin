@@ -1,17 +1,17 @@
 <div class="nutin-configurator__output">
-  ${nutinIf(isReady(config.state), () => html`<div class="nutin-configurator__block">
+  ${nutinIf(config.output !== null, () => html`<div class="nutin-configurator__block">
     <div class="nutin-configurator__block-header">
       <h3 class="nutin-configurator__block-title" id="${config.uid}-commands">Commands</h3>
       <button class="nutin-configurator__button" type="button" data-event="click:_copy:commands">Copy</button>
     </div>
-    <pre class="nutin-configurator__pre" tabindex="0" aria-labelledby="${config.uid}-commands"><code>${buildCommands(config.state).join('\n')}</code></pre>
+    <pre class="nutin-configurator__pre" tabindex="0" aria-labelledby="${config.uid}-commands"><code data-language="bash">${config.output!.commands.join('\n')}</code></pre>
   </div>
-  ${nutinIf(buildConfigSnippet(config.state) !== null, () => html`<div class="nutin-configurator__block">
+  ${nutinIf(config.output!.configSnippet !== null, () => html`<div class="nutin-configurator__block">
     <div class="nutin-configurator__block-header">
       <h3 class="nutin-configurator__block-title" id="${config.uid}-config">nutin.config.js changes</h3>
       <button class="nutin-configurator__button" type="button" data-event="click:_copy:config">Copy</button>
     </div>
-    <pre class="nutin-configurator__pre" tabindex="0" aria-labelledby="${config.uid}-config"><code>${buildConfigSnippet(config.state)}</code></pre>
+    <pre class="nutin-configurator__pre" tabindex="0" aria-labelledby="${config.uid}-config"><code data-language="javascript">${config.output!.configSnippet}</code></pre>
   </div>`)}`).nutinElse(html`<p class="nutin-configurator__problem">Fix the fields marked above to get the commands.</p>`)}
   <p class="nutin-configurator__status" role="status" data-status></p>
 </div>

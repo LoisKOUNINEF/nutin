@@ -72,3 +72,10 @@
 .nutin-configurator__button:hover {
   border-color: $accent;
 }
+
+// A Reset with nothing to reset.
+.nutin-configurator__button:disabled {
+  border-color: $border;
+  cursor: not-allowed;
+  opacity: 0.6;
+}

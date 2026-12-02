@@ -1,5 +1,5 @@
 import { NEXT_STEPS, OPT_IN_PACKAGES } from './cli-options.js';
-import { compatibleFeatures, isCompatible } from './configurator-state.js';
+import { activeFeatures, compatibleFeatures, hasProblems, problemsOf } from './configurator-state.js';
 import type { ConfiguratorState } from './configurator-state.js';
 import { buildConfigSnippet } from './config-snippet.js';
 
@@ -19,7 +19,7 @@ export function createCommand(state: ConfiguratorState): string {
 // A fresh project's files are uncommitted, which `nutin add` refuses: the commit comes first,
 // and keeps its undo command working.
 function featureCommands(state: ConfiguratorState): string[] {
-  const picked = state.features.filter((feature) => isCompatible(state.type, feature));
+  const picked = activeFeatures(state);
   if (picked.length === 0) return [];
   const available = compatibleFeatures(state.type);
   const adds = picked.length === available.length && available.length > 1
@@ -28,15 +28,15 @@ function featureCommands(state: ConfiguratorState): string[] {
   return ['git add -A && git commit -m "Initial commit"', ...adds];
 }
 
-// "a and b", "a, b and c": the packages always come in pairs.
+// "a", "a and b", "a, b and c".
 function listOf(names: readonly string[]): string {
-  return `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}`;
+  return names.length < 2 ? names.join('') : `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}`;
 }
 
 // Markdown and Tailwind need packages the project doesn't install at creation: the first build asks for them.
 function installNote(state: ConfiguratorState): string[] {
   const packages = [
-    ...(state.features.includes('markdown') && isCompatible(state.type, 'markdown') ? OPT_IN_PACKAGES.markdown : []),
+    ...(activeFeatures(state).includes('markdown') ? OPT_IN_PACKAGES.markdown : []),
     ...(state.tailwind ? OPT_IN_PACKAGES.tailwind : []),
   ];
   if (packages.length === 0) return [];
@@ -45,18 +45,31 @@ function installNote(state: ConfiguratorState): string[] {
 
 // The type's next steps: commands as they are, explanations as shell comments.
 function nextSteps(state: ConfiguratorState): string[] {
-  return NEXT_STEPS[state.type](state.packageManager)
-    .map((step) => (step.startsWith(`${state.packageManager} `) ? step : `# ${step}`));
+  return NEXT_STEPS[state.type](state.packageManager).map((step) => ('command' in step ? step.command : `# ${step.note}`));
 }
 
-// The whole sequence, one line each, for a state without problems (see problemsOf()).
-export function buildCommands(state: ConfiguratorState): string[] {
+// The whole sequence, one line each, for a state without problems (see projectOutputOf()).
+export function buildCommands(state: ConfiguratorState, configSnippet = buildConfigSnippet(state)): string[] {
   return [
     createCommand(state),
     `cd ${state.name}`,
     ...featureCommands(state),
-    ...(buildConfigSnippet(state) ? ['# Then apply the nutin.config.js changes below.'] : []),
+    ...(configSnippet ? ['# Then apply the nutin.config.js changes below.'] : []),
     ...installNote(state),
     ...nextSteps(state),
   ];
+}
+
+export interface ProjectOutput {
+  commands: string[];
+  // The nutin.config.js changes, or null when every key keeps its generated value.
+  configSnippet: string | null;
+}
+
+// What the output shows, computed once per state. Null while a field has a problem: the name would go
+// unchecked into shell lines, and the strings unescaped into the snippet's JavaScript.
+export function projectOutputOf(state: ConfiguratorState): ProjectOutput | null {
+  if (hasProblems(problemsOf(state))) return null;
+  const configSnippet = buildConfigSnippet(state);
+  return { commands: buildCommands(state, configSnippet), configSnippet };
 }

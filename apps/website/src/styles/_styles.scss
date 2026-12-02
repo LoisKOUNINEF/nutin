@@ -65,18 +65,11 @@ tbody > tr:last-of-type {
 	@each $name, $value in $light-theme {
     --#{$name}: #{$value};
   }
-  .dark-theme {
-	  @each $name, $value in $dark-theme {
-	    --#{$name}: #{$value};
-	  }
-	}
-	// Default to dark when the OS prefers it, before ThemeToggler adds a class,
+	// Dark when the OS prefers it too, before ThemeToggler adds a class,
 	// so dark-mode users don't see a flash of the light theme on first load.
-	@media (prefers-color-scheme: dark) {
-		body:not(.light-theme) {
-			@each $name, $value in $dark-theme {
-				--#{$name}: #{$value};
-			}
+	@include mixins.dark-theme {
+		@each $name, $value in $dark-theme {
+			--#{$name}: #{$value};
 		}
 	}
 	body {

@@ -6,6 +6,7 @@ import {
   OPT_IN_PACKAGES, PACKAGE_MANAGERS, PROJECT_TYPES, projectNameProblem,
 } from '#root/dist/src/app/model/cli-options.js';
 import { widgetTagOf } from '#root/dist/src/app/model/widget-tag.js';
+import { buildOptionsOf } from '#root/dist/src/app/model/configurator-state.js';
 import * as cliTypes from '../../../../../packages/nutin/lib/src/common/project-types.mjs';
 import * as cliSurfaces from '../../../../../packages/nutin/lib/src/common/extension.mjs';
 import * as cliPackages from '../../../../../packages/nutin/lib/src/common/package-json-helper.mjs';
@@ -47,7 +48,10 @@ describe('cli-options parity with packages/nutin', () => {
   it('next steps, for every type and package manager', () => {
     for (const type of PROJECT_TYPES) {
       for (const packageManager of PACKAGE_MANAGERS) {
-        expect(NEXT_STEPS[type](packageManager)).toEqual(cliTypes.nextStepsOf(type, packageManager));
+        const steps = NEXT_STEPS[type](packageManager);
+        expect(steps.map((step) => step.command ?? step.note)).toEqual(cliTypes.nextStepsOf(type, packageManager));
+        // The commands are the package manager's scripts: anything else is an explanation.
+        for (const step of steps) expect('command' in step).toBe(step.command?.startsWith(`${packageManager} run `) ?? false);
       }
     }
   });
@@ -70,6 +74,12 @@ describe('cli-options parity with packages/nutin', () => {
       const config = await generatedConfig(type);
       const defaults = CONFIG_DEFAULTS[type];
       for (const key of ['tailwind', 'i18n', 'generateSEOFiles', 'trustedTypes']) {
+        // Not offered, though generated: an extension's manifest has no CSP that requires Trusted Types.
+        if (type === 'extension' && key === 'trustedTypes') {
+          expect(defaults.trustedTypes).toBe(undefined);
+          expect(config.trustedTypes).toBe(false);
+          continue;
+        }
         expect(defaults[key]).toEqual(config[key]);
       }
       expect(defaults.widget === undefined).toBe(config.widget === undefined);
@@ -79,6 +89,18 @@ describe('cli-options parity with packages/nutin', () => {
       }
       expect(defaults.extension === undefined).toBe(config.extension === undefined);
       if (defaults.extension) expect(defaults.extension.browsers).toEqual(config.extension.browsers);
+    }
+  });
+
+  it('each type\'s build options follow its CLI capabilities (i18n, seo) and its config blocks (widget, extension)', () => {
+    for (const type of PROJECT_TYPES) {
+      const { capabilities } = cliTypes.PROJECT_TYPES[type];
+      const options = buildOptionsOf(type);
+      expect(options.includes('i18n')).toBe(capabilities.i18n);
+      expect(options.includes('generateSEOFiles')).toBe(capabilities.seo);
+      expect(options.includes('globalName') && options.includes('encapsulation')).toBe(type === 'widget');
+      expect(options.includes('browsers')).toBe(type === 'extension');
+      expect(options.includes('trustedTypes')).toBe(type !== 'extension');
     }
   });
 

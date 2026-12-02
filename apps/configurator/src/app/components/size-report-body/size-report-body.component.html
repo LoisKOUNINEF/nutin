@@ -2,16 +2,14 @@
   ${nutinIf(config.status === 'loading', html`<p class="nutin-configurator__hint">Loading the size report…</p>`)}
   ${nutinIf(config.status === 'failed', html`<p class="nutin-configurator__problem">Couldn't load the size report (widget-sizes.json, next to widget.js).</p>`)}
   ${nutinIf(config.status === 'ready' && config.report !== undefined, () => html`<table class="nutin-configurator__table">
-    <caption class="nutin-configurator__caption">As built</caption>
     <thead>
-      <tr><td></td><th scope="col">Minified</th><th scope="col">gzip</th><th scope="col">Brotli</th></tr>
+      <tr><td></td><th scope="col">Brotli</th><th scope="col">gzip</th><th scope="col">Minified</th></tr>
     </thead>
     <tbody>
-      ${nutinFor(rowsOf(config.report!), (row) => html`<tr class="${row.total && 'nutin-configurator__total'}">
-        <th scope="row">${row.label}</th><td>${bytes(row.sizes.min)}</td><td>${bytes(row.sizes.gzip)}</td><td>${bytes(row.sizes.brotli)}</td>
+      ${nutinFor(rowsOf(config.report!), (row) => html`<tr>
+        <th scope="row">${row.label}</th><td class="${row.total && 'nutin-configurator__brotli'}">${formatBytes(row.sizes.brotli)}</td><td>${formatBytes(row.sizes.gzip)}</td><td>${formatBytes(row.sizes.min)}</td>
       </tr>`)}
     </tbody>
   </table>
-  <p class="nutin-configurator__sizes-line"><strong>On this page:</strong> ${transferText(config.transfer!)}</p>
-  <p class="nutin-configurator__hint">This widget's own payload only, not the page around it. This report (${bytes(config.reportBytes ?? 0)}) loaded when you opened this panel.</p>`)}
+  <p class="nutin-configurator__sizes-line"><strong>On this page:</strong> ${transferText(config.transfer!)}</p>`)}
 </div>

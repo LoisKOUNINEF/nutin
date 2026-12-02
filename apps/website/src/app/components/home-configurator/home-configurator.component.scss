@@ -30,15 +30,9 @@ nutin-configurator {
   }
 }
 
-// Where the site's dark tokens apply (_styles.scss): the class, or the OS preference before one is set.
-.dark-theme {
+// Where the site's dark tokens apply.
+@include mixins.dark-theme {
   --nutin-configurator-color-scheme: dark;
-}
-
-@media (prefers-color-scheme: dark) {
-  body:not(.light-theme) {
-    --nutin-configurator-color-scheme: dark;
-  }
 }
 
 .home-configurator {

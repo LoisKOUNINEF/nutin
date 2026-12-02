@@ -34,6 +34,7 @@ describe('ConfiguratorOutputComponent', () => {
       output.show({ ...defaultState(), trustedTypes: true });
       expect(blocks().length).toBe(2);
       expect(blocks()[1]).toContain('trustedTypes: true,');
+      expect([...output.getElement().querySelectorAll('pre code')].map((code) => code.dataset.language)).toEqual(['bash', 'javascript']);
     } finally {
       cleanup();
     }

@@ -1,4 +1,6 @@
-import { defaultState, parseLanguages, problemsOf, resetSection, withType } from '#root/dist/src/app/model/configurator-state.js';
+import {
+  activeFeatures, buildOptionsOf, defaultState, isSectionDefault, parseLanguages, problemsOf, resetSection, sameState, withType,
+} from '#root/dist/src/app/model/configurator-state.js';
 import { widgetTagOf } from '#root/dist/src/app/model/widget-tag.js';
 
 const state = (changes = {}) => ({ ...defaultState(), ...changes });
@@ -39,6 +41,25 @@ describe('configurator-state', () => {
     expect(problemsOf(state({ globalName: '1x' }))).toEqual({});
     expect(problemsOf({ ...withType(defaultState(), 'extension'), browsers: [] }).browsers).toBe('Pick at least one browser.');
     expect(problemsOf(state({ browsers: [] }))).toEqual({});
+  });
+
+  it('activeFeatures: the picked ones the type takes', () => {
+    expect(activeFeatures(state({ features: ['docker', 'markdown'] }))).toEqual(['docker', 'markdown']);
+    expect(activeFeatures({ ...state({ features: ['docker', 'markdown'] }), type: 'widget' })).toEqual(['docker']);
+  });
+
+  it('buildOptionsOf: each type\'s own options, no Trusted Types for an extension', () => {
+    expect(buildOptionsOf('webapp')).toEqual(['tailwind', 'i18n', 'generateSEOFiles', 'trustedTypes']);
+    expect(buildOptionsOf('widget')).toEqual(['tailwind', 'trustedTypes', 'globalName', 'encapsulation']);
+    expect(buildOptionsOf('extension')).toEqual(['tailwind', 'browsers']);
+  });
+
+  it('sameState compares the choices, not the keys\' order or the arrays\' identity', () => {
+    const { name, ...rest } = defaultState();
+    expect(sameState({ ...rest, name }, defaultState())).toBe(true);
+    expect(sameState({ ...defaultState(), browsers: ['chrome', 'firefox'] }, defaultState())).toBe(true);
+    expect(sameState({ ...defaultState(), browsers: ['chrome'] }, defaultState())).toBe(false);
+    expect(sameState({ ...defaultState(), globalName: 'false' }, defaultState())).toBe(false);
   });
 
   it('parseLanguages splits on commas and spaces, without empties or duplicates', () => {
@@ -88,5 +109,41 @@ describe('configurator-state resetSection', () => {
     expect(resetSection(state({ trustedTypes: true }), 'build', defaults).trustedTypes).toBe(false);
     reset.browsers.push('x');
     expect(defaults.browsers).toEqual(['chrome', 'firefox']);
+  });
+
+  it('all: a copy of the defaults', () => {
+    const reset = resetSection(changed, 'all', defaults);
+    expect(reset).toEqual(defaults);
+    reset.features.push('docker');
+    reset.i18n.push('x');
+    reset.browsers.push('x');
+    expect([defaults.features, defaults.i18n, defaults.browsers]).toEqual([[], [], ['chrome', 'firefox']]);
+  });
+});
+
+describe('configurator-state isSectionDefault', () => {
+  const defaults = defaultState('start');
+  const start = defaultState('start');
+
+  it('every section of the starting state is at its defaults, all included', () => {
+    for (const section of ['project', 'features', 'build', 'all']) expect(isSectionDefault(start, section, defaults)).toBe(true);
+  });
+
+  it('a change only counts in its own section, and in all', () => {
+    const named = { ...start, name: 'shop' };
+    expect([isSectionDefault(named, 'project', defaults), isSectionDefault(named, 'build', defaults), isSectionDefault(named, 'all', defaults)])
+      .toEqual([false, true, false]);
+    expect(isSectionDefault({ ...start, features: ['docker'] }, 'features', defaults)).toBe(false);
+    expect(isSectionDefault({ ...start, tailwind: true }, 'build', defaults)).toBe(false);
+    expect(isSectionDefault(withType(start, 'widget'), 'project', defaults)).toBe(false);
+  });
+
+  it('only what the type shows counts', () => {
+    expect(isSectionDefault({ ...start, surface: 'popup', globalName: 'Shop', browsers: [] }, 'all', defaults)).toBe(true);
+    expect(isSectionDefault({ ...start, features: ['markdown'], type: 'widget' }, 'features', defaults)).toBe(true);
+    const widget = withType(start, 'widget');
+    expect(isSectionDefault(widget, 'build', defaults)).toBe(true);
+    expect(isSectionDefault({ ...widget, trustedTypes: false }, 'build', defaults)).toBe(false);
+    expect(isSectionDefault({ ...withType(start, 'extension'), surface: 'popup' }, 'project', defaults)).toBe(false);
   });
 });

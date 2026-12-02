@@ -17,7 +17,8 @@ type Mode = 'defaults' | 'loading' | 'open';
 // widget from another origin) in their place. widget.js loads on the first "Customize this command",
 // with a spinner until the element is ready. If it fails (script error, widget error, or no ready in
 // LOAD_TIMEOUT), the defaults come back with a note, and the button tries again. "Back to defaults"
-// only hides the configurator: reopening keeps the visitor's choices and loads nothing.
+// only hides the configurator: reopening keeps the visitor's choices and loads nothing. Back while it
+// loads stops the timeout (the element keeps loading, and reopening waits for it again).
 export class HomeConfiguratorComponent extends Component {
   #mode: Mode = 'defaults';
   #widget: HTMLElement | undefined;
@@ -48,8 +49,12 @@ export class HomeConfiguratorComponent extends Component {
   }
 
   protected _toggle(): void {
-    if (this.#mode === 'defaults') this.#open();
-    else this.#show('defaults');
+    if (this.#mode === 'defaults') {
+      this.#open();
+      return;
+    }
+    clearTimeout(this.#timer);
+    this.#show('defaults');
   }
 
   #find<T extends HTMLElement = HTMLElement>(name: string): T {
@@ -104,13 +109,14 @@ export class HomeConfiguratorComponent extends Component {
   }
 
   // The widget's code blocks, highlighted with this site's Prism and colours (it renders in the light
-  // DOM, so the page can reach them; the widget itself ships no highlighter). Its commands are shell;
-  // its nutin.config.js excerpt is the block that starts with a "// nutin.config.js" comment.
+  // DOM, so the page can reach them; the widget itself ships no highlighter). Each <code> names its
+  // language (data-language): javascript for the nutin.config.js excerpt, else shell (the commands, and
+  // a widget.js from before data-language, still cached by a browser).
   #highlight(widget: HTMLElement): void {
     widget.querySelectorAll<HTMLElement>('pre code').forEach((code) => {
       if (this.#highlighted.has(code)) return;
       this.#highlighted.add(code);
-      PrismHighlighter.highlightCode(code, code.textContent?.startsWith('// nutin.config.js') ? 'javascript' : 'bash');
+      PrismHighlighter.highlightCode(code, code.dataset.language === 'javascript' ? 'javascript' : 'bash');
     });
   }
 
