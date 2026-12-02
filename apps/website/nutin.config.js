@@ -3,7 +3,7 @@ export default {
   tailwind: false,         // Enable Tailwind CSS v4
   i18n: ['en'],            // Supported languages, default first (`['en', 'fr']`). `[]` means disabled.
   generateSEOFiles: true,  // Generate per-route HTML, robots.txt and sitemap.xml; configure SEO data in config/seo.json
-  trustedTypes: false,     // Parse HTML through a Trusted Types policy named "nutin", for a CSP with `require-trusted-types-for 'script'`
+  trustedTypes: ['nutin-configurator', 'nutin-configurator-loader', 'a11y-elements'], // Parse HTML through a Trusted Types policy named "nutin", for a CSP with `require-trusted-types-for 'script'`. The array names the page's other policies, for the Docker CSP: the configurator widget's, its script loader's (load-configurator.helper.ts) and a11y-elements'
 
   // Nutin features
   markdownSources: {       // Markdown folders compiled to /generated/<name>.<lang>.json at build time
