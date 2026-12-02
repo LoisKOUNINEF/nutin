@@ -49,7 +49,7 @@
 - **Web apps with i18n off: 215 B smaller (gzip).** The router no longer subscribes to `language-changed`, and `CONFIG`, `LANGUAGES` and `DEFAULT_LANGUAGE` are dropped when nothing reads them: the default app goes from 10,485 to 10,270 B *(gzip)* / 9,488 to 9,290 B *(brotli)*. With i18n on, it costs 7 B *(gzip)*.
 
 - **Browser extensions: no unused background script or permission.**
-    - A popup project no longer gets `src/extension/background.ts`, nor the manifest's `background` entry: Chrome registered an empty service worker, and Firefox loaded an empty background script. To run code with the popup closed, add the file and the entry: the build bundles `background.ts` only when the manifest declares it. `nutin-update` lists an existing popup's `background.ts` as no longer generated; once the manifest has no `background` entry, delete it.
+    - A popup project no longer gets `src/extension/background.ts`, nor the manifest's `background` entry: Chrome registered an empty service worker, and Firefox loaded an empty background script. To run code with the popup closed, add the file and the entry: the build bundles `background.ts` only when the manifest declares it. `nutin-update` never changes `src/extension/`, like `src/app/`: an existing popup keeps its `background.ts` and the manifest's `background` entry. To drop them, remove the manifest's `background` entry, then delete `background.ts`.
     - The starter's manifest no longer asks for the `storage` permission, which it didn't use. The `chromeApiService` storage methods need it: add `"storage"` to `permissions` with their first use. A side panel keeps `sidePanel`; Firefox's manifest, which drops it, then has no `permissions` key instead of an empty list.
 
 - **Browser extensions: no `favicon.ico`.** New extension projects no longer get `public/favicon.ico` or its `<link rel="icon">`, and the build no longer warns when it's missing.
@@ -134,6 +134,10 @@
 - **CLI templates are organized by project type:** a shared `base/`, `types/<type>/`, and `branches/` folders for the files that vary by type or feature. Generated projects are unchanged.
 
 ### Fixes
+
+- **Browser extensions: Firefox for Android's minimum version.** Firefox's manifest now sets `browser_specific_settings.gecko_android.strict_min_version` to `142.0`, the first Firefox for Android that reads `data_collection_permissions`. `web-ext lint` warned that the `140.0` minimum, which Android also used, predates it. Desktop Firefox stays at `140.0`, the ESR.
+
+- **Docker with i18n: the locale redirects send the security headers.** The 301s from `/` and from unprefixed paths (`/docs` → `/en/docs`) set their own `Cache-Control`, which dropped the security headers. Both locations now include `security.conf`, like every other location.
 
 - **testin-nutin without `#app`:** an `index.html` with no `id="app"` element (a router-less app, a widget) made core's own tests fail. The test DOM now adds one.
 - **Core tests no longer print `Nothing to mount <div> into: its mount target is null.`** (15 times). The `getCatalogComponents` and `getChildComponents` tests sat in a nested `describe()`, which doesn't get its parent's `beforeEach`. So they mounted into `null` instead of a test element. They're now top-level `describe()`s with their own hooks.

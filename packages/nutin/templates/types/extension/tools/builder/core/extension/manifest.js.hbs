@@ -6,6 +6,8 @@ export const BROWSER_TARGETS = {
   firefox: 'firefox140',
 };
 const FIREFOX_MIN_VERSION = '140.0';
+// Firefox for Android reads data_collection_permissions (below) from 142 on. Desktop stays on 140, the ESR.
+const FIREFOX_ANDROID_MIN_VERSION = '142.0';
 
 // `version` always comes from package.json: a release only bumps it there.
 export function buildManifest(source, { browser, version, geckoId }) {
@@ -47,6 +49,9 @@ export function toFirefox(manifest, geckoId) {
       // addons.mozilla.org requires it. Declare what you collect, if anything:
       // https://extensionworkshop.com/documentation/develop/firefox-builtin-data-consent/
       data_collection_permissions: { required: ['none'] },
+    },
+    gecko_android: {
+      strict_min_version: FIREFOX_ANDROID_MIN_VERSION,
     },
   };
   return firefox;

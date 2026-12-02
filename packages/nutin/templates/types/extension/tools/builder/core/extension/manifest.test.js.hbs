@@ -71,4 +71,10 @@ describe('toFirefox', () => {
     expect(gecko.strict_min_version).toBe('140.0');
     expect(gecko.data_collection_permissions).toEqual({ required: ['none'] });
   });
+
+  it('asks Firefox for Android for 142, the first version that reads data_collection_permissions', () => {
+    const settings = toFirefox(POPUP, 'demo@example.com').browser_specific_settings;
+    expect(settings.gecko_android).toEqual({ strict_min_version: '142.0' });
+    expect(settings.gecko.strict_min_version).toBe('140.0');
+  });
 });

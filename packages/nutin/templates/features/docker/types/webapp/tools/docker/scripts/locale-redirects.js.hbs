@@ -2,6 +2,8 @@
 const LANGUAGE_CODE = /^[A-Za-z0-9-]+$/;
 
 const REDIRECT_CACHE = 'add_header Cache-Control "public, max-age=3600" always;';
+// A location's own add_header drops its parent's: each redirect includes the security headers too.
+const SECURITY_HEADERS = 'include /etc/nginx/nutin/security.conf;';
 
 // Only i18n builds serve every page under a language prefix:
 // without it, "/" and every other path are real pages, and nothing is redirected.
@@ -23,11 +25,13 @@ export function localeRedirects({ i18n, languages, defaultLanguage }) {
   return [
     `location = / {`,
     `        ${REDIRECT_CACHE}`,
+    `        ${SECURITY_HEADERS}`,
     `        return 301 /${defaultLanguage}/$is_args$args;`,
     `    }`,
     ``,
     `    location ~ ^/(?!(?:${languages.join('|')})(?:/|$))[^.]*$ {`,
     `        ${REDIRECT_CACHE}`,
+    `        ${SECURITY_HEADERS}`,
     `        return 301 /${defaultLanguage}$request_uri;`,
     `    }`,
   ].join('\n');
