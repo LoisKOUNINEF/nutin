@@ -154,6 +154,12 @@
     }
 }
 
+// A flex item of the mobile container's centred column: it would shrink to its content, and the
+// configurator widget (an inline-size container) gives it none.
+.home__configurator {
+    align-self: stretch;
+}
+
 .home__snippet {
     font-size: map.get($font-sizes, 'large');
     padding: map.get($spacings, 'large') 0;

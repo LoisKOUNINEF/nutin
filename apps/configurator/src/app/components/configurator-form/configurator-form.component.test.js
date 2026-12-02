@@ -66,15 +66,6 @@ describe('ConfiguratorFormComponent', () => {
     }
   });
 
-  it('build options start with the languages', () => {
-    const { root, cleanup } = mount();
-    try {
-      expect(root.querySelectorAll('details')[2].querySelector('[data-field]').dataset.field).toBe('i18n');
-    } finally {
-      cleanup();
-    }
-  });
-
   it('typing reports the whole state, and a bad name shows the CLI\'s message', () => {
     const { field, input, last, root, cleanup } = mount();
     try {

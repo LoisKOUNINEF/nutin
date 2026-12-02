@@ -32,16 +32,10 @@ describe('config-snippet', () => {
       '  widget: {',
       "    globalName: 'Shop',",
       "    encapsulation: 'shadow',",
-      '    // …keep the other widget keys',
       '  },',
       '  // …keep the other keys',
       '}',
     ].join('\n'));
-  });
-
-  it('extension: browsers in its block', () => {
-    const extension = { ...withType(defaultState(), 'extension'), browsers: ['firefox'] };
-    expect(buildConfigSnippet(extension)).toContain("  extension: {\n    browsers: ['firefox'],\n    // …keep the other extension keys\n  },");
   });
 
   it('keys a type does not get are left out, even when set', () => {

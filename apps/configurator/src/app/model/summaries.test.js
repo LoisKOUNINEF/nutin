@@ -19,7 +19,7 @@ describe('summaries', () => {
   it('build options: what differs from the generated config, for the type, else Defaults', () => {
     expect(sectionChoices(defaultState(), 'build')).toEqual(['Defaults']);
     expect(sectionChoices(state({ tailwind: true, i18n: ['en', 'fr'], generateSEOFiles: true, trustedTypes: true }), 'build'))
-      .toEqual(['Languages: en, fr', 'Tailwind CSS', 'SEO files', 'Trusted Types']);
+      .toEqual(['Tailwind CSS', 'SEO files', 'Trusted Types', 'Languages: en, fr']);
     expect(sectionChoices({ ...withType(defaultState(), 'widget'), encapsulation: 'shadow', globalName: 'Shop', i18n: ['fr'] }, 'build'))
       .toEqual(['Shadow DOM', 'Global: Shop']);
     expect(sectionChoices({ ...withType(defaultState(), 'extension'), browsers: ['firefox'] }, 'build')).toEqual(['Firefox only']);

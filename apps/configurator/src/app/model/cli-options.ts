@@ -23,7 +23,7 @@ export const INCOMPATIBLE_FEATURES: Record<ProjectType, Partial<Record<Feature, 
   webapp: {},
   extension: {
     docker: 'an extension has no server to containerize',
-    markdown: 'its pages need the router, which extension pages don\'t use',
+    markdown: 'its pages need the router, which an extension doesn\'t have',
   },
   widget: {
     markdown: 'its pages need the router, which a widget doesn\'t have',
@@ -43,14 +43,13 @@ export type NextStep = { command: string } | { note: string };
 
 // What nutin-new prints once the project is ready, line by line.
 export const NEXT_STEPS: Record<ProjectType, (packageManager: PackageManager) => NextStep[]> = {
-  webapp: (packageManager) => [{ command: `${packageManager} run serve` }],
+  webapp: (packageManager) => [{ command: `${packageManager} run dev # watch mode, port 9090. --port to use another port.` }],
   extension: (packageManager) => [
     { command: `${packageManager} run build` },
     { note: 'Then load dist/chrome unpacked in chrome://extensions (Developer mode), or dist/firefox/manifest.json in Firefox\'s about:debugging.' },
   ],
   widget: (packageManager) => [
-    { command: `${packageManager} run dev` },
-    { note: 'The demo page (src/index.html) is a host page: the build ships dist/src/widget.js, which other sites include.' },
+    { command: `${packageManager} run dev # watch mode, port 9090. --port to use another port.` },
   ],
 };
 
