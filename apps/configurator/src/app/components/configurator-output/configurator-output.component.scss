@@ -28,22 +28,6 @@ $muted: var(--nutin-configurator-muted, #57606a);
   font-weight: 700;
 }
 
-.nutin-configurator__button {
-  padding: 4px 12px;
-  border: 1px solid $border;
-  border-radius: 6px;
-  background: transparent;
-  color: inherit;
-  font: inherit;
-  font-size: 0.875em;
-  cursor: pointer;
-}
-
-.nutin-configurator__button:hover {
-  border-color: $accent;
-}
-
-.nutin-configurator__button:focus-visible,
 .nutin-configurator__pre:focus-visible {
   outline: 2px solid $accent;
   outline-offset: 2px;

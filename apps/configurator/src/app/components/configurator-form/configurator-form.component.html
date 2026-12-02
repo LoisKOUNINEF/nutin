@@ -50,6 +50,7 @@
         <span class="nutin-configurator__choice-text">${PACKAGE_MANAGER_LABELS[packageManager]}</span>
       </label>`)}
     </fieldset>
+    <button class="nutin-configurator__button nutin-configurator__reset" type="button" data-event="click:_reset:project">Reset<span class="nutin-configurator__visually-hidden"> project</span> to defaults</button>
     </fieldset>
   </details>
 
@@ -65,6 +66,7 @@
       <span class="nutin-configurator__choice-text">${FEATURE_LABELS[feature].label}<span class="nutin-configurator__hint" id="${config.uid}-${feature}-note" data-feature-note="${feature}"></span></span>
     </label>`)}
     <a class="nutin-configurator__link" href="${config.docsUrl}${DOCS.features}" target="_blank" rel="noopener">How features are added</a>
+    <button class="nutin-configurator__button nutin-configurator__reset" type="button" data-event="click:_reset:features">Reset<span class="nutin-configurator__visually-hidden"> features</span> to defaults</button>
     </fieldset>
   </details>
 
@@ -127,6 +129,12 @@
     </fieldset>
 
     <a class="nutin-configurator__link" href="${config.docsUrl}${DOCS.options}" target="_blank" rel="noopener">All nutin.config.js options</a>
+    <button class="nutin-configurator__button nutin-configurator__reset" type="button" data-event="click:_reset:build">Reset<span class="nutin-configurator__visually-hidden"> build options</span> to defaults</button>
     </fieldset>
   </details>
+
+  <div class="nutin-configurator__reset-all">
+    <button class="nutin-configurator__button" type="button" data-event="click:_reset:all">Reset all to defaults</button>
+    <p class="nutin-configurator__hint" role="status" data-reset-status></p>
+  </div>
 </div>

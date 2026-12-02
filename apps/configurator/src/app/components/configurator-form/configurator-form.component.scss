@@ -54,6 +54,19 @@ $muted: var(--nutin-configurator-muted, #57606a);
   color: $error;
 }
 
+.nutin-configurator__reset {
+  justify-self: start;
+}
+
+// Under the three sections, whatever the columns.
+.nutin-configurator__reset-all {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 12px;
+}
+
 .nutin-configurator__section > .nutin-configurator__group {
   padding: 4px 12px 12px;
 }

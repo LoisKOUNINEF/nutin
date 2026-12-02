@@ -3,7 +3,7 @@ import {
   DEFAULT_PROJECT_NAME, EXTENSION_BROWSERS, EXTENSION_SURFACES, FEATURES, INCOMPATIBLE_FEATURES, PACKAGE_MANAGERS, PROJECT_TYPES,
 } from '../../model/cli-options.js';
 import type { Feature, ProjectType } from '../../model/cli-options.js';
-import { isCompatible, parseLanguages, problemsOf, withType } from '../../model/configurator-state.js';
+import { isCompatible, parseLanguages, problemsOf, resetSection, withType } from '../../model/configurator-state.js';
 import type { ConfiguratorState, StateField } from '../../model/configurator-state.js';
 import {
   BROWSER_LABELS, DOCS, FEATURE_LABELS, PACKAGE_MANAGER_LABELS, SURFACE_LABELS, TYPE_LABELS,
@@ -14,6 +14,8 @@ import type { Section } from '../../model/summaries.js';
 
 export interface ConfiguratorFormConfig {
   state: ConfiguratorState;
+  // What the Reset buttons go back to: the starting state.
+  defaults: ConfiguratorState;
   // Prefixes the ids and radio names: several configurators can share a page.
   uid: string;
   docsUrl: string;
@@ -24,6 +26,12 @@ const templateFn = (config: ConfiguratorFormConfig) => html`__TEMPLATE_PLACEHOLD
 
 const PROBLEM_FIELDS: StateField[] = ['name', 'i18n', 'globalName', 'browsers'];
 const SECTIONS: Section[] = ['project', 'features', 'build'];
+const RESET_MESSAGES: Record<Section | 'all', string> = {
+  project: 'Project reset to defaults.',
+  features: 'Features reset to defaults.',
+  build: 'Build options reset to defaults.',
+  all: 'All choices reset to defaults.',
+};
 
 // The form is rendered once, from the state: typing never re-renders it (focus and caret stay).
 // Each input reads the whole form back into a state, then patches what depends on it in place.
@@ -43,9 +51,27 @@ export class ConfiguratorFormComponent extends Component<HTMLElement, Configurat
       state = withType(state, state.type);
       this.#writeBack(state);
     }
+    this.#setStatus('');
+    this.#commit(state);
+  }
+
+  // A section's Reset (or Reset all): the controls show the reset state, focus stays on the button.
+  protected _reset(section: Section | 'all'): void {
+    const { defaults, state } = this.config;
+    const reset = section === 'all' ? { ...defaults, features: [...defaults.features], i18n: [...defaults.i18n], browsers: [...defaults.browsers] } : resetSection(state, section, defaults);
+    this.#writeBack(reset);
+    this.#setStatus(RESET_MESSAGES[section]);
+    this.#commit(reset);
+  }
+
+  #commit(state: ConfiguratorState): void {
     this.config = { ...this.config, state };
     this.#apply(state);
     this.config.onChange(state);
+  }
+
+  #setStatus(message: string): void {
+    this.element.querySelector('[data-reset-status]')!.textContent = message;
   }
 
   #inputs(field: string): HTMLInputElement[] {
@@ -89,10 +115,25 @@ export class ConfiguratorFormComponent extends Component<HTMLElement, Configurat
     };
   }
 
-  // A new type changes other values (features it refuses, trustedTypes' default): the controls follow.
+  // The controls show a state that didn't come from them: a new type (features it refuses,
+  // trustedTypes' default) or a reset. Every control, the way the template renders it.
   #writeBack(state: ConfiguratorState): void {
-    this.#inputs('features').forEach((input) => { input.checked = state.features.includes(input.value as Feature); });
-    this.#inputs('trustedTypes').forEach((input) => { input.checked = state.trustedTypes; });
+    const text: Record<string, string> = {
+      name: state.name === DEFAULT_PROJECT_NAME ? '' : state.name,
+      i18n: state.i18n.join(', '),
+      globalName: state.globalName || '',
+    };
+    const chosen: Record<string, string[]> = {
+      packageManager: [state.packageManager], lang: [state.lang], type: [state.type], surface: [state.surface],
+      encapsulation: [state.encapsulation], features: state.features, browsers: state.browsers,
+    };
+    const flags: Record<string, boolean> = { tailwind: state.tailwind, generateSEOFiles: state.generateSEOFiles, trustedTypes: state.trustedTypes };
+    this.element.querySelectorAll<HTMLInputElement>('[data-field]').forEach((input) => {
+      const field = input.dataset.field!;
+      if (field in text) input.value = text[field]!;
+      else if (field in chosen) input.checked = chosen[field]!.includes(input.value);
+      else input.checked = flags[field]!;
+    });
   }
 
   #apply(state: ConfiguratorState): void {

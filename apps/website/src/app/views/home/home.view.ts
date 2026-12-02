@@ -1,7 +1,8 @@
 import { Navigation, View, html } from '../../../core/index.js';
 import { SnippetComponent } from '../../components/snippet/snippet.component.js';
 import { HomeExtrasComponent } from '../../components/home-extras/home-extras.component.js';
-import { loadA11yCardLink } from '../../helpers/a11y-elements/load-a11y-elements.helper.js';
+import { HomeConfiguratorComponent } from '../../components/home-configurator/home-configurator.component.js';
+import { loadA11yCardLink, loadA11ySpinner } from '../../helpers/a11y-elements/load-a11y-elements.helper.js';
 
 const template = html`__TEMPLATE_PLACEHOLDER__`;
 
@@ -10,14 +11,17 @@ export class HomeView extends View {
     super({template, viewName: 'home'});
   }
 
-  // Client-only (never during SSR): the extras cards are <a11y-card-link>.
+  // Client-only (never during SSR): the extras cards are <a11y-card-link>, and the configurator's
+  // loading state is an <a11y-spinner> (defined before any click; widget.js itself loads on click).
   public override onEnter(): void {
     void loadA11yCardLink();
+    void loadA11ySpinner();
   }
 
   public override registerChildren(): Nutin.ComponentConfig[] {
     return [
       this.getExtrasConfig(),
+      { selector: 'home-configurator', factory: (el) => new HomeConfiguratorComponent(el) },
       ...this.getSnippetsConfig(),
     ]
   }
@@ -31,18 +35,6 @@ export class HomeView extends View {
 
   private getSnippetsConfig(): Nutin.ComponentConfig[] {
     return [{
-      selector: 'snippet-create',
-      factory: (el) => new SnippetComponent(el, {
-        content: 'npx @nutin/cli my-app',
-        type: 'bash',
-      })
-    },{
-      selector: 'snippet-run',
-      factory: (el) => new SnippetComponent(el, {
-        content: 'cd my-app\nnpm run serve # port 9090',
-        type: 'bash',
-      })
-    },{
       selector: 'snippet-generate',
       factory: (el) => new SnippetComponent(el, {
         content: 'npm run generate component components/hello-world',
@@ -91,7 +83,7 @@ class HomeView extends View {
     }]
   }
 
-  private navigateTo(name: string) {
+  protected _navigateTo(name: string) {
     Navigation.navigateTo(`/${name}`);
   }
 }

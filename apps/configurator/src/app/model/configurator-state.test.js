@@ -1,4 +1,4 @@
-import { defaultState, parseLanguages, problemsOf, withType } from '#root/dist/src/app/model/configurator-state.js';
+import { defaultState, parseLanguages, problemsOf, resetSection, withType } from '#root/dist/src/app/model/configurator-state.js';
 import { widgetTagOf } from '#root/dist/src/app/model/widget-tag.js';
 
 const state = (changes = {}) => ({ ...defaultState(), ...changes });
@@ -51,5 +51,42 @@ describe('configurator-state', () => {
     expect(widgetTagOf('foo')).toBe('foo-widget');
     expect(widgetTagOf('3d')).toBe('x-3d');
     expect(widgetTagOf('font-face')).toBe('font-face-widget');
+  });
+});
+
+describe('configurator-state resetSection', () => {
+  const changed = {
+    ...withType(state({ name: 'shop', packageManager: 'bun', lang: 'js', surface: 'popup', features: ['docker'] }), 'widget'),
+    tailwind: true, i18n: ['fr'], generateSEOFiles: true, trustedTypes: false, globalName: 'Shop', encapsulation: 'shadow', browsers: ['firefox'],
+  };
+  const defaults = defaultState('start');
+
+  it('project: name, type, surface, language and package manager; a new type drops what it refuses and resets trustedTypes', () => {
+    const reset = resetSection({ ...changed, features: ['docker', 'markdown'] }, 'project', defaults);
+    expect([reset.name, reset.type, reset.surface, reset.lang, reset.packageManager]).toEqual(['start', 'webapp', 'side-panel', 'ts', 'npm']);
+    expect(reset.features).toEqual(['docker', 'markdown']);
+    expect(reset.trustedTypes).toBe(false);
+    expect(reset.tailwind).toBe(true);
+    const sameType = resetSection({ ...state({ name: 'x', trustedTypes: true }) }, 'project', defaults);
+    expect(sameType.trustedTypes).toBe(true);
+  });
+
+  it('features: none, the rest kept', () => {
+    const reset = resetSection(changed, 'features', defaults);
+    expect(reset.features).toEqual([]);
+    expect(reset.name).toBe('shop');
+    expect(reset.tailwind).toBe(true);
+  });
+
+  it('build: the options\' defaults for the current type', () => {
+    const reset = resetSection(changed, 'build', defaults);
+    expect([reset.tailwind, reset.i18n, reset.generateSEOFiles, reset.globalName, reset.encapsulation, reset.browsers])
+      .toEqual([false, [], false, false, 'light', ['chrome', 'firefox']]);
+    expect(reset.trustedTypes).toBe(true);
+    expect(reset.type).toBe('widget');
+    expect(reset.features).toEqual(['docker']);
+    expect(resetSection(state({ trustedTypes: true }), 'build', defaults).trustedTypes).toBe(false);
+    reset.browsers.push('x');
+    expect(defaults.browsers).toEqual(['chrome', 'firefox']);
   });
 });

@@ -34,6 +34,7 @@ export class ConfiguratorComponent extends WidgetComponent<ConfiguratorConfig> {
       selector: 'form',
       factory: (element) => new ConfiguratorFormComponent(element, {
         state: this.#state,
+        defaults: defaultState(this.config.name || undefined),
         uid: this.#uid,
         docsUrl: (this.config.docsUrl ?? DEFAULT_DOCS_URL).replace(/\/+$/, ''),
         onChange: (state) => this.#onChange(state),

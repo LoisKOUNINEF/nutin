@@ -2,11 +2,11 @@ import { ConfiguratorFormComponent } from '#root/dist/src/app/components/configu
 import { defaultState } from '#root/dist/src/app/model/configurator-state.js';
 
 // A rendered form and the states it reports.
-function mount(state = defaultState()) {
+function mount(state = defaultState(), defaults = defaultState()) {
   const target = document.createElement('div');
   document.body.appendChild(target);
   const changes = [];
-  const form = new ConfiguratorFormComponent(target, { state, uid: 'cfg-test', docsUrl: 'https://docs.example', onChange: (next) => changes.push(next) });
+  const form = new ConfiguratorFormComponent(target, { state, defaults, uid: 'cfg-test', docsUrl: 'https://docs.example', onChange: (next) => changes.push(next) });
   form.render();
   const root = form.getElement();
   const field = (name, value) => root.querySelector(value === undefined ? `[data-field="${name}"]` : `[data-field="${name}"][value="${value}"]`);
@@ -178,6 +178,74 @@ describe('ConfiguratorFormComponent', () => {
       input(field('name'));
       expect(last().name).toBe('my-nutin-app');
       expect(root.querySelector('[data-problem="name"]').textContent).toBe('');
+    } finally {
+      cleanup();
+    }
+  });
+
+  it('each section\'s Reset puts its own controls back to the defaults, and says so', () => {
+    const { field, input, last, root, cleanup } = mount();
+    const click = (section) => root.querySelector(`[data-event="click:_reset:${section}"]`).click();
+    const status = () => root.querySelector('[data-reset-status]').textContent;
+    try {
+      field('name').value = 'shop';
+      input(field('name'));
+      field('packageManager', 'bun').checked = true;
+      input(field('packageManager', 'bun'));
+      field('features', 'docker').checked = true;
+      input(field('features', 'docker'));
+      field('tailwind').checked = true;
+      field('i18n').value = 'en, fr';
+      input(field('i18n'));
+      field('type', 'widget').checked = true;
+      input(field('type', 'widget'));
+      field('globalName').value = 'Shop';
+      input(field('globalName'));
+
+      click('features');
+      expect(last().features).toEqual([]);
+      expect(field('features', 'docker').checked).toBe(false);
+      expect(last().name).toBe('shop');
+      expect(status()).toBe('Features reset to defaults.');
+
+      click('build');
+      expect([last().tailwind, last().i18n, last().globalName, last().trustedTypes]).toEqual([false, [], false, true]);
+      expect([field('tailwind').checked, field('i18n').value, field('globalName').value, field('trustedTypes').checked]).toEqual([false, '', '', true]);
+      expect(last().type).toBe('widget');
+
+      click('project');
+      expect([last().name, last().type, last().packageManager]).toEqual(['my-nutin-app', 'webapp', 'npm']);
+      expect([field('name').value, field('type', 'webapp').checked, field('packageManager', 'npm').checked]).toEqual(['', true, true]);
+      expect(last().trustedTypes).toBe(false);
+      expect(field('trustedTypes').checked).toBe(false);
+      expect(root.querySelector('[data-field="i18n"]').closest('[hidden]')).toBe(null);
+      expect(root.querySelector('[data-summary="project"]').textContent).toBe('my-nutin-app · Web app · TypeScript · npm');
+
+      field('lang', 'js').checked = true;
+      input(field('lang', 'js'));
+      expect(status()).toBe('');
+    } finally {
+      cleanup();
+    }
+  });
+
+  it('Reset all goes back to the starting state, the starting name included', () => {
+    const start = defaultState('shop');
+    const { field, input, last, root, cleanup } = mount(start, start);
+    try {
+      field('name').value = 'other';
+      input(field('name'));
+      field('features', 'markdown').checked = true;
+      field('generateSEOFiles').checked = true;
+      field('browsers', 'chrome').checked = false;
+      input(field('features', 'markdown'));
+      root.querySelector('[data-event="click:_reset:all"]').click();
+      expect(last()).toEqual(start);
+      expect(last()).not.toBe(start);
+      expect([field('name').value, field('features', 'markdown').checked, field('generateSEOFiles').checked, field('browsers', 'chrome').checked])
+        .toEqual(['shop', false, false, true]);
+      expect(root.querySelector('[data-reset-status]').textContent).toBe('All choices reset to defaults.');
+      expect(root.querySelectorAll('details')[0].querySelector('[data-event="click:_reset:project"]').textContent).toBe('Reset project to defaults');
     } finally {
       cleanup();
     }

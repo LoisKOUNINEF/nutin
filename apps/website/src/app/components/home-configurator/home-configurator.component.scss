@@ -1,0 +1,95 @@
+@use "sass:map";
+@use "variables" as *;
+@use "mixins";
+
+// The configurator widget's theme, from the site's tokens. On body, not :root: the dark theme's
+// values live on body.dark-theme, and a var() resolved at :root would keep the light ones.
+body {
+  --nutin-configurator-font: 1rem/1.6 #{$primary-font};
+  --nutin-configurator-color: var(--text);
+  --nutin-configurator-surface: var(--surface);
+  --nutin-configurator-border: var(--border);
+  --nutin-configurator-accent: var(--primary);
+  --nutin-configurator-muted: var(--text-muted);
+  --nutin-configurator-error: var(--error);
+  --nutin-configurator-code-bg: var(--background);
+  --nutin-configurator-radius: #{map.get($border-radius, large)};
+  // The widget's native controls (radios, checkboxes, inputs) follow the site's theme, not the OS's.
+  --nutin-configurator-color-scheme: light;
+  // <a11y-spinner> reads this one colour (falling back to --a11y-color-primary).
+  --a11y-spinner-color: var(--primary);
+}
+
+// Where the site's dark tokens apply (_styles.scss): the class, or the OS preference before one is set.
+.dark-theme {
+  --nutin-configurator-color-scheme: dark;
+}
+
+@media (prefers-color-scheme: dark) {
+  body:not(.light-theme) {
+    --nutin-configurator-color-scheme: dark;
+  }
+}
+
+.home-configurator {
+  width: 100%;
+}
+
+.home-configurator__header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: map.get($spacings, small);
+  padding-right: map.get($spacings, large);
+
+  @include mixins.respond-to(medium) {
+    padding-right: map.get($spacings, small);
+  }
+}
+
+button.home-configurator__toggle {
+  padding: map.get($spacings, smallest) map.get($spacings, medium);
+  border: 1px solid var(--primary);
+  border-radius: map.get($border-radius, pill);
+  background-color: transparent;
+  color: var(--primary);
+  font-weight: 600;
+
+  &:hover {
+    background-color: color-mix(in srgb, var(--primary), transparent 90%);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--primary);
+    outline-offset: 2px;
+  }
+}
+
+.home-configurator__note {
+  padding: map.get($spacings, small) map.get($spacings, large) 0;
+  color: var(--error);
+
+  &:empty {
+    display: none;
+  }
+}
+
+.home-configurator__region {
+  padding: map.get($spacings, large);
+
+  @include mixins.respond-to(medium) {
+    padding: map.get($spacings, medium) map.get($spacings, small);
+  }
+}
+
+.home-configurator__loading {
+  display: flex;
+  justify-content: center;
+  padding: map.get($spacings, largest) 0;
+}
+
+// A class's display would beat [hidden].
+.home-configurator [hidden] {
+  display: none;
+}

@@ -85,3 +85,21 @@ export function problemsOf(state: ConfiguratorState): Partial<Record<StateField,
   }
   return problems;
 }
+
+// One section's choices back to the defaults (the starting state); the others stay.
+// - project: name, type (with what a new type changes), surface, language, package manager;
+// - features: none;
+// - build: the options' defaults, for the current type (trustedTypes: true for a widget).
+export function resetSection(state: ConfiguratorState, section: 'project' | 'features' | 'build', defaults: ConfiguratorState): ConfiguratorState {
+  if (section === 'project') {
+    const { name, packageManager, lang, type, surface } = defaults;
+    const reset = { ...state, name, packageManager, lang, surface };
+    return type === state.type ? reset : withType(reset, type);
+  }
+  if (section === 'features') return { ...state, features: [] };
+  const { tailwind, i18n, generateSEOFiles, globalName, encapsulation, browsers } = defaults;
+  return {
+    ...state, tailwind, i18n: [...i18n], generateSEOFiles, globalName, encapsulation, browsers: [...browsers],
+    trustedTypes: CONFIG_DEFAULTS[state.type].trustedTypes,
+  };
+}

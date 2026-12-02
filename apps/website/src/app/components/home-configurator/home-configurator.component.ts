@@ -1,0 +1,107 @@
+import { Component, I18nService, html } from '../../../core/index.js';
+import { markdownLanguage } from '../../markdown/markdown-i18n.js';
+import { SnippetComponent } from '../snippet/snippet.component.js';
+import { loadConfigurator } from '../../helpers/configurator/load-configurator.helper.js';
+
+const t = (key: string) => I18nService.translate(`home-configurator.${key}`);
+
+const templateFn = () => html`__TEMPLATE_PLACEHOLDER__`;
+
+// How long the first open waits for the widget's ready event before going back to the defaults.
+export const LOAD_TIMEOUT = 10_000;
+
+type Mode = 'defaults' | 'loading' | 'open';
+
+// "Create a project": the default commands, or the project configurator (<nutin-configurator>, a
+// widget from another origin) in their place. widget.js loads on the first "Customize this command",
+// with a spinner until the element is ready. If it fails (script error, widget error, or no ready in
+// LOAD_TIMEOUT), the defaults come back with a note, and the button tries again. "Back to defaults"
+// only hides the configurator: reopening keeps the visitor's choices and loads nothing.
+export class HomeConfiguratorComponent extends Component {
+  #mode: Mode = 'defaults';
+  #widget: HTMLElement | undefined;
+  #ready = false;
+  #timer: ReturnType<typeof setTimeout> | undefined;
+
+  constructor(mountTarget: HTMLElement) {
+    super({ templateFn, mountTarget });
+  }
+
+  public override registerChildren(): Nutin.ComponentConfig[] {
+    return [{
+      selector: 'snippet-create',
+      factory: (el) => new SnippetComponent(el, { content: 'npx @nutin/cli my-nutin-app', type: 'bash' }),
+    }, {
+      selector: 'snippet-run',
+      factory: (el) => new SnippetComponent(el, { content: 'cd my-nutin-app\nnpm run serve # port 9090', type: 'bash' }),
+    }];
+  }
+
+  protected override onBeforeDestroy(): void {
+    clearTimeout(this.#timer);
+  }
+
+  protected _toggle(): void {
+    if (this.#mode === 'defaults') this.#open();
+    else this.#show('defaults');
+  }
+
+  #find<T extends HTMLElement = HTMLElement>(name: string): T {
+    return this.element.querySelector<T>(`[data-${name}]`)!;
+  }
+
+  #open(): void {
+    this.#find('note').textContent = '';
+    if (this.#ready) {
+      this.#show('open');
+      return;
+    }
+    this.#show('loading');
+    if (!this.#widget) this.#createWidget();
+    clearTimeout(this.#timer);
+    this.#timer = setTimeout(() => this.#fail(), LOAD_TIMEOUT);
+    loadConfigurator().catch(() => this.#fail());
+  }
+
+  // Listening before it's in the page: an element already defined fires ready as it connects.
+  #createWidget(): void {
+    const widget = document.createElement('nutin-configurator');
+    // This site's own docs pages, in the current language (/en/docs/...): the widget's links
+    // aren't localized at render like the site's own root-relative hrefs.
+    const lang = markdownLanguage();
+    widget.setAttribute('docs-url', lang ? `/${lang}` : '');
+    widget.addEventListener('ready', () => {
+      this.#ready = true;
+      clearTimeout(this.#timer);
+      if (this.#mode === 'loading') this.#show('open');
+    });
+    // Before ready, an error means it can't start. After, the widget reports its own errors.
+    widget.addEventListener('error', () => {
+      if (!this.#ready) this.#fail();
+    });
+    this.#widget = widget;
+    this.#find('slot').appendChild(widget);
+  }
+
+  #fail(): void {
+    clearTimeout(this.#timer);
+    if (this.#ready || this.isDestroyed) return;
+    // A retry starts from a new element.
+    this.#widget?.remove();
+    this.#widget = undefined;
+    const wasLoading = this.#mode === 'loading';
+    this.#show('defaults');
+    if (wasLoading) this.#find('note').textContent = t('failed');
+  }
+
+  #show(mode: Mode): void {
+    this.#mode = mode;
+    this.#find('defaults').hidden = mode !== 'defaults';
+    this.#find('region').hidden = mode === 'defaults';
+    this.#find('loading').hidden = mode !== 'loading';
+    this.#find('slot').hidden = mode !== 'open';
+    const toggle = this.#find<HTMLButtonElement>('toggle');
+    toggle.setAttribute('aria-expanded', String(mode !== 'defaults'));
+    toggle.textContent = t(mode === 'defaults' ? 'customize' : 'back');
+  }
+}

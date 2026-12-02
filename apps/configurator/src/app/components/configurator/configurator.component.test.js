@@ -24,6 +24,19 @@ describe('ConfiguratorComponent', () => {
     }
   });
 
+  it('Reset all goes back to the name attribute\'s starting name, and the output follows', () => {
+    const { root, commands, nameInput, cleanup } = mount({ name: 'shop' });
+    try {
+      nameInput().value = 'blog';
+      nameInput().dispatchEvent(new Event('input', { bubbles: true }));
+      root.querySelector('[data-event="click:_reset:all"]').click();
+      expect(nameInput().value).toBe('shop');
+      expect(commands().split('\n')[0]).toBe('npx @nutin/cli shop -p npm');
+    } finally {
+      cleanup();
+    }
+  });
+
   it('a form change updates the output', () => {
     const { root, commands, nameInput, cleanup } = mount();
     try {
