@@ -2,6 +2,7 @@ import { HomeConfiguratorComponent, LOAD_TIMEOUT } from '#root/dist/src/app/comp
 import { CONFIGURATOR_URL } from '#root/dist/src/app/helpers/configurator/load-configurator.helper.js';
 import { markdownLanguage } from '#root/dist/src/app/markdown/markdown-i18n.js';
 import { PrismHighlighter } from '#root/dist/src/app/helpers/prism/prism-highlighter.js';
+import { AppEventBus } from '#root/dist/src/core/index.js';
 
 function mount() {
   const target = document.createElement('div');
@@ -178,6 +179,39 @@ describe('HomeConfiguratorComponent', () => {
     expect(getTimerCount()).toBe(0);
     scripts()[0].dispatchEvent(new Event('error'));
     await settle();
+  });
+
+  it('sends the widget\'s project type to "Start building" while open, webapp otherwise', async () => {
+    const types = [];
+    const record = (type) => types.push(type);
+    AppEventBus.subscribe('home:project-type', record);
+    const typechange = (type) => widget().dispatchEvent(new CustomEvent('typechange', { bubbles: true, detail: { type } }));
+    const { component, toggle } = mount();
+    try {
+      toggle();
+      widget().dispatchEvent(new Event('ready'));
+      expect(types).toEqual([]);
+      typechange('extension');
+      typechange('nope');
+      expect(types).toEqual(['extension']);
+      // Back: the default commands, so webapp; reopening brings the widget's type back.
+      toggle();
+      expect(types).toEqual(['extension', 'webapp']);
+      typechange('widget');
+      expect(types).toEqual(['extension', 'webapp']);
+      toggle();
+      expect(types).toEqual(['extension', 'webapp', 'widget']);
+      typechange('widget');
+      expect(types.length).toBe(3);
+      const kept = widget();
+      component.destroy();
+      kept.dispatchEvent(new CustomEvent('typechange', { detail: { type: 'webapp' } }));
+      expect(types.length).toBe(3);
+    } finally {
+      AppEventBus.off('home:project-type', record);
+      scripts()[0].dispatchEvent(new Event('error'));
+      await settle();
+    }
   });
 
   it('highlights the widget\'s code blocks with the site\'s Prism, each new block once, by its language', async () => {

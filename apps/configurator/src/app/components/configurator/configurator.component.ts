@@ -8,6 +8,7 @@ import { SizeReportComponent } from '../size-report/size-report.component.js';
 // <nutin-configurator name="my-app" docs-url="https://www.nutin.dev">
 // - name: the starting project name (the CLI's default, my-nutin-app).
 // - docs-url: where the docs links point, without a trailing slash. "" links to the host's own /docs/....
+// Events (besides the shell's ready and error): typechange, detail.type, when the visitor picks another project type.
 export const configuratorAttributes = { name: 'string', docsUrl: 'string' } as const;
 type ConfiguratorConfig = Nutin.WidgetConfig<typeof configuratorAttributes>;
 
@@ -63,8 +64,11 @@ export class ConfiguratorComponent extends WidgetComponent<ConfiguratorConfig> {
     return (this.config.docsUrl ?? DEFAULT_DOCS_URL).replace(/\/+$/, '');
   }
 
+  // A new project type is a typechange event for the host page (detail.type), from a pick or a reset.
   #onChange(state: ConfiguratorState): void {
+    const typeChanged = state.type !== this.#state.type;
     this.#state = state;
     this.#output?.show(state);
+    if (typeChanged) this.element.dispatchEvent(new CustomEvent('typechange', { bubbles: true, composed: true, detail: { type: state.type } }));
   }
 }

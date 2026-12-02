@@ -25,7 +25,7 @@ The website loads the script only when a visitor clicks "Customize those command
 - `name`: the starting project name. Default: `my-nutin-app`.
 - `docs-url`: where the docs links point. Default: `https://www.nutin.dev`.
 
-**Events** (on the element): `ready` once it has rendered, and `error` when it fails to start or a handler throws. Errors never reach the host page's `window.onerror`.
+**Events** (on the element): `ready` once it has rendered, and `error` when it fails to start or a handler throws. Errors never reach the host page's `window.onerror`. `typechange` (bubbles) when the visitor picks another project type, or a reset brings back the default one: `event.detail.type` is `webapp`, `extension` or `widget`. The website's home page uses it to adapt its "Start building" snippets.
 
 **Theme**: the host page sets these on the element or an ancestor. Each has a light fallback.
 

@@ -1,4 +1,5 @@
-import { Component, I18nService, html } from '../../../core/index.js';
+import { AppEventBus, Component, I18nService, html } from '../../../core/index.js';
+import type { HomeProjectType } from '../home-build/home-build.component.js';
 import { markdownLanguage } from '../../markdown/markdown-i18n.js';
 import { SnippetComponent } from '../snippet/snippet.component.js';
 import { loadConfigurator } from '../../helpers/configurator/load-configurator.helper.js';
@@ -13,16 +14,22 @@ export const LOAD_TIMEOUT = 10_000;
 
 type Mode = 'defaults' | 'loading' | 'open';
 
+const PROJECT_TYPES: readonly string[] = ['webapp', 'extension', 'widget'] satisfies HomeProjectType[];
+
 // "Create a project": the default commands, or the project configurator (<nutin-configurator>, a
 // widget from another origin) in their place. widget.js loads on the first "Customize this command",
 // with a spinner until the element is ready. If it fails (script error, widget error, or no ready in
 // LOAD_TIMEOUT), the defaults come back with a note, and the button tries again. "Back to defaults"
 // only hides the configurator: reopening keeps the visitor's choices and loads nothing. Back while it
 // loads stops the timeout (the element keeps loading, and reopening waits for it again).
+// The project type the widget reports (typechange) goes to "Start building" ('home:project-type')
+// while it's open; anything else shows webapp, as the default commands do.
 export class HomeConfiguratorComponent extends Component {
   #mode: Mode = 'defaults';
   #widget: HTMLElement | undefined;
   #ready = false;
+  #type: HomeProjectType = 'webapp';
+  #published: HomeProjectType = 'webapp';
   #timer: ReturnType<typeof setTimeout> | undefined;
   #highlighter: MutationObserver | undefined;
   // The <code> elements already highlighted: highlighting changes their children, which the observer
@@ -90,6 +97,12 @@ export class HomeConfiguratorComponent extends Component {
     widget.addEventListener('error', () => {
       if (!this.#ready) this.#fail();
     });
+    widget.addEventListener('typechange', (event) => {
+      const type = (event as CustomEvent<{ type?: unknown }>).detail?.type;
+      if (typeof type !== 'string' || !PROJECT_TYPES.includes(type)) return;
+      this.#type = type as HomeProjectType;
+      this.#publish();
+    });
     this.#widget = widget;
     this.#highlighter = new MutationObserver(() => this.#highlight(widget));
     this.#highlighter.observe(widget, { childList: true, subtree: true });
@@ -129,5 +142,13 @@ export class HomeConfiguratorComponent extends Component {
     const toggle = this.#find<HTMLButtonElement>('toggle');
     toggle.setAttribute('aria-expanded', String(mode !== 'defaults'));
     toggle.textContent = t(mode === 'defaults' ? 'customize' : 'back');
+    this.#publish();
+  }
+
+  #publish(): void {
+    const type = this.#mode === 'open' ? this.#type : 'webapp';
+    if (type === this.#published || this.isDestroyed) return;
+    this.#published = type;
+    AppEventBus.emit('home:project-type', type);
   }
 }

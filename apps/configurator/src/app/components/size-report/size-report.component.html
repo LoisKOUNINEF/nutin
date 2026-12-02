@@ -7,6 +7,7 @@
       <li>the page's Content Security Policy allows that origin in <code class="nutin-configurator__code">script-src</code>, and in <code class="nutin-configurator__code">connect-src</code> for the size report below;</li>
       <li>its server sends CORS and Cross-Origin-Resource-Policy headers, and Timing-Allow-Origin so this page can measure the transfer;</li>
       <li>its HTML goes through its own Trusted Types policy, <code class="nutin-configurator__code">nutin-configurator</code>;</li>
+      <li>it talks to the page through DOM events on its element when you switch project type, which the page uses to adapt its "Start building" steps;</li>
     </ul>
     <p class="nutin-configurator__link">See <a href="${config.docsUrl}${TYPE_LABELS.widget.doc}" target="_blank" rel="noopener">How do I create a widget?</a></p>
     <h3 class="nutin-configurator__about-title">Size</h3>

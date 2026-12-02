@@ -68,6 +68,30 @@ describe('ConfiguratorComponent', () => {
     }
   });
 
+  it('a new project type dispatches a bubbling typechange; other changes and the same type don\'t', () => {
+    const { root, nameInput, cleanup } = mount();
+    const types = [];
+    const listener = (event) => types.push(event.detail.type);
+    document.body.addEventListener('typechange', listener);
+    const pick = (type) => {
+      root.querySelector('[data-field="type"]').value = type;
+      root.querySelector('[data-field="type"]').dispatchEvent(new Event('input', { bubbles: true }));
+    };
+    try {
+      nameInput().value = 'blog';
+      nameInput().dispatchEvent(new Event('input', { bubbles: true }));
+      expect(types).toEqual([]);
+      pick('extension');
+      pick('extension');
+      pick('widget');
+      root.querySelector('[data-event="click:_reset:all"]').click();
+      expect(types).toEqual(['extension', 'widget', 'webapp']);
+    } finally {
+      document.body.removeEventListener('typechange', listener);
+      cleanup();
+    }
+  });
+
   it('docs links default to nutin.dev, and docs-url="" links to the host\'s own /docs', () => {
     const plain = mount();
     const host = mount({ docsUrl: '' });

@@ -1,5 +1,9 @@
 declare namespace Nutin {
-  interface AppEventMap {}
+  interface AppEventMap {
+    // The project type the home page's "Start building" snippets show: the one picked in the open
+    // configurator (its typechange event), else webapp.
+    'home:project-type': 'webapp' | 'extension' | 'widget';
+  }
 }
 
 // Prism
