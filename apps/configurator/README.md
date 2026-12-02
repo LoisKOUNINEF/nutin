@@ -22,8 +22,8 @@ The website loads the script only when a visitor clicks "Customize those command
 
 **Attributes**
 
-- `name`: the starting project name. Default: the CLI's own, `my-nutin-app`. "Reset all to defaults" goes back to it.
-- `docs-url`: where the docs links point, e.g. `/en` for a page on nutin.dev. Default: `https://www.nutin.dev`.
+- `name`: the starting project name. Default: `my-nutin-app`.
+- `docs-url`: where the docs links point. Default: `https://www.nutin.dev`.
 
 **Events** (on the element): `ready` once it has rendered, and `error` when it fails to start or a handler throws. Errors never reach the host page's `window.onerror`.
 
@@ -57,22 +57,22 @@ The website loads the script only when a visitor clicks "Customize those command
 
 ## Development
 
-Requires Node.js 24 or later. Run the commands from the monorepo's root with `-w nutin-configurator`, or from this folder.
+Requires Node.js 24 or later. Run the commands from the monorepo's root with `nutin-configurator`:
 
-- `npm run dev`: build and serve the demo page, with live reload.
-- `npm run serve`: the same, without live reload.
-- `npm run serve:prod`: the production build, with its size report.
+- `npm run ws:dev`: build and serve the demo page, with live reload.
+- `npm run ws:serve`: the same, without live reload.
+- `npm run ws:serve:prod`: the production build, with its size report.
 
 All three serve on port **9093**, so they can run next to the website (9090). The port is fixed in `package.json`.
 
-To work on it inside the website, run `npm run serve -w website` and one of the above. A dev build of the website loads `http://127.0.0.1:9093/widget.js`. The size panel needs `serve:prod`, since only a production build writes `widget-sizes.json`.
+To work on it inside the website, run `npm run ws:serve website` and one of the above. A dev build of the website loads `http://127.0.0.1:9093/widget.js`. The size panel needs `serve:prod` (only a production build writes `widget-sizes.json`).
 
 The dev server sends the same CORS headers as the production nginx, so the website can fetch the widget's files from the other port.
 
 ## Build and size
 
 - `npm run build`: build the widget.
-- `npm run build:prod`: build it for production, then write `dist/src/widget-sizes.json` (`tools/widget/write-sizes.js`).
+- `npm run build:prod`: build it for production (writes `dist/src/widget-sizes.json` (`tools/widget/write-sizes.js`)).
 - `npm run typecheck`: type-check it without building.
 - `npm run validate:widget`: check the production build and print `widget.js`'s size. It fails above `widget.budget` in `nutin.config.js`, which counts the JS and the bundled CSS.
 
@@ -85,17 +85,12 @@ The dev server sends the same CORS headers as the production nginx, so the websi
 ## Tests
 
 - `npm run testin-nutin`: build and run the tests.
-- `npm run testin-nutin:coverage`: the same, with coverage. The threshold is 90%.
+- `npm run testin-nutin:coverage`: the same, with coverage.
 
 `src/app/model/cli-options.test.js` checks the configurator's facts against the CLI's own code in `packages/nutin/lib` and its templates. It imports them from the monorepo, so a CLI change that the configurator doesn't follow fails here.
 
 ## Deployment
 
-- `npm run docker:build`, `npm run docker:run`: build and run the image.
-    - The build context is the monorepo's root, as for the website: `tools/docker/Dockerfile` runs `npm ci` for the workspace, then `build:prod`.
-    - The image serves `widget.js`, its files and `/health` on port 9093, with CORS, CORP and `Timing-Allow-Origin`.
-    - Anything else gets a 404, including the demo page.
-- `.github/workflows/deploy-configurator.yml` deploys on a push to `main` that changes this folder.
-    - It runs the tests and `validate:widget`, then builds the image and deploys it straight to production.
-    - `.github/workflows/stacks/configurator.yml` routes `widgets.nutin.dev/configurator/*` to it, stripping the `/configurator` prefix.
+- The image serves `widget.js`, its files and `/health` on port 9093, with CORS, CORP and `Timing-Allow-Origin`.
+- Anything else gets a 404, including the demo page.
 - **Order:** deploy the widget before a website release that embeds a new version of it. Until it's live, the website shows its default commands with a "Couldn't load" note.
