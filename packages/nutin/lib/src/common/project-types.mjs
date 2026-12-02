@@ -23,7 +23,7 @@ export const PROJECT_TYPES = {
     metaKeys: [],
     appEntry: 'main',
     scripts: {},
-    nextSteps: (packageManager) => [`${packageManager} run serve`],
+    nextSteps: (packageManager) => [`${packageManager} run dev # watch mode, port 9090. --port to use another port.`],
     excludes: [],
     incompatibleFeatures: {},
     offered: true,
@@ -55,7 +55,7 @@ export const PROJECT_TYPES = {
     contextExcludes: (context) => (context.extension === 'popup' ? ['src/extension/background.ts'] : []),
     incompatibleFeatures: {
       docker: 'an extension has no server to containerize',
-      markdown: 'its pages need the router, which extension pages don\'t use',
+      markdown: 'its pages need the router, which an extension doesn\'t have',
     },
     offered: true,
   },
@@ -76,10 +76,7 @@ export const PROJECT_TYPES = {
     appEntry: 'widgets',
     // The release check.
     scripts: { "validate:widget": 'node tools/widget/validate-widget.js' },
-    nextSteps: (packageManager) => [
-      `${packageManager} run dev`,
-      'The demo page (src/index.html) is a host page: the build ships dist/src/widget.js, which other sites include.',
-    ],
+    nextSteps: (packageManager) => [`${packageManager} run dev # watch mode, port 9090. --port to use another port.`],
     // widget.js keeps its name (host pages link to it): nothing to content-hash.
     // No favicon: host pages have their own, and the demo page asks for none.
     excludes: ['tools/builder/core/prod-bundle/hash-files.js', 'tools/builder/core/prod-bundle/content-hash.js', 'public/favicon.ico'],

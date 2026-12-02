@@ -40,7 +40,7 @@ function installNote(state: ConfiguratorState): string[] {
     ...(state.tailwind ? OPT_IN_PACKAGES.tailwind : []),
   ];
   if (packages.length === 0) return [];
-  return [`# The first build asks to install ${listOf(packages)}: answer yes, or run "${state.packageManager} run build -- -y" to install them without asking.`];
+  return [`# The first build asks to install ${listOf(packages)}:\n# answer yes, or run "${state.packageManager} run build -- -y".`];
 }
 
 // The type's next steps: commands as they are, explanations as shell comments.
@@ -48,20 +48,29 @@ function nextSteps(state: ConfiguratorState): string[] {
   return NEXT_STEPS[state.type](state.packageManager).map((step) => ('command' in step ? step.command : `# ${step.note}`));
 }
 
-// The whole sequence, one line each, for a state without problems (see projectOutputOf()).
-export function buildCommands(state: ConfiguratorState, configSnippet = buildConfigSnippet(state)): string[] {
-  return [
-    createCommand(state),
-    `cd ${state.name}`,
-    ...featureCommands(state),
-    ...(configSnippet ? ['# Then apply the nutin.config.js changes below.'] : []),
-    ...installNote(state),
-    ...nextSteps(state),
-  ];
+// The commands in three steps, like the website's "First steps": create the project, add its features
+// (from inside it, so the `cd` goes with them), then run it (the `cd` comes here when there's no feature
+// to add). The nutin.config.js changes show between features and run.
+export interface ProjectCommands {
+  create: string[];
+  // Empty when no feature is picked.
+  features: string[];
+  run: string[];
+}
+
+// The commands for a state without problems (see projectOutputOf()).
+export function buildCommands(state: ConfiguratorState): ProjectCommands {
+  const cd = `cd ${state.name}`;
+  const adds = featureCommands(state);
+  return {
+    create: [createCommand(state)],
+    features: adds.length > 0 ? [cd, ...adds] : [],
+    run: [...(adds.length > 0 ? [] : [cd]), ...installNote(state), ...nextSteps(state)],
+  };
 }
 
 export interface ProjectOutput {
-  commands: string[];
+  commands: ProjectCommands;
   // The nutin.config.js changes, or null when every key keeps its generated value.
   configSnippet: string | null;
 }
@@ -70,6 +79,5 @@ export interface ProjectOutput {
 // unchecked into shell lines, and the strings unescaped into the snippet's JavaScript.
 export function projectOutputOf(state: ConfiguratorState): ProjectOutput | null {
   if (hasProblems(problemsOf(state))) return null;
-  const configSnippet = buildConfigSnippet(state);
-  return { commands: buildCommands(state, configSnippet), configSnippet };
+  return { commands: buildCommands(state), configSnippet: buildConfigSnippet(state) };
 }

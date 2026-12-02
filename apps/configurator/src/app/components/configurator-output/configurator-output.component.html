@@ -1,17 +1,7 @@
 <div class="nutin-configurator__output">
-  ${nutinIf(config.output !== null, () => html`<div class="nutin-configurator__block">
-    <div class="nutin-configurator__block-header">
-      <h3 class="nutin-configurator__block-title" id="${config.uid}-commands">Commands</h3>
-      <button class="nutin-configurator__button" type="button" data-event="click:_copy:commands">Copy</button>
-    </div>
-    <pre class="nutin-configurator__pre" tabindex="0" aria-labelledby="${config.uid}-commands"><code data-language="bash">${config.output!.commands.join('\n')}</code></pre>
-  </div>
-  ${nutinIf(config.output!.configSnippet !== null, () => html`<div class="nutin-configurator__block">
-    <div class="nutin-configurator__block-header">
-      <h3 class="nutin-configurator__block-title" id="${config.uid}-config">nutin.config.js changes</h3>
-      <button class="nutin-configurator__button" type="button" data-event="click:_copy:config">Copy</button>
-    </div>
-    <pre class="nutin-configurator__pre" tabindex="0" aria-labelledby="${config.uid}-config"><code data-language="javascript">${config.output!.configSnippet}</code></pre>
-  </div>`)}`).nutinElse(html`<p class="nutin-configurator__problem">Fix the fields marked above to get the commands.</p>`)}
+  ${nutinIf(config.output !== null, () => html`${block(config.uid, 'create', 'Create the project', config.output!.commands.create)}
+  ${nutinIf(config.output!.commands.features.length > 0, () => block(config.uid, 'features', 'Add features', config.output!.commands.features))}
+  ${nutinIf(config.output!.configSnippet !== null, () => block(config.uid, 'config', 'Configure the project', [config.output!.configSnippet!], 'javascript'))}
+  ${block(config.uid, 'run', 'Run the project', config.output!.commands.run)}`).nutinElse(html`<p class="nutin-configurator__problem">Fix the fields marked above to get the commands.</p>`)}
   <p class="nutin-configurator__status" role="status" data-status></p>
 </div>

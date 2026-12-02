@@ -6,7 +6,8 @@ function mount(config = {}) {
   const configurator = new ConfiguratorComponent(target, config);
   configurator.render();
   const root = configurator.getElement();
-  const commands = () => root.querySelector('pre')?.textContent;
+  // Every block's lines, in order (create, features, config, run).
+  const commands = () => [...root.querySelectorAll('pre')].map((pre) => pre.textContent).join('\n');
   const nameInput = () => root.querySelector('[data-field="name"]');
   return { configurator, root, commands, nameInput, cleanup: () => { configurator.destroy(); target.remove(); } };
 }

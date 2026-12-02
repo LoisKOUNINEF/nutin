@@ -19,22 +19,29 @@ function withClipboard(writeText, run) {
 }
 
 describe('ConfiguratorOutputComponent', () => {
-  it('shows the commands, and no config block while nothing changed', () => {
-    const { blocks, cleanup } = mount();
+  it('shows create and run, and no features or config block while there are none', () => {
+    const { root, blocks, cleanup } = mount();
     try {
-      expect(blocks()).toEqual(['npx @nutin/cli my-nutin-app -p npm\ncd my-nutin-app\nnpm run serve']);
+      expect(blocks()).toEqual(['npx @nutin/cli my-nutin-app -p npm', 'cd my-nutin-app\nnpm run dev # watch mode, port 9090. --port to use another port.']);
+      expect([...root.querySelectorAll('h3')].map((h) => h.textContent)).toEqual(['Create the project', 'Run the project']);
     } finally {
       cleanup();
     }
   });
 
-  it('show() re-renders for a new state, with the config block when keys change', () => {
+  it('show() re-renders for a new state: create, features, config, run, in that order', () => {
     const { output, blocks, cleanup } = mount();
     try {
-      output.show({ ...defaultState(), trustedTypes: true });
-      expect(blocks().length).toBe(2);
-      expect(blocks()[1]).toContain('trustedTypes: true,');
-      expect([...output.getElement().querySelectorAll('pre code')].map((code) => code.dataset.language)).toEqual(['bash', 'javascript']);
+      output.show({ ...defaultState(), trustedTypes: true, features: ['docker'] });
+      const root = output.getElement();
+      expect([...root.querySelectorAll('h3')].map((h) => h.textContent)).toEqual(['Create the project', 'Add features', 'Configure the project', 'Run the project']);
+      expect(blocks()[1]).toBe('cd my-nutin-app\ngit add -A && git commit -m "Initial commit"\nnpx @nutin/cli add docker');
+      expect(blocks()[2]).toContain('trustedTypes: true,');
+      expect(blocks()[3]).toBe('npm run dev # watch mode, port 9090. --port to use another port.');
+      expect([...root.querySelectorAll('pre code')].map((code) => code.dataset.language)).toEqual(['bash', 'bash', 'javascript', 'bash']);
+      // Each <pre> is labelled by its own title.
+      expect([...root.querySelectorAll('pre')].map((pre) => root.querySelector(`#${pre.getAttribute('aria-labelledby')}`).textContent))
+        .toEqual(['Create the project', 'Add features', 'Configure the project', 'Run the project']);
     } finally {
       cleanup();
     }
@@ -51,19 +58,24 @@ describe('ConfiguratorOutputComponent', () => {
   });
 
   it('copy writes the block\'s text and says so', async () => {
-    const { root, status, cleanup } = mount({ ...defaultState(), tailwind: true });
+    const { root, status, cleanup } = mount({ ...defaultState(), tailwind: true, features: ['docker'] });
     const written = [];
+    const copy = async (key) => {
+      root.querySelector(`[data-event="click:_copy:${key}"]`).click();
+      await Promise.resolve(); await Promise.resolve();
+      return status();
+    };
     try {
       await withClipboard(async (text) => { written.push(text); }, async () => {
-        root.querySelector('[data-event="click:_copy:commands"]').click();
-        await Promise.resolve(); await Promise.resolve();
-        expect(status()).toBe('Copied the commands.');
-        root.querySelector('[data-event="click:_copy:config"]').click();
-        await Promise.resolve(); await Promise.resolve();
-        expect(status()).toBe('Copied the nutin.config.js changes.');
+        expect(await copy('create')).toBe('Copied the create command.');
+        expect(await copy('features')).toBe('Copied the feature commands.');
+        expect(await copy('config')).toBe('Copied the nutin.config.js changes.');
+        expect(await copy('run')).toBe('Copied the run commands.');
       });
-      expect(written[0].startsWith('npx @nutin/cli my-nutin-app -p npm\n')).toBe(true);
-      expect(written[1]).toContain('tailwind: true,');
+      expect(written[0]).toBe('npx @nutin/cli my-nutin-app -p npm');
+      expect(written[1]).toBe('cd my-nutin-app\ngit add -A && git commit -m "Initial commit"\nnpx @nutin/cli add docker');
+      expect(written[2]).toContain('tailwind: true,');
+      expect(written[3].endsWith('npm run dev # watch mode, port 9090. --port to use another port.')).toBe(true);
     } finally {
       cleanup();
     }

@@ -55,7 +55,7 @@ nutin-configurator {
 button.home-configurator__toggle {
   padding: map.get($spacings, smallest) map.get($spacings, medium);
   border: 1px solid var(--primary);
-  border-radius: map.get($border-radius, pill);
+  border-radius: map.get($border-radius, large);
   background-color: transparent;
   color: var(--primary);
   font-weight: 600;

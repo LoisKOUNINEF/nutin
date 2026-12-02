@@ -43,7 +43,7 @@ The website loads the script only when a visitor clicks "Customize those command
 - `src/app/model/`: the logic, with no DOM.
     - `cli-options.ts`: the CLI's facts: package managers, project types and surfaces, features and which types refuse them, the name rule, next steps, each type's `nutin.config.js` defaults.
     - `configurator-state.ts`: the visitor's choices, their problems, switching type, resetting a section.
-    - `build-commands.ts`: the commands. Features are `npx @nutin/cli add …` after a `git add -A && git commit` line, because `nutin-add` refuses a fresh project's uncommitted tree.
+    - `build-commands.ts`: the commands, in the website's "First steps" steps: create, add features (`cd` first), run (`cd` first when there's no feature). Features are `npx @nutin/cli add …` after a `git add -A && git commit` line, because `nutin-add` refuses a fresh project's uncommitted tree.
     - `config-snippet.ts`: the `nutin.config.js` excerpt, with only the keys that differ from the generated file.
     - `summaries.ts`: the choices line under each section's title.
     - `labels.ts`: the configurator's words and docs paths.
@@ -51,7 +51,7 @@ The website loads the script only when a visitor clicks "Customize those command
 - `src/app/components/`
     - `configurator`: the root, which holds the state, read from the attributes.
     - `configurator-form`: three foldable sections (Project, Features, Build options), each with "Reset to defaults", plus "Reset all to defaults". It's rendered once: typing never re-renders it.
-    - `configurator-output`: the commands and the config excerpt, each with a Copy button.
+    - `configurator-output`: "Create the project", "Add features" (when picked), "Configure the project" (the `nutin.config.js` changes, when any key differs), "Run the project": one code block each, each with a Copy button.
     - `size-report`, `size-report-body`: "What is this widget?": how it's built and embedded, then its size.
 - `src/index.html`: a demo host page with a light/dark toggle (not shipped).
 

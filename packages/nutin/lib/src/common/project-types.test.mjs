@@ -86,8 +86,8 @@ test('typeName, typeScripts, nextStepsOf: each type\'s own', () => {
   assert.deepEqual(Object.keys(typeScripts('widget')), ['validate:widget']);
   assert.ok(Object.keys(typeScripts('extension')).includes('lint:extension'));
   assert.deepEqual(typeScripts('webapp'), {});
-  assert.deepEqual(nextStepsOf('webapp', 'pnpm'), ['pnpm run serve']);
-  assert.equal(nextStepsOf('widget', 'npm')[0], 'npm run dev');
+  assert.deepEqual(nextStepsOf('webapp', 'pnpm'), ['pnpm run dev # watch mode, port 9090. --port to use another port.']);
+  assert.deepEqual(nextStepsOf('widget', 'npm'), ['npm run dev # watch mode, port 9090. --port to use another port.']);
 });
 
 test('typeMetaOf: only the type\'s own metaKeys', () => {

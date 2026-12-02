@@ -57,6 +57,8 @@
 
 - **`markdown` feature: the nav, content and landing components use `nutinIf()` and `nutinFor()`** instead of `cond ? html`…` : ''` and `.map()`, and show how to use them. Same markup. The exported render helpers keep their names and arguments, and `renderToc()` now always returns a `SafeHtml` (it could return `''`). `nutin-update` never changes `src/app/`, so existing projects keep their copies, which still work. Markdown chunks: about +280 B *(gzip)*. Apps without the feature are unchanged.
 
+- **`nutin-new`'s next steps: `run dev` for web apps and widgets.** A new web app's next step is now `npm run dev # watch mode, port 9090. --port to use another port.` (was `npm run serve`), with the chosen package manager. A widget's is the same line, without the demo page explanation. `nutin-add` now refuses `markdown` for an extension with "its pages need the router, which an extension doesn't have".
+
 - **No more `GETTING_STARTED.md`:** new projects no longer get it, and `README.md` no longer links to it: the docs are at [nutin.dev](https://www.nutin.dev). In an existing project, `nutin-update` lists it as no longer generated and leaves it in place: delete it.
 
 - **Generated docs per project type:** `AGENTS.md` and `README.md` share one text, and each type adds its own parts (`templates/types/<type>/partials/`, Handlebars partials).
