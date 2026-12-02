@@ -28,30 +28,81 @@ describe('PrismHighlighter', () => {
     expect(warnSpy.callCount).toBe(1);
   });
 
-  it('apply highlights every [data-highlight="prism"] target', () => {
-    const highlighted = [];
-    window.Prism = { highlightAllUnder: (el) => highlighted.push(el) };
-    document.body.innerHTML = '<pre data-highlight="prism"></pre><pre></pre><article data-highlight="prism"></article>';
+  it('apply highlights the code blocks of every [data-highlight="prism"] target, and only those', () => {
+    loadRealPrism();
+    document.body.innerHTML = '<pre data-highlight="prism"><code class="language-bash" id="a">npm run dev # a</code></pre>'
+      + '<pre><code class="language-bash" id="b">npm run dev # b</code></pre>'
+      + '<article data-highlight="prism"><pre><code class="language-bash" id="c">npm run dev # c</code></pre></article>';
 
     PrismHighlighter.apply();
-    expect(highlighted.map((el) => el.tagName)).toEqual(['PRE', 'ARTICLE']);
+    expect(['a', 'b', 'c'].map((id) => Boolean(document.getElementById(id).querySelector('.token.comment')))).toEqual([true, false, true]);
   });
 
   it('apply is scoped to the given root', () => {
-    const highlighted = [];
-    window.Prism = { highlightAllUnder: (el) => highlighted.push(el) };
-    document.body.innerHTML = '<pre data-highlight="prism"></pre><div id="root"><pre data-highlight="prism" id="inside"></pre></div>';
+    loadRealPrism();
+    document.body.innerHTML = '<pre data-highlight="prism"><code class="language-bash" id="outside">ls # x</code></pre>'
+      + '<div id="root"><pre data-highlight="prism"><code class="language-bash" id="inside">ls # x</code></pre></div>';
 
     PrismHighlighter.apply(document.getElementById('root'));
-    expect(highlighted.map((el) => el.id)).toEqual(['inside']);
+    expect(document.querySelector('#inside .token.comment') !== null).toBe(true);
+    expect(document.querySelector('#outside .token')).toBe(null);
   });
 
-  it('highlight highlights every code block inside the given element', () => {
-    const highlighted = [];
-    window.Prism = { highlightAllUnder: (el) => highlighted.push(el) };
+  it('highlight builds token spans with DOM calls, never through innerHTML, and keeps the text', () => {
+    loadRealPrism();
     const element = document.createElement('div');
+    const text = "const x = '<img src=x onerror=alert(1)>'; // done";
+    element.innerHTML = '<pre><code class="lang-js"></code></pre>';
+    element.querySelector('code').textContent = text;
+    document.body.append(element);
+
+    const descriptor = Object.getOwnPropertyDescriptor(Element.prototype, 'innerHTML');
+    const writes = [];
+    Object.defineProperty(Element.prototype, 'innerHTML', { ...descriptor, set(value) { writes.push(value); descriptor.set.call(this, value); } });
+    try {
+      PrismHighlighter.highlight(element);
+    } finally {
+      Object.defineProperty(Element.prototype, 'innerHTML', descriptor);
+    }
+    expect(writes).toEqual([]);
+    const code = element.querySelector('code');
+    expect(code.textContent).toBe(text);
+    expect(code.querySelector('img')).toBe(null);
+    expect(code.querySelector('.token.string').textContent).toBe("'<img src=x onerror=alert(1)>'");
+    expect(code.querySelector('.token.comment').textContent).toBe('// done');
+  });
+
+  it('highlight sets the language on the code and its pre, makes the pre focusable, and adds the toolbar and copy button', () => {
+    loadRealPrism();
+    const element = document.createElement('div');
+    element.innerHTML = '<pre><code class="language-bash">npm run build</code></pre><pre tabindex="-1"><code class="language-nginx">listen 80;</code></pre>';
+    document.body.append(element);
+
     PrismHighlighter.highlight(element);
-    expect(highlighted).toEqual([element]);
+    const [first, second] = element.querySelectorAll('pre');
+    expect(first.classList.contains('language-bash')).toBe(true);
+    expect(first.getAttribute('tabindex')).toBe('0');
+    expect(second.getAttribute('tabindex')).toBe('-1');
+    expect(first.parentElement.classList.contains('code-toolbar')).toBe(true);
+    expect(first.parentElement.querySelector('.toolbar .copy-to-clipboard-button') !== null).toBe(true);
+
+    // Again (a re-render's highlight): one toolbar per block.
+    PrismHighlighter.highlight(element);
+    expect(element.querySelectorAll('.code-toolbar').length).toBe(2);
+    expect(element.querySelectorAll('.copy-to-clipboard-button').length).toBe(2);
+  });
+
+  it('highlight leaves code without a grammar or text as it is, with the toolbar still added', () => {
+    loadRealPrism();
+    const element = document.createElement('div');
+    element.innerHTML = '<pre><code class="language-unknownlang">&lt;b&gt;x&lt;/b&gt;</code></pre><pre><code class="language-bash"></code></pre>';
+    document.body.append(element);
+
+    PrismHighlighter.highlight(element);
+    const [unknown, empty] = element.querySelectorAll('code');
+    expect(unknown.innerHTML).toBe('&lt;b&gt;x&lt;/b&gt;');
+    expect(empty.innerHTML).toBe('');
+    expect(element.querySelectorAll('.code-toolbar').length).toBe(2);
   });
 
   it('highlight warns and does nothing when Prism is not loaded', () => {
