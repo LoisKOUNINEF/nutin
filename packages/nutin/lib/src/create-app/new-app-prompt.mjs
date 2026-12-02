@@ -96,7 +96,7 @@ function resolveLegacyExtension({ type, surface, extension }) {
   return { type: 'extension', surface: extension };
 }
 
-function validateProjectName(input) {
+export function validateProjectName(input) {
   if (!input.trim()) return 'A project name is required.';
   if (!/^[a-z0-9-_]+$/.test(input)) {
     return 'Use only lowercase letters, numbers, hyphens and underscores.';

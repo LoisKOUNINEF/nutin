@@ -1,0 +1,53 @@
+// Theme: the host page sets these on the element (or an ancestor), e.g. from its own tokens.
+// The reset already reads --nutin-configurator-font and --nutin-configurator-color.
+$surface: var(--nutin-configurator-surface, #ffffff);
+$border: var(--nutin-configurator-border, #d0d7de);
+$accent: var(--nutin-configurator-accent, #2563eb);
+$muted: var(--nutin-configurator-muted, #57606a);
+$error: var(--nutin-configurator-error, #cf222e);
+$radius: var(--nutin-configurator-radius, 8px);
+
+.nutin-configurator__root {
+  display: grid;
+  gap: 16px;
+  padding: 16px;
+  border: 1px solid $border;
+  border-radius: $radius;
+  background: $surface;
+}
+
+// A class's display (flex, grid) would beat the browser's [hidden] rule.
+.nutin-configurator__root [hidden] {
+  display: none !important;
+}
+
+.nutin-configurator__label {
+  font-weight: 600;
+}
+
+.nutin-configurator__hint {
+  display: block;
+  margin: 0;
+  font-size: 0.875em;
+  color: $muted;
+}
+
+.nutin-configurator__problem {
+  margin: 0;
+  font-size: 0.875em;
+  color: $error;
+}
+
+.nutin-configurator__problem:empty {
+  display: none;
+}
+
+.nutin-configurator__link {
+  color: $accent;
+  font-size: 0.875em;
+}
+
+.nutin-configurator__code {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 0.875em;
+}

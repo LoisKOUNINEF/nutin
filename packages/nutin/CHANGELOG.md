@@ -133,6 +133,8 @@
 
 - **CLI templates are organized by project type:** a shared `base/`, `types/<type>/`, and `branches/` folders for the files that vary by type or feature. Generated projects are unchanged.
 
+- **`validateProjectName()` is exported** from `lib/src/create-app/new-app-prompt.mjs`, so the website's project configurator can test its name rule against the CLI's. Nothing else changes.
+
 ### Fixes
 
 - **Browser extensions: Firefox for Android's minimum version.** Firefox's manifest now sets `browser_specific_settings.gecko_android.strict_min_version` to `142.0`, the first Firefox for Android that reads `data_collection_permissions`. `web-ext lint` warned that the `140.0` minimum, which Android also used, predates it. Desktop Firefox stays at `140.0`, the ESR.

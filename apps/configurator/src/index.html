@@ -9,10 +9,34 @@
     <link rel="icon" href="data:," />
   </head>
   <body>
-    <nutin-configurator name="Ada"></nutin-configurator>
+    <p>
+      <button type="button" id="theme">Dark theme</button>
+      <span id="log" role="status"></span>
+    </p>
+    <nutin-configurator name="my-app"></nutin-configurator>
     <script>
-      // The host page's side: DOM events out of the element.
-      document.querySelector('nutin-configurator').addEventListener('greet', (event) => console.log('greet', event.detail));
+      // The host page's side: theme variables on the element, and the shell's events.
+      const configurator = document.querySelector('nutin-configurator');
+      const log = document.getElementById('log');
+      const themes = {
+        light: { surface: '#ffffff', border: '#d0d7de', accent: '#2563eb', muted: '#57606a', error: '#cf222e', 'code-bg': '#f6f8fa', color: '#1f2328' },
+        dark: { surface: '#0d1117', border: '#30363d', accent: '#58a6ff', muted: '#8b949e', error: '#f85149', 'code-bg': '#161b22', color: '#e6edf3' },
+      };
+      let dark = false;
+      const applyTheme = () => {
+        const theme = themes[dark ? 'dark' : 'light'];
+        document.body.style.background = dark ? '#010409' : '#f6f8fa';
+        document.body.style.color = theme.color;
+        Object.entries(theme).forEach(([name, value]) => configurator.style.setProperty(`--nutin-configurator-${name}`, value));
+      };
+      document.getElementById('theme').addEventListener('click', (event) => {
+        dark = !dark;
+        event.target.textContent = dark ? 'Light theme' : 'Dark theme';
+        applyTheme();
+      });
+      applyTheme();
+      configurator.addEventListener('ready', () => { log.textContent = 'ready'; });
+      configurator.addEventListener('error', (event) => { log.textContent = `error: ${event.detail.error}`; });
     </script>
   </body>
 </html>

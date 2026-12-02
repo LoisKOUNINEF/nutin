@@ -1,0 +1,86 @@
+$border: var(--nutin-configurator-border, #d0d7de);
+$accent: var(--nutin-configurator-accent, #2563eb);
+$error: var(--nutin-configurator-error, #cf222e);
+$surface: var(--nutin-configurator-surface, #ffffff);
+
+.nutin-configurator__form {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr));
+  gap: 16px;
+}
+
+.nutin-configurator__group {
+  display: grid;
+  align-content: start;
+  gap: 12px;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.nutin-configurator__legend {
+  padding: 0;
+  margin-bottom: 4px;
+  font-size: 1.125em;
+  font-weight: 700;
+}
+
+.nutin-configurator__choices {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.nutin-configurator__choices > .nutin-configurator__label {
+  padding: 0;
+  margin-bottom: 2px;
+}
+
+.nutin-configurator__field {
+  display: grid;
+  gap: 4px;
+}
+
+.nutin-configurator__choice {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  cursor: pointer;
+}
+
+.nutin-configurator__control {
+  flex: none;
+  margin: 0.2em 0 0;
+  accent-color: $accent;
+}
+
+.nutin-configurator__control:disabled,
+.nutin-configurator__control:disabled + .nutin-configurator__choice-text {
+  cursor: not-allowed;
+  opacity: 0.6;
+}
+
+.nutin-configurator__input {
+  box-sizing: border-box;
+  width: 100%;
+  padding: 6px 8px;
+  border: 1px solid $border;
+  border-radius: 6px;
+  background: $surface;
+  color: inherit;
+  font: inherit;
+}
+
+.nutin-configurator__input[aria-invalid="true"] {
+  border-color: $error;
+}
+
+.nutin-configurator__input:focus-visible,
+.nutin-configurator__control:focus-visible {
+  outline: 2px solid $accent;
+  outline-offset: 2px;
+}

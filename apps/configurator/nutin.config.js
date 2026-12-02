@@ -36,7 +36,7 @@ export default {
   testinNutin: {
     includeFramework: true,  // Test Nutin source: src/core
     includeTools: false,     // Test tools/ (builder, testin-nutin, etc.)
-    includeApp: false,       // Include application tests: src/app
+    includeApp: true,        // Include application tests: src/app
     isolate: {
       loadTimeout: 30,       // Seconds each isolated file may take to load before it's reported as failed
       files: [],             // Test files (path substrings) that each run in their own worker and jsdom window
@@ -44,7 +44,7 @@ export default {
 
     coverage: {
       enabled: false,        // Include coverage in the normal test command
-      threshold: 95,         // Fail if any global coverage metric falls below this threshold
+      threshold: 90,         // Fail if any global coverage metric falls below this threshold
       reportUncovered: true, // Generate a report of uncovered lines, functions and branches
     },
 

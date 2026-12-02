@@ -1,0 +1,56 @@
+import { WidgetComponent, html } from '../../../core/index.js';
+import { defaultState } from '../../model/configurator-state.js';
+import type { ConfiguratorState } from '../../model/configurator-state.js';
+import { ConfiguratorFormComponent } from '../configurator-form/configurator-form.component.js';
+import { ConfiguratorOutputComponent } from '../configurator-output/configurator-output.component.js';
+
+// <nutin-configurator name="my-app" docs-url="https://www.nutin.dev">
+// - name: the starting project name (my-app).
+// - docs-url: where the docs links point, without a trailing slash. "" links to the host's own /docs/....
+export const configuratorAttributes = { name: 'string', docsUrl: 'string' } as const;
+type ConfiguratorConfig = Nutin.WidgetConfig<typeof configuratorAttributes>;
+
+const DEFAULT_DOCS_URL = 'https://www.nutin.dev';
+
+const templateFn = () => html`__TEMPLATE_PLACEHOLDER__`;
+
+let instances = 0;
+
+// The root of each <nutin-configurator>: holds the visitor's choices, so a re-render (a changed
+// attribute) rebuilds the form from them instead of resetting it.
+export class ConfiguratorComponent extends WidgetComponent<ConfiguratorConfig> {
+  #uid = `nutin-configurator-${++instances}`;
+  #state: ConfiguratorState;
+  #output: ConfiguratorOutputComponent | undefined;
+
+  constructor(mountTarget: HTMLElement, config: ConfiguratorConfig) {
+    super({ templateFn, mountTarget, config });
+    this.#state = defaultState(config.name || undefined);
+  }
+
+  public override registerChildren(): Nutin.ComponentConfig[] {
+    return [{
+      selector: 'form',
+      factory: (element) => new ConfiguratorFormComponent(element, {
+        state: this.#state,
+        uid: this.#uid,
+        docsUrl: (this.config.docsUrl ?? DEFAULT_DOCS_URL).replace(/\/+$/, ''),
+        onChange: (state) => this.#onChange(state),
+      }),
+    }, {
+      selector: 'output',
+      factory: (element) => (this.#output = new ConfiguratorOutputComponent(element, { state: this.#state, uid: this.#uid })),
+    }];
+  }
+
+  // A new name attribute replaces the typed one; other choices stay.
+  public override onConfigChanged(config: ConfiguratorConfig, changed: string[]): void {
+    if (changed.includes('name') && config.name) this.#state = { ...this.#state, name: config.name };
+    super.onConfigChanged(config, changed);
+  }
+
+  #onChange(state: ConfiguratorState): void {
+    this.#state = state;
+    this.#output?.show(state);
+  }
+}

@@ -1,0 +1,114 @@
+<div class="nutin-configurator__form" data-event="input:_update">
+  <fieldset class="nutin-configurator__group">
+    <legend class="nutin-configurator__legend">Project</legend>
+
+    <div class="nutin-configurator__field">
+      <label class="nutin-configurator__label" for="${config.uid}-name">Name</label>
+      <input class="nutin-configurator__input" id="${config.uid}-name" type="text" data-field="name" value="${config.state.name}" autocomplete="off" autocapitalize="none" spellcheck="false" aria-describedby="${config.uid}-name-problem">
+      <p class="nutin-configurator__problem" id="${config.uid}-name-problem" data-problem="name"></p>
+      <p class="nutin-configurator__hint" data-types="widget">Starter tag: <code class="nutin-configurator__code" data-tag></code></p>
+    </div>
+
+    <fieldset class="nutin-configurator__choices">
+      <legend class="nutin-configurator__label">Type</legend>
+      ${nutinFor(PROJECT_TYPES, (type) => html`<label class="nutin-configurator__choice">
+        <input class="nutin-configurator__control" type="radio" name="${config.uid}-type" data-field="type" value="${type}" ${config.state.type === type && 'checked'}>
+        <span class="nutin-configurator__choice-text">${TYPE_LABELS[type].label}<span class="nutin-configurator__hint">${TYPE_LABELS[type].hint}</span></span>
+      </label>`)}
+      <a class="nutin-configurator__link" data-type-doc href="${config.docsUrl}${TYPE_LABELS[config.state.type].doc}" target="_blank" rel="noopener"></a>
+    </fieldset>
+
+    <fieldset class="nutin-configurator__choices" data-types="extension">
+      <legend class="nutin-configurator__label">Surface</legend>
+      ${nutinFor(EXTENSION_SURFACES, (surface) => html`<label class="nutin-configurator__choice">
+        <input class="nutin-configurator__control" type="radio" name="${config.uid}-surface" data-field="surface" value="${surface}" ${config.state.surface === surface && 'checked'}>
+        <span class="nutin-configurator__choice-text">${SURFACE_LABELS[surface]}</span>
+      </label>`)}
+    </fieldset>
+
+    <fieldset class="nutin-configurator__choices">
+      <legend class="nutin-configurator__label">Language</legend>
+      <label class="nutin-configurator__choice">
+        <input class="nutin-configurator__control" type="radio" name="${config.uid}-lang" data-field="lang" value="ts" ${config.state.lang === 'ts' && 'checked'}>
+        <span class="nutin-configurator__choice-text">TypeScript</span>
+      </label>
+      <label class="nutin-configurator__choice">
+        <input class="nutin-configurator__control" type="radio" name="${config.uid}-lang" data-field="lang" value="js" ${config.state.lang === 'js' && 'checked'}>
+        <span class="nutin-configurator__choice-text">JavaScript</span>
+      </label>
+    </fieldset>
+
+    <fieldset class="nutin-configurator__choices">
+      <legend class="nutin-configurator__label">Package manager</legend>
+      ${nutinFor(PACKAGE_MANAGERS, (packageManager) => html`<label class="nutin-configurator__choice">
+        <input class="nutin-configurator__control" type="radio" name="${config.uid}-pm" data-field="packageManager" value="${packageManager}" ${config.state.packageManager === packageManager && 'checked'}>
+        <span class="nutin-configurator__choice-text">${PACKAGE_MANAGER_LABELS[packageManager]}</span>
+      </label>`)}
+    </fieldset>
+  </fieldset>
+
+  <fieldset class="nutin-configurator__group">
+    <legend class="nutin-configurator__legend">Features</legend>
+    ${nutinFor(FEATURES, (feature) => html`<label class="nutin-configurator__choice">
+      <input class="nutin-configurator__control" type="checkbox" data-field="features" value="${feature}" aria-describedby="${config.uid}-${feature}-note" ${config.state.features.includes(feature) && 'checked'}>
+      <span class="nutin-configurator__choice-text">${FEATURE_LABELS[feature].label}<span class="nutin-configurator__hint" id="${config.uid}-${feature}-note" data-feature-note="${feature}"></span></span>
+    </label>`)}
+    <a class="nutin-configurator__link" href="${config.docsUrl}${DOCS.features}" target="_blank" rel="noopener">How features are added</a>
+  </fieldset>
+
+  <fieldset class="nutin-configurator__group">
+    <legend class="nutin-configurator__legend">Build options</legend>
+
+    <label class="nutin-configurator__choice">
+      <input class="nutin-configurator__control" type="checkbox" data-field="tailwind" ${config.state.tailwind && 'checked'}>
+      <span class="nutin-configurator__choice-text">Tailwind CSS v4</span>
+    </label>
+
+    <div class="nutin-configurator__field" data-types="webapp">
+      <label class="nutin-configurator__label" for="${config.uid}-i18n">Languages</label>
+      <input class="nutin-configurator__input" id="${config.uid}-i18n" type="text" data-field="i18n" value="${config.state.i18n.join(', ')}" placeholder="en, fr" autocomplete="off" autocapitalize="none" spellcheck="false" aria-describedby="${config.uid}-i18n-hint ${config.uid}-i18n-problem">
+      <p class="nutin-configurator__hint" id="${config.uid}-i18n-hint">The default language first. Empty: i18n off.</p>
+      <p class="nutin-configurator__problem" id="${config.uid}-i18n-problem" data-problem="i18n"></p>
+    </div>
+
+    <label class="nutin-configurator__choice" data-types="webapp">
+      <input class="nutin-configurator__control" type="checkbox" data-field="generateSEOFiles" ${config.state.generateSEOFiles && 'checked'}>
+      <span class="nutin-configurator__choice-text">SEO files<span class="nutin-configurator__hint">Per-route HTML, robots.txt and sitemap.xml.</span></span>
+    </label>
+
+    <label class="nutin-configurator__choice" data-types="webapp extension">
+      <input class="nutin-configurator__control" type="checkbox" data-field="trustedTypes" ${config.state.trustedTypes && 'checked'}>
+      <span class="nutin-configurator__choice-text">Trusted Types<span class="nutin-configurator__hint">For a CSP with require-trusted-types-for 'script'.</span></span>
+    </label>
+
+    <fieldset class="nutin-configurator__choices" data-types="widget">
+      <legend class="nutin-configurator__label">Encapsulation</legend>
+      <label class="nutin-configurator__choice">
+        <input class="nutin-configurator__control" type="radio" name="${config.uid}-encapsulation" data-field="encapsulation" value="light" ${config.state.encapsulation === 'light' && 'checked'}>
+        <span class="nutin-configurator__choice-text">Light DOM<span class="nutin-configurator__hint">Styles scoped under the tag.</span></span>
+      </label>
+      <label class="nutin-configurator__choice">
+        <input class="nutin-configurator__control" type="radio" name="${config.uid}-encapsulation" data-field="encapsulation" value="shadow" ${config.state.encapsulation === 'shadow' && 'checked'}>
+        <span class="nutin-configurator__choice-text">Shadow DOM<span class="nutin-configurator__hint">The host page's styles can't reach in.</span></span>
+      </label>
+    </fieldset>
+
+    <div class="nutin-configurator__field" data-types="widget">
+      <label class="nutin-configurator__label" for="${config.uid}-global">Global name</label>
+      <input class="nutin-configurator__input" id="${config.uid}-global" type="text" data-field="globalName" value="${config.state.globalName || ''}" placeholder="NutinWidgets" autocomplete="off" autocapitalize="none" spellcheck="false" aria-describedby="${config.uid}-global-hint ${config.uid}-global-problem">
+      <p class="nutin-configurator__hint" id="${config.uid}-global-hint">For host pages that mount from script. Empty: none.</p>
+      <p class="nutin-configurator__problem" id="${config.uid}-global-problem" data-problem="globalName"></p>
+    </div>
+
+    <fieldset class="nutin-configurator__choices" data-types="extension" aria-describedby="${config.uid}-browsers-problem">
+      <legend class="nutin-configurator__label">Browsers</legend>
+      ${nutinFor(EXTENSION_BROWSERS, (browser) => html`<label class="nutin-configurator__choice">
+        <input class="nutin-configurator__control" type="checkbox" data-field="browsers" value="${browser}" ${config.state.browsers.includes(browser) && 'checked'}>
+        <span class="nutin-configurator__choice-text">${BROWSER_LABELS[browser]}</span>
+      </label>`)}
+      <p class="nutin-configurator__problem" id="${config.uid}-browsers-problem" data-problem="browsers"></p>
+    </fieldset>
+
+    <a class="nutin-configurator__link" href="${config.docsUrl}${DOCS.options}" target="_blank" rel="noopener">All nutin.config.js options</a>
+  </fieldset>
+</div>
