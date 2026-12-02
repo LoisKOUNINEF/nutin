@@ -1,0 +1,12 @@
+{
+  "version": "3.2.0",
+  "packageManager": "npm",
+  "lang": "ts",
+  "type": "widget",
+  "extension": false,
+  "widgetTag": "nutin-configurator",
+  "features": {
+    "docker": true,
+    "markdown": false
+  }
+}
