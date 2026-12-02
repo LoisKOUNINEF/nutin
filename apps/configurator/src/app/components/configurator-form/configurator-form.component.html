@@ -61,7 +61,7 @@
       <input class="nutin-configurator__control" type="checkbox" data-field="features" value="${feature}" aria-describedby="${config.uid}-${feature}-note" ${config.state.features.includes(feature) && 'checked'}>
       <span class="nutin-configurator__choice-text">${FEATURE_LABELS[feature].label}<span class="nutin-configurator__hint" id="${config.uid}-${feature}-note" data-feature-note="${feature}"></span></span>
     </label>`)}
-    <a class="nutin-configurator__link" href="${config.docsUrl}${DOCS.features}" target="_blank" rel="noopener">How features are added</a>
+    <a class="nutin-configurator__link" href="${config.docsUrl}${DOCS.features}" target="_blank" rel="noopener">How do I add a feature?</a>
     <button class="nutin-configurator__button nutin-configurator__reset" type="button" data-event="click:_reset:features">Reset<span class="nutin-configurator__visually-hidden"> features</span> to defaults</button>
     </fieldset>
   </details>
@@ -91,7 +91,7 @@
       <span class="nutin-configurator__choice-text">SEO files<span class="nutin-configurator__hint">Per-route HTML, robots.txt and sitemap.xml.</span></span>
     </label>
 
-    <label class="nutin-configurator__choice" data-types="webapp extension">
+    <label class="nutin-configurator__choice" data-types="webapp widget">
       <input class="nutin-configurator__control" type="checkbox" data-field="trustedTypes" ${config.state.trustedTypes && 'checked'}>
       <span class="nutin-configurator__choice-text">Trusted Types<span class="nutin-configurator__hint">For a CSP with require-trusted-types-for 'script'.</span></span>
     </label>
@@ -120,7 +120,7 @@
       <p class="nutin-configurator__problem" id="${config.uid}-browsers-problem" data-problem="browsers"></p>
     </fieldset>
 
-    <a class="nutin-configurator__link" href="${config.docsUrl}${DOCS.options}" target="_blank" rel="noopener">All nutin.config.js options</a>
+    <a class="nutin-configurator__link" href="${config.docsUrl}${DOCS.options}" target="_blank" rel="noopener">How do I configure Nutin?</a>
     <button class="nutin-configurator__button nutin-configurator__reset" type="button" data-event="click:_reset:build">Reset<span class="nutin-configurator__visually-hidden"> build options</span> to defaults</button>
     </fieldset>
   </details>

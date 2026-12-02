@@ -170,6 +170,6 @@ export class ConfiguratorFormComponent extends Component<HTMLElement, Configurat
 
     const typeDoc = root.querySelector<HTMLAnchorElement>('[data-type-doc]')!;
     typeDoc.href = `${this.config.docsUrl}${TYPE_LABELS[state.type].doc}`;
-    typeDoc.textContent = `How to create a ${TYPE_LABELS[state.type].label.toLowerCase()}`;
+    typeDoc.textContent = `How do I create a ${TYPE_LABELS[state.type].label.toLowerCase()}?`;
   }
 }
