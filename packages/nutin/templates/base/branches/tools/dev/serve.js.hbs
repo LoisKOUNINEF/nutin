@@ -41,6 +41,13 @@ const MIME_TYPES = {
   '.ogg': 'audio/ogg',
   '.pdf': 'application/pdf',
 };
+{{#if widget}}
+
+// Host pages on other origins embed the widget, in dev too: like the docker feature's cors.conf,
+// its files are readable from anywhere (fetch(), fonts, <script crossorigin>), and loadable
+// under a host page's Cross-Origin-Embedder-Policy.
+const CORS_HEADERS = { 'Access-Control-Allow-Origin': '*', 'Cross-Origin-Resource-Policy': 'cross-origin' };
+{{/if}}
 
 let port;
 try {
@@ -85,7 +92,7 @@ function wantsHtml(req) {
 }
 
 function send(res, status, body, headers = {}) {
-  res.writeHead(status, { 'Cache-Control': 'no-store', ...headers });
+  res.writeHead(status, { 'Cache-Control': 'no-store',{{#if widget}} ...CORS_HEADERS,{{/if}} ...headers });
   res.end(body);
 }
 

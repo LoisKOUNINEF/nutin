@@ -1,3 +1,4 @@
 - `{{packageManager}} run serve`: build and serve the demo host page (`src/index.html`)
 - `{{packageManager}} run dev`: the same, with live reload
 - Both serve on port 9090 by default. Pass `-- --port 3000` (or set `PORT=3000`) to change it
+- Like the docker feature's nginx, they send `Access-Control-Allow-Origin: *` and `Cross-Origin-Resource-Policy: cross-origin`: a host page on another origin can load the widget's files (a `fetch()` of an asset, fonts), not only run `widget.js`

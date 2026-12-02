@@ -42,6 +42,11 @@ const MIME_TYPES = {
   '.pdf': 'application/pdf',
 };
 
+// Host pages on other origins embed the widget, in dev too: like the docker feature's cors.conf,
+// its files are readable from anywhere (fetch(), fonts, <script crossorigin>), and loadable
+// under a host page's Cross-Origin-Embedder-Policy.
+const CORS_HEADERS = { 'Access-Control-Allow-Origin': '*', 'Cross-Origin-Resource-Policy': 'cross-origin' };
+
 let port;
 try {
   port = resolvePort(); // --port <n> or PORT env, defaults to 9090
@@ -85,7 +90,7 @@ function wantsHtml(req) {
 }
 
 function send(res, status, body, headers = {}) {
-  res.writeHead(status, { 'Cache-Control': 'no-store', ...headers });
+  res.writeHead(status, { 'Cache-Control': 'no-store', ...CORS_HEADERS, ...headers });
   res.end(body);
 }
 
