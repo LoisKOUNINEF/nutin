@@ -1,4 +1,4 @@
-# How do I create an app?
+# How do I create a web app?
 
 ```bash
 nutin-new                # asks for the project's name and package manager

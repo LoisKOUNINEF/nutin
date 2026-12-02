@@ -5,7 +5,7 @@ import type {
 // The configurator's words. Doc paths are relative to the docs-url attribute (https://www.nutin.dev by default).
 
 export const TYPE_LABELS: Record<ProjectType, { label: string; hint: string; doc: string }> = {
-  webapp: { label: 'Web app', hint: 'Router, views, i18n and SEO pages.', doc: '/docs/cli/create-an-app' },
+  webapp: { label: 'Web app', hint: 'Router, views, i18n and SEO pages.', doc: '/docs/cli/create-a-web-app' },
   extension: { label: 'Browser extension', hint: 'A side panel or popup for Chrome and Firefox.', doc: '/docs/cli/create-a-browser-extension' },
   widget: { label: 'Widget', hint: 'Custom elements other sites embed with one script.', doc: '/docs/cli/create-a-widget' },
 };

@@ -26,7 +26,7 @@ describe('ConfiguratorFormComponent', () => {
       expect(shown('[data-field="i18n"]')).toBe(true);
       expect(shown('[data-field="surface"]')).toBe(false);
       expect(shown('[data-field="globalName"]')).toBe(false);
-      expect(root.querySelector('[data-type-doc]').getAttribute('href')).toBe('https://docs.example/docs/cli/create-an-app');
+      expect(root.querySelector('[data-type-doc]').getAttribute('href')).toBe('https://docs.example/docs/cli/create-a-web-app');
       expect(root.querySelector('[data-feature-note="docker"]').textContent).toBe('An nginx image with security headers.');
     } finally {
       cleanup();

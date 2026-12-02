@@ -58,7 +58,7 @@ describe('ConfiguratorComponent', () => {
       root.querySelector('[data-field="lang"][value="js"]').dispatchEvent(new Event('input', { bubbles: true }));
       configurator.onConfigChanged({ docsUrl: 'https://docs.example/' }, ['docsUrl']);
       expect(root.querySelector('[data-field="lang"][value="js"]').checked).toBe(true);
-      expect(root.querySelector('[data-type-doc]').getAttribute('href')).toBe('https://docs.example/docs/cli/create-an-app');
+      expect(root.querySelector('[data-type-doc]').getAttribute('href')).toBe('https://docs.example/docs/cli/create-a-web-app');
       configurator.onConfigChanged({ name: 'shop' }, ['name']);
       expect(nameInput().value).toBe('shop');
       expect(commands().split('\n')[0]).toBe('npx @nutin/cli shop -p npm --js-only');
@@ -71,8 +71,8 @@ describe('ConfiguratorComponent', () => {
     const plain = mount();
     const host = mount({ docsUrl: '' });
     try {
-      expect(plain.root.querySelector('[data-type-doc]').getAttribute('href')).toBe('https://www.nutin.dev/docs/cli/create-an-app');
-      expect(host.root.querySelector('[data-type-doc]').getAttribute('href')).toBe('/docs/cli/create-an-app');
+      expect(plain.root.querySelector('[data-type-doc]').getAttribute('href')).toBe('https://www.nutin.dev/docs/cli/create-a-web-app');
+      expect(host.root.querySelector('[data-type-doc]').getAttribute('href')).toBe('/docs/cli/create-a-web-app');
     } finally {
       plain.cleanup();
       host.cleanup();
