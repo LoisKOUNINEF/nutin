@@ -6,16 +6,15 @@ export interface SizeReportBodyConfig {
   status: 'idle' | 'loading' | 'ready' | 'failed';
   report?: SizesReport;
   transfer?: Transfer;
-  reportBytes?: number;
 }
 
 interface Row {
   label: string;
   sizes: Sizes;
-  total?: boolean;
+  total?: boolean; // widget.js: its Brotli size is the headline
 }
 
-// widget.js, then its JS and CSS apart (when the build could tell them apart), then the assets.
+// widget.js, then its JS and CSS apart (when the build could tell them apart).
 export function rowsOf(report: SizesReport): Row[] {
   const parts: Row[] = report.split ? [{ label: 'JS', sizes: report.js }, { label: 'CSS', sizes: report.css }] : [];
   return [{ label: 'widget.js', sizes: report.widgetJs, total: true }, ...parts];

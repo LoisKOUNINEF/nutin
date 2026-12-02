@@ -22,8 +22,8 @@ describe('ConfiguratorFormComponent', () => {
     const { field, shown, root, cleanup } = mount({ ...defaultState('shop'), packageManager: 'pnpm' });
     try {
       expect(field('name').value).toBe('shop');
-      expect(field('type', 'webapp').checked).toBe(true);
-      expect(field('packageManager', 'pnpm').checked).toBe(true);
+      expect(field('type').value).toBe('webapp');
+      expect(field('packageManager').value).toBe('pnpm');
       expect(shown('[data-field="i18n"]')).toBe(true);
       expect(shown('[data-field="surface"]')).toBe(false);
       expect(shown('[data-field="globalName"]')).toBe(false);
@@ -34,11 +34,42 @@ describe('ConfiguratorFormComponent', () => {
     }
   });
 
-  it('ids and radio names carry the uid, so two forms on a page stay apart', () => {
+  it('ids carry the uid, so two forms on a page stay apart', () => {
     const { field, cleanup } = mount();
     try {
       expect(field('name').id).toBe('cfg-test-name');
-      expect(field('type', 'widget').name).toBe('cfg-test-type');
+      expect(field('type').id).toBe('cfg-test-type');
+    } finally {
+      cleanup();
+    }
+  });
+
+  it('the type and encapsulation selects show only the chosen option\'s hint, updated as it changes', () => {
+    const { field, input, last, root, cleanup } = mount();
+    const hint = (name) => root.querySelector(`[data-${name}-hint]`).textContent;
+    try {
+      expect(hint('type')).toBe('Router, views, i18n and SEO pages.');
+      expect(field('type').getAttribute('aria-describedby')).toBe('cfg-test-type-hint');
+      field('type').value = 'widget';
+      input(field('type'));
+      expect(hint('type')).toBe('Custom elements other sites embed with one script.');
+      expect(hint('encapsulation')).toBe('Styles scoped under the tag.');
+      field('encapsulation').value = 'shadow';
+      input(field('encapsulation'));
+      expect(last().encapsulation).toBe('shadow');
+      expect(hint('encapsulation')).toBe('The host page\'s styles can\'t reach in.');
+      root.querySelector('[data-event="click:_reset:all"]').click();
+      expect([field('type').value, hint('type'), field('encapsulation').value, hint('encapsulation')])
+        .toEqual(['webapp', 'Router, views, i18n and SEO pages.', 'light', 'Styles scoped under the tag.']);
+    } finally {
+      cleanup();
+    }
+  });
+
+  it('build options start with the languages', () => {
+    const { root, cleanup } = mount();
+    try {
+      expect(root.querySelectorAll('details')[2].querySelector('[data-field]').dataset.field).toBe('i18n');
     } finally {
       cleanup();
     }
@@ -65,8 +96,8 @@ describe('ConfiguratorFormComponent', () => {
   it('switching to extension: its fields show, refused features are unchecked and disabled with the CLI\'s reason', () => {
     const { field, input, last, shown, root, cleanup } = mount({ ...defaultState(), features: ['docker', 'markdown'] });
     try {
-      field('type', 'extension').checked = true;
-      input(field('type', 'extension'));
+      field('type').value = 'extension';
+      input(field('type'));
       expect(last().type).toBe('extension');
       expect(last().features).toEqual([]);
       expect(field('features', 'docker').checked).toBe(false);
@@ -84,8 +115,8 @@ describe('ConfiguratorFormComponent', () => {
   it('switching to widget: trustedTypes takes its default, docker stays, the starter tag shows', () => {
     const { field, input, last, shown, root, cleanup } = mount({ ...defaultState('shop'), features: ['docker'] });
     try {
-      field('type', 'widget').checked = true;
-      input(field('type', 'widget'));
+      field('type').value = 'widget';
+      input(field('type'));
       expect(last().trustedTypes).toBe(true);
       expect(field('trustedTypes').checked).toBe(true);
       expect(last().features).toEqual(['docker']);
@@ -127,15 +158,15 @@ describe('ConfiguratorFormComponent', () => {
     };
     const { field, input, changes, cleanup } = mount(state);
     try {
-      expect(field('lang', 'js').checked).toBe(true);
-      expect(field('surface', 'popup').checked).toBe(true);
+      expect(field('lang').value).toBe('js');
+      expect(field('surface').value).toBe('popup');
       expect(field('features', 'docker').checked).toBe(true);
       expect(field('tailwind').checked).toBe(true);
       expect(field('i18n').value).toBe('en, fr');
       expect(field('generateSEOFiles').checked).toBe(true);
       expect(field('trustedTypes').checked).toBe(false);
       expect(field('globalName').value).toBe('Shop');
-      expect(field('encapsulation', 'shadow').checked).toBe(true);
+      expect(field('encapsulation').value).toBe('shadow');
       expect(field('browsers', 'chrome').checked).toBe(false);
       // Read back, the form is the same state: no change to report.
       input(field('name'));
@@ -194,15 +225,15 @@ describe('ConfiguratorFormComponent', () => {
     try {
       field('name').value = 'shop';
       input(field('name'));
-      field('packageManager', 'bun').checked = true;
-      input(field('packageManager', 'bun'));
+      field('packageManager').value = 'bun';
+      input(field('packageManager'));
       field('features', 'docker').checked = true;
       input(field('features', 'docker'));
       field('tailwind').checked = true;
       field('i18n').value = 'en, fr';
       input(field('i18n'));
-      field('type', 'widget').checked = true;
-      input(field('type', 'widget'));
+      field('type').value = 'widget';
+      input(field('type'));
       field('globalName').value = 'Shop';
       input(field('globalName'));
 
@@ -221,14 +252,14 @@ describe('ConfiguratorFormComponent', () => {
 
       click('project');
       expect([last().name, last().type, last().packageManager]).toEqual(['my-nutin-app', 'webapp', 'npm']);
-      expect([field('name').value, field('type', 'webapp').checked, field('packageManager', 'npm').checked]).toEqual(['', true, true]);
+      expect([field('name').value, field('type').value, field('packageManager').value]).toEqual(['', 'webapp', 'npm']);
       expect(last().trustedTypes).toBe(false);
       expect(field('trustedTypes').checked).toBe(false);
       expect(root.querySelector('[data-field="i18n"]').closest('[hidden]')).toBe(null);
       expect(root.querySelector('[data-summary="project"]').textContent).toBe('my-nutin-app · Web app · TypeScript · npm');
 
-      field('lang', 'js').checked = true;
-      input(field('lang', 'js'));
+      field('lang').value = 'js';
+      input(field('lang'));
       expect(status()).toEqual({});
     } finally {
       cleanup();
@@ -300,13 +331,13 @@ describe('ConfiguratorFormComponent', () => {
   it('a hidden option doesn\'t enable a Reset: a widget\'s global name, once back to a web app', () => {
     const { field, input, root, cleanup } = mount();
     try {
-      field('type', 'widget').checked = true;
-      input(field('type', 'widget'));
+      field('type').value = 'widget';
+      input(field('type'));
       field('globalName').value = 'Shop';
       input(field('globalName'));
       expect(root.querySelector('[data-reset="build"]').disabled).toBe(false);
-      field('type', 'webapp').checked = true;
-      input(field('type', 'webapp'));
+      field('type').value = 'webapp';
+      input(field('type'));
       expect(root.querySelector('[data-reset="build"]').disabled).toBe(true);
       expect(root.querySelector('[data-reset="project"]').disabled).toBe(true);
     } finally {

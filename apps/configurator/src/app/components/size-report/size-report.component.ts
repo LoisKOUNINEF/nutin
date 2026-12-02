@@ -39,10 +39,9 @@ export class SizeReportComponent extends Component<HTMLElement, SizeReportConfig
     try {
       const response = await fetch(assetUrl('widget-sizes.json'));
       if (!response.ok) throw new Error(`widget-sizes.json: HTTP ${response.status}`);
-      const text = await response.text();
-      const report = JSON.parse(text) as SizesReport;
+      const report = await response.json() as SizesReport;
       const entry = performance.getEntriesByName(assetUrl('widget.js'), 'resource')[0] as PerformanceResourceTiming | undefined;
-      this.#body!.show({ status: 'ready', report, transfer: transferOf(entry), reportBytes: new TextEncoder().encode(text).length });
+      this.#body!.show({ status: 'ready', report, transfer: transferOf(entry) });
     } catch {
       // Opening the panel again retries.
       this.#requested = false;

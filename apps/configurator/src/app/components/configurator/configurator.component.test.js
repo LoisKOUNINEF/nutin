@@ -43,8 +43,8 @@ describe('ConfiguratorComponent', () => {
       nameInput().value = 'blog';
       nameInput().dispatchEvent(new Event('input', { bubbles: true }));
       expect(commands().split('\n')[1]).toBe('cd blog');
-      root.querySelector('[data-field="type"][value="widget"]').checked = true;
-      root.querySelector('[data-field="type"][value="widget"]').dispatchEvent(new Event('input', { bubbles: true }));
+      root.querySelector('[data-field="type"]').value = 'widget';
+      root.querySelector('[data-field="type"]').dispatchEvent(new Event('input', { bubbles: true }));
       expect(commands().split('\n')[0]).toBe('npx @nutin/cli blog -p npm --type widget');
     } finally {
       cleanup();
@@ -54,10 +54,10 @@ describe('ConfiguratorComponent', () => {
   it('an attribute change re-renders from the visitor\'s choices; a new name replaces the typed one', () => {
     const { configurator, root, commands, nameInput, cleanup } = mount();
     try {
-      root.querySelector('[data-field="lang"][value="js"]').checked = true;
-      root.querySelector('[data-field="lang"][value="js"]').dispatchEvent(new Event('input', { bubbles: true }));
+      root.querySelector('[data-field="lang"]').value = 'js';
+      root.querySelector('[data-field="lang"]').dispatchEvent(new Event('input', { bubbles: true }));
       configurator.onConfigChanged({ docsUrl: 'https://docs.example/' }, ['docsUrl']);
-      expect(root.querySelector('[data-field="lang"][value="js"]').checked).toBe(true);
+      expect(root.querySelector('[data-field="lang"]').value).toBe('js');
       expect(root.querySelector('[data-type-doc]').getAttribute('href')).toBe('https://docs.example/docs/cli/create-a-web-app');
       configurator.onConfigChanged({ name: 'shop' }, ['name']);
       expect(nameInput().value).toBe('shop');

@@ -1,8 +1,8 @@
 #!/usr/bin/env node
 
 // After the production build: writes dist/src/widget-sizes.json, widget.js's own sizes, which the
-// configurator's "What this widget weighs" panel loads when it's opened. The same figures as
-// validate:widget (widget-budget.js): all of widget.js, its JS and CSS apart, and dist/src/assets/.
+// configurator's "What is this widget?" panel loads when it's opened. The same figures as
+// validate:widget (widget-budget.js): all of widget.js, and its JS and CSS apart.
 // No timestamp: the same build gives the same file.
 import fs from 'fs';
 import path from 'path';

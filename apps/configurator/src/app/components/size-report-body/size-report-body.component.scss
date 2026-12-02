@@ -3,7 +3,6 @@
 .nutin-configurator__sizes-body {
   display: grid;
   gap: 8px;
-  padding-top: 8px;
   overflow-x: auto;
 }
 
@@ -12,11 +11,6 @@
   font-size: 0.875em;
   font-variant-numeric: tabular-nums;
   max-width: 80ch;
-}
-
-.nutin-configurator__caption {
-  text-align: left;
-  font-weight: 600;
 }
 
 .nutin-configurator__table th,

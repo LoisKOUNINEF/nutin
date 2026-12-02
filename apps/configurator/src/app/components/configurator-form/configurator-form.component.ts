@@ -15,7 +15,7 @@ export interface ConfiguratorFormConfig {
   state: ConfiguratorState;
   // What the Reset buttons go back to: the starting state.
   defaults: ConfiguratorState;
-  // Prefixes the ids and radio names: several configurators can share a page.
+  // Prefixes the ids: several configurators can share a page.
   uid: string;
   docsUrl: string;
   onChange: (state: ConfiguratorState) => void;
@@ -32,8 +32,8 @@ const RESET_MESSAGES: Record<Section | 'all', string> = {
 };
 
 // The controls, by how each shows its state's value (#writeBack()).
-type TextField = 'name' | 'i18n' | 'globalName';
-type ChoiceField = 'packageManager' | 'lang' | 'type' | 'surface' | 'encapsulation' | 'features' | 'browsers';
+type ValueField = 'name' | 'i18n' | 'globalName' | 'packageManager' | 'lang' | 'type' | 'surface' | 'encapsulation';
+type ChoiceField = 'features' | 'browsers';
 type FlagField = 'tailwind' | 'generateSEOFiles' | 'trustedTypes';
 
 // The form is rendered once, from the state: typing never re-renders it (focus and caret stay).
@@ -89,8 +89,9 @@ export class ConfiguratorFormComponent extends Component<HTMLElement, Configurat
     return [...this.element.querySelectorAll<HTMLInputElement>(`[data-field="${field}"]`)];
   }
 
+  // A text input's or a select's value.
   #value(field: string): string {
-    return this.#inputs(field)[0]!.value;
+    return this.element.querySelector<HTMLInputElement | HTMLSelectElement>(`[data-field="${field}"]`)!.value;
   }
 
   #checked(field: string): string[] {
@@ -101,27 +102,22 @@ export class ConfiguratorFormComponent extends Component<HTMLElement, Configurat
     return this.#inputs(field)[0]!.checked;
   }
 
-  // A radio group's value: one is always checked (rendered from the state, and a radio can't be unchecked).
-  #choice<T extends string>(field: string): T {
-    return this.#checked(field)[0] as T;
-  }
-
   #read(): ConfiguratorState {
     const globalName = this.#value('globalName').trim();
     return {
       // Empty: the CLI's default name, shown as the placeholder.
       name: this.#value('name').trim() || DEFAULT_PROJECT_NAME,
-      packageManager: this.#choice('packageManager'),
-      lang: this.#choice('lang'),
-      type: this.#choice<ProjectType>('type'),
-      surface: this.#choice('surface'),
+      packageManager: this.#value('packageManager') as ConfiguratorState['packageManager'],
+      lang: this.#value('lang') as ConfiguratorState['lang'],
+      type: this.#value('type') as ProjectType,
+      surface: this.#value('surface') as ConfiguratorState['surface'],
       features: this.#checked('features') as Feature[],
       tailwind: this.#isChecked('tailwind'),
       i18n: parseLanguages(this.#value('i18n')),
       generateSEOFiles: this.#isChecked('generateSEOFiles'),
       trustedTypes: this.#isChecked('trustedTypes'),
       globalName: globalName || false,
-      encapsulation: this.#choice('encapsulation'),
+      encapsulation: this.#value('encapsulation') as ConfiguratorState['encapsulation'],
       browsers: this.#checked('browsers') as ConfiguratorState['browsers'],
     };
   }
@@ -129,26 +125,25 @@ export class ConfiguratorFormComponent extends Component<HTMLElement, Configurat
   // The controls show a state that didn't come from them: a new type (features it refuses,
   // trustedTypes' default) or a reset. Every control, the way the template renders it.
   #writeBack(state: ConfiguratorState): void {
-    const text: Record<TextField, string> = {
+    const values: Record<ValueField, string> = {
       name: state.name === DEFAULT_PROJECT_NAME ? '' : state.name,
       i18n: state.i18n.join(', '),
       globalName: state.globalName || '',
+      packageManager: state.packageManager, lang: state.lang, type: state.type, surface: state.surface, encapsulation: state.encapsulation,
     };
-    const chosen: Record<ChoiceField, string[]> = {
-      packageManager: [state.packageManager], lang: [state.lang], type: [state.type], surface: [state.surface],
-      encapsulation: [state.encapsulation], features: state.features, browsers: state.browsers,
-    };
+    const chosen: Record<ChoiceField, string[]> = { features: state.features, browsers: state.browsers };
     const flags: Record<FlagField, boolean> = { tailwind: state.tailwind, generateSEOFiles: state.generateSEOFiles, trustedTypes: state.trustedTypes };
     this.element.querySelectorAll<HTMLInputElement>('[data-field]').forEach((input) => {
       const field = input.dataset.field!;
-      if (field in text) input.value = text[field as TextField];
+      // A select takes its value the way a text input does.
+      if (field in values) input.value = values[field as ValueField];
       else if (field in chosen) input.checked = chosen[field as ChoiceField].includes(input.value);
       else if (field in flags) input.checked = flags[field as FlagField];
     });
   }
 
   // What depends on the state, patched in place: the type's own fields, refused features, problems,
-  // the starter tag, the sections' summaries and Reset buttons, the type's docs link.
+  // the starter tag, the sections' summaries and Reset buttons, the type's and encapsulation's hints, the type's docs link.
   #syncDerivedControls(state: ConfiguratorState): void {
     const root = this.element;
     root.querySelectorAll<HTMLElement>('[data-types]').forEach((element) => {
@@ -186,6 +181,8 @@ export class ConfiguratorFormComponent extends Component<HTMLElement, Configurat
       button.disabled = isSectionDefault(state, button.dataset.reset as Section | 'all', this.config.defaults);
     });
 
+    root.querySelector('[data-type-hint]')!.textContent = TYPE_LABELS[state.type].hint;
+    root.querySelector('[data-encapsulation-hint]')!.textContent = ENCAPSULATION_LABELS[state.encapsulation].hint;
     const typeDoc = root.querySelector<HTMLAnchorElement>('[data-type-doc]')!;
     typeDoc.href = `${this.config.docsUrl}${TYPE_LABELS[state.type].doc}`;
     typeDoc.textContent = `How do I create a ${TYPE_LABELS[state.type].label.toLowerCase()}?`;

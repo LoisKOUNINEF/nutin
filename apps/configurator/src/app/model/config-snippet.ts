@@ -34,7 +34,6 @@ export function buildConfigSnippet(state: ConfiguratorState): string | null {
   const block = (name: string, lines: string[]) => (lines.length === 0 ? [] : [
     `${name}: {`,
     ...lines.map((line) => `  ${line}`),
-    `  // …keep the other ${name} keys`,
     '},',
   ]);
   const widget = block('widget', changedKeyLines([

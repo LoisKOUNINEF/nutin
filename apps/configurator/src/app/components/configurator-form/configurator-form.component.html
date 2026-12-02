@@ -14,38 +14,35 @@
       <p class="nutin-configurator__hint" data-types="widget">Starter tag: <code class="nutin-configurator__code" data-tag></code></p>
     </div>
 
-    <fieldset class="nutin-configurator__choices">
-      <legend class="nutin-configurator__label">Type</legend>
-      ${nutinFor(PROJECT_TYPES, (type) => html`<label class="nutin-configurator__choice">
-        <input class="nutin-configurator__control" type="radio" name="${config.uid}-type" data-field="type" value="${type}" ${config.state.type === type && 'checked'}>
-        <span class="nutin-configurator__choice-text">${TYPE_LABELS[type].label}<span class="nutin-configurator__hint">${TYPE_LABELS[type].hint}</span></span>
-      </label>`)}
+    <div class="nutin-configurator__field">
+      <label class="nutin-configurator__label" for="${config.uid}-type">Type</label>
+      <select class="nutin-configurator__input" id="${config.uid}-type" data-field="type" aria-describedby="${config.uid}-type-hint">
+        ${PROJECT_TYPES.map((type) => html`<option value="${type}" ${config.state.type === type && 'selected'}>${TYPE_LABELS[type].label}</option>`)}
+      </select>
+      <p class="nutin-configurator__hint" id="${config.uid}-type-hint" data-type-hint>${TYPE_LABELS[config.state.type].hint}</p>
       <a class="nutin-configurator__link" data-type-doc href="${config.docsUrl}${TYPE_LABELS[config.state.type].doc}" target="_blank" rel="noopener"></a>
-    </fieldset>
+    </div>
 
-    <fieldset class="nutin-configurator__choices" data-types="extension">
-      <legend class="nutin-configurator__label">Surface</legend>
-      ${nutinFor(EXTENSION_SURFACES, (surface) => html`<label class="nutin-configurator__choice">
-        <input class="nutin-configurator__control" type="radio" name="${config.uid}-surface" data-field="surface" value="${surface}" ${config.state.surface === surface && 'checked'}>
-        <span class="nutin-configurator__choice-text">${SURFACE_LABELS[surface]}</span>
-      </label>`)}
-    </fieldset>
+    <div class="nutin-configurator__field" data-types="extension">
+      <label class="nutin-configurator__label" for="${config.uid}-surface">Surface</label>
+      <select class="nutin-configurator__input" id="${config.uid}-surface" data-field="surface">
+        ${EXTENSION_SURFACES.map((surface) => html`<option value="${surface}" ${config.state.surface === surface && 'selected'}>${SURFACE_LABELS[surface]}</option>`)}
+      </select>
+    </div>
 
-    <fieldset class="nutin-configurator__choices">
-      <legend class="nutin-configurator__label">Language</legend>
-      ${nutinFor(LANGUAGES, (lang) => html`<label class="nutin-configurator__choice">
-        <input class="nutin-configurator__control" type="radio" name="${config.uid}-lang" data-field="lang" value="${lang}" ${config.state.lang === lang && 'checked'}>
-        <span class="nutin-configurator__choice-text">${LANGUAGE_LABELS[lang]}</span>
-      </label>`)}
-    </fieldset>
+    <div class="nutin-configurator__field">
+      <label class="nutin-configurator__label" for="${config.uid}-lang">Language</label>
+      <select class="nutin-configurator__input" id="${config.uid}-lang" data-field="lang">
+        ${LANGUAGES.map((lang) => html`<option value="${lang}" ${config.state.lang === lang && 'selected'}>${LANGUAGE_LABELS[lang]}</option>`)}
+      </select>
+    </div>
 
-    <fieldset class="nutin-configurator__choices">
-      <legend class="nutin-configurator__label">Package manager</legend>
-      ${nutinFor(PACKAGE_MANAGERS, (packageManager) => html`<label class="nutin-configurator__choice">
-        <input class="nutin-configurator__control" type="radio" name="${config.uid}-pm" data-field="packageManager" value="${packageManager}" ${config.state.packageManager === packageManager && 'checked'}>
-        <span class="nutin-configurator__choice-text">${PACKAGE_MANAGER_LABELS[packageManager]}</span>
-      </label>`)}
-    </fieldset>
+    <div class="nutin-configurator__field">
+      <label class="nutin-configurator__label" for="${config.uid}-pm">Package manager</label>
+      <select class="nutin-configurator__input" id="${config.uid}-pm" data-field="packageManager">
+        ${PACKAGE_MANAGERS.map((packageManager) => html`<option value="${packageManager}" ${config.state.packageManager === packageManager && 'selected'}>${PACKAGE_MANAGER_LABELS[packageManager]}</option>`)}
+      </select>
+    </div>
     <div class="nutin-configurator__reset-line">
       <button class="nutin-configurator__button" type="button" data-reset="project" data-event="click:_reset:project">Reset<span class="nutin-configurator__visually-hidden"> project</span> to defaults</button>
       <p class="nutin-configurator__hint" role="status" data-reset-status="project"></p>
@@ -85,13 +82,6 @@
       <span class="nutin-configurator__choice-text">Tailwind CSS v4</span>
     </label>
 
-    <div class="nutin-configurator__field" data-types="webapp">
-      <label class="nutin-configurator__label" for="${config.uid}-i18n">Languages</label>
-      <input class="nutin-configurator__input" id="${config.uid}-i18n" type="text" data-field="i18n" value="${config.state.i18n.join(', ')}" placeholder="en, fr" autocomplete="off" autocapitalize="none" spellcheck="false" aria-describedby="${config.uid}-i18n-hint ${config.uid}-i18n-problem">
-      <p class="nutin-configurator__hint" id="${config.uid}-i18n-hint">The default language first. Empty: i18n off.</p>
-      <p class="nutin-configurator__problem" id="${config.uid}-i18n-problem" data-problem="i18n"></p>
-    </div>
-
     <label class="nutin-configurator__choice" data-types="webapp">
       <input class="nutin-configurator__control" type="checkbox" data-field="generateSEOFiles" ${config.state.generateSEOFiles && 'checked'}>
       <span class="nutin-configurator__choice-text">SEO files<span class="nutin-configurator__hint">Per-route HTML, robots.txt and sitemap.xml.</span></span>
@@ -102,13 +92,20 @@
       <span class="nutin-configurator__choice-text">Trusted Types<span class="nutin-configurator__hint">For a CSP with require-trusted-types-for 'script'.</span></span>
     </label>
 
-    <fieldset class="nutin-configurator__choices" data-types="widget">
-      <legend class="nutin-configurator__label">Encapsulation</legend>
-      ${nutinFor(ENCAPSULATIONS, (encapsulation) => html`<label class="nutin-configurator__choice">
-        <input class="nutin-configurator__control" type="radio" name="${config.uid}-encapsulation" data-field="encapsulation" value="${encapsulation}" ${config.state.encapsulation === encapsulation && 'checked'}>
-        <span class="nutin-configurator__choice-text">${ENCAPSULATION_LABELS[encapsulation].label}<span class="nutin-configurator__hint">${ENCAPSULATION_LABELS[encapsulation].hint}</span></span>
-      </label>`)}
-    </fieldset>
+    <div class="nutin-configurator__field" data-types="webapp">
+      <label class="nutin-configurator__label" for="${config.uid}-i18n">Languages</label>
+      <input class="nutin-configurator__input" id="${config.uid}-i18n" type="text" data-field="i18n" value="${config.state.i18n.join(', ')}" placeholder="en, fr" autocomplete="off" autocapitalize="none" spellcheck="false" aria-describedby="${config.uid}-i18n-hint ${config.uid}-i18n-problem">
+      <p class="nutin-configurator__hint" id="${config.uid}-i18n-hint">The default language first. Empty: i18n off.</p>
+      <p class="nutin-configurator__problem" id="${config.uid}-i18n-problem" data-problem="i18n"></p>
+    </div>
+
+    <div class="nutin-configurator__field" data-types="widget">
+      <label class="nutin-configurator__label" for="${config.uid}-encapsulation">Encapsulation</label>
+      <select class="nutin-configurator__input" id="${config.uid}-encapsulation" data-field="encapsulation" aria-describedby="${config.uid}-encapsulation-hint">
+        ${ENCAPSULATIONS.map((encapsulation) => html`<option value="${encapsulation}" ${config.state.encapsulation === encapsulation && 'selected'}>${ENCAPSULATION_LABELS[encapsulation].label}</option>`)}
+      </select>
+      <p class="nutin-configurator__hint" id="${config.uid}-encapsulation-hint" data-encapsulation-hint>${ENCAPSULATION_LABELS[config.state.encapsulation].hint}</p>
+    </div>
 
     <div class="nutin-configurator__field" data-types="widget">
       <label class="nutin-configurator__label" for="${config.uid}-global">Global name</label>

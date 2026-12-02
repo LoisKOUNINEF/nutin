@@ -5,7 +5,6 @@ const REPORT = {
   split: true,
   js: { min: 41886, gzip: 13613, brotli: 12364 },
   css: { min: 4123, gzip: 948, brotli: 840 },
-  assets: { files: 0, min: 0, gzip: 0, brotli: 0 },
 };
 
 function mount(config) {
@@ -17,9 +16,9 @@ function mount(config) {
 }
 
 describe('SizeReportBodyComponent', () => {
-  it('rowsOf: widget.js, its JS and CSS when told apart, then the assets', () => {
-    expect(rowsOf(REPORT).map((row) => row.label)).toEqual(['widget.js', 'JS', 'CSS', 'Assets (none)']);
-    expect(rowsOf({ ...REPORT, split: false, assets: { files: 2, min: 10, gzip: 9, brotli: 8 } }).map((row) => row.label)).toEqual(['widget.js', 'Assets (2)']);
+  it('rowsOf: widget.js, then its JS and CSS when told apart', () => {
+    expect(rowsOf(REPORT).map((row) => row.label)).toEqual(['widget.js', 'JS', 'CSS']);
+    expect(rowsOf({ ...REPORT, split: false }).map((row) => row.label)).toEqual(['widget.js']);
   });
 
   it('idle shows nothing; loading and failed say so', () => {
@@ -35,14 +34,15 @@ describe('SizeReportBodyComponent', () => {
     }
   });
 
-  it('ready: the table, this page\'s transfer, and the report\'s own size', () => {
-    const { root, cleanup } = mount({ status: 'ready', report: REPORT, transfer: { kind: 'network', transferred: 13500, encoded: 13204, decoded: 46009 }, reportBytes: 214 });
+  it('ready: the table (Brotli first, widget.js\'s in bold) and this page\'s transfer', () => {
+    const { root, cleanup } = mount({ status: 'ready', report: REPORT, transfer: { kind: 'network', transferred: 13500, encoded: 13204, decoded: 46009 } });
     try {
       const cells = [...root.querySelectorAll('tbody tr')].map((row) => [...row.children].map((cell) => cell.textContent));
-      expect(cells[0]).toEqual(['widget.js', '46,009 B', '14,561 B', '13,204 B']);
-      expect(cells[2]).toEqual(['CSS', '4,123 B', '948 B', '840 B']);
+      expect([...root.querySelectorAll('thead th')].map((cell) => cell.textContent)).toEqual(['Brotli', 'gzip', 'Minified']);
+      expect(cells[0]).toEqual(['widget.js', '13,204 B', '14,561 B', '46,009 B']);
+      expect(cells[2]).toEqual(['CSS', '840 B', '948 B', '4,123 B']);
+      expect([...root.querySelectorAll('.nutin-configurator__brotli')].map((cell) => cell.textContent)).toEqual(['13,204 B']);
       expect(root.textContent).toContain('13,500 B transferred');
-      expect(root.textContent).toContain('This report (214 B)');
     } finally {
       cleanup();
     }
