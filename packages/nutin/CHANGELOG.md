@@ -42,8 +42,7 @@
     - Its `AGENTS.md` and `README.md` describe a widget: a full "Widget" section in `AGENTS.md`, the widget's structure, commands and options.
     - The starter widget is 25.0 KB *(minified)* / 9.1 KB *(gzip)* / 8.3 KB *(brotli)*.
 
-- **`trustedTypes` in `nutin.config.js`:** parses HTML through a Trusted Types policy named `nutin`, so the app runs on a page whose CSP has `require-trusted-types-for 'script'` (it blocks DOM XSS from HTML strings written outside `html` templates). Off by default, and then none of its code is bundled. With the `docker` feature, nginx's CSP gets `require-trusted-types-for 'script'; trusted-types nutin;` (new `__TRUSTED_TYPES_PLACEHOLDER__` token in `nginx.conf.template`). See [Trusted Types](https://www.nutin.dev/docs/api/control-html-sanitization#trusted-types).
-    - A catalog now empties its container with `textContent` instead of `innerHTML`, which Trusted Types block even for `''`.
+- **`trustedTypes` in `nutin.config.js`:** parses HTML through a Trusted Types policy named `nutin`, so the app runs on a page whose CSP has `require-trusted-types-for 'script'`. Off by default, and then none of its code is bundled. With the `docker` feature, nginx's CSP gets `require-trusted-types-for 'script'; trusted-types nutin;`. See [Trusted Types](https://www.nutin.dev/docs/api/control-html-sanitization#trusted-types).
     - An array instead of `true` turns it on too, and names the page's other policies, such as an embedded widget's tag: `trustedTypes: ['shop-widget']` gives `trusted-types nutin shop-widget;` in the Docker CSP. The build refuses names CSP doesn't accept, duplicates, and the app's own policy name.
 
 ### Changes
