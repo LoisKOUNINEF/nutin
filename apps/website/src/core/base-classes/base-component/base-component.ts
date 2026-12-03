@@ -126,7 +126,7 @@ export abstract class BaseComponent<T extends HTMLElement = HTMLElement> {
 
   protected parseDataAttributes(): void {
     I18nHelper.parseI18nAttributes(this.element);
-    PipeHelper.parsePipeAttributes(this.element);
+    PipeHelper.runPipes(this.element);
   }
 
   protected autoBindEvents(): void {

@@ -1,4 +1,5 @@
 import { Service } from "../../base-classes/service/service.js";
+import { enablePipes } from "../../base-classes/base-component/helpers/pipe.helper.js";
 
 class PipeRegistry extends Service<PipeRegistry> {
   #pipes: Record<string, Nutin.PipeFunction> = {};
@@ -33,4 +34,12 @@ class PipeRegistry extends Service<PipeRegistry> {
   }
 }
 
-export const AppPipeRegistry = /* @__PURE__ */ PipeRegistry.getInstance();
+// Turns on components' data-pipe pass. A named function, not an IIFE: esbuild inlines a
+// /* @__PURE__ */ IIFE's body, and then keeps it in bundles that never use AppPipeRegistry.
+function createAppPipeRegistry(): PipeRegistry {
+  const registry = PipeRegistry.getInstance();
+  enablePipes(registry.apply);
+  return registry;
+}
+
+export const AppPipeRegistry = /* @__PURE__ */ createAppPipeRegistry();

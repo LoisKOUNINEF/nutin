@@ -5,14 +5,14 @@ import { PACKAGE_MANAGERS } from '#root/dist/src/app/model/cli-options.js';
 const COMMIT = 'git add -A && git commit -m "Initial commit"';
 const state = (changes = {}) => ({ ...defaultState(), ...changes });
 
-const DEV = (packageManager = 'npm') => `${packageManager} run dev # watch mode, port 9090. --port to use another port.`;
+const SERVE = (packageManager = 'npm') => `${packageManager} run serve # http://localhost:9090`;
 
 describe('build-commands', () => {
   it('the untouched state creates a TypeScript web app with npm, without any prompt, and no features block', () => {
     expect(buildCommands(defaultState())).toEqual({
       create: ['npx @nutin/cli my-nutin-app -p npm'],
       features: [],
-      run: ['cd my-nutin-app', DEV()],
+      run: ['cd my-nutin-app', SERVE()],
     });
   });
 
@@ -20,7 +20,7 @@ describe('build-commands', () => {
     for (const packageManager of PACKAGE_MANAGERS) {
       const { create, run } = buildCommands(state({ packageManager }));
       expect(create).toEqual([`npx @nutin/cli my-nutin-app -p ${packageManager}`]);
-      expect(run[run.length - 1]).toBe(DEV(packageManager));
+      expect(run[run.length - 1]).toBe(SERVE(packageManager));
     }
   });
 
@@ -32,7 +32,7 @@ describe('build-commands', () => {
     const { create, run } = buildCommands(withType(state({ surface: 'popup', packageManager: 'pnpm' }), 'extension'));
     expect(create).toEqual(['npx @nutin/cli my-nutin-app -p pnpm --type extension --surface popup']);
     expect(run[1]).toBe('pnpm run build');
-    expect(run[2]).toContain('# Then load dist/chrome unpacked');
+    expect(run[2]).toContain('# Load dist/chrome unpacked');
     expect(createCommand(withType(state(), 'extension'))).toContain('--surface side-panel');
   });
 
@@ -45,14 +45,14 @@ describe('build-commands', () => {
   it('a widget runs its demo page', () => {
     const { create, run } = buildCommands(withType(state({ lang: 'js', packageManager: 'bun' }), 'widget'));
     expect(create).toEqual(['npx @nutin/cli my-nutin-app -p bun --js-only --type widget']);
-    expect(run).toEqual(['cd my-nutin-app', DEV('bun')]);
+    expect(run).toEqual(['cd my-nutin-app', SERVE('bun')]);
   });
 
   it('features: cd, a commit, then one add each, or `add all` when the type takes them all; run has no cd then', () => {
     expect(buildCommands(state({ features: ['docker'] }))).toEqual({
       create: ['npx @nutin/cli my-nutin-app -p npm'],
       features: ['cd my-nutin-app', COMMIT, 'npx @nutin/cli add docker'],
-      run: [DEV()],
+      run: [SERVE()],
     });
     expect(buildCommands(state({ features: ['markdown'] })).features.slice(1)).toEqual([COMMIT, 'npx @nutin/cli add markdown']);
     expect(buildCommands(state({ features: ['docker', 'markdown'] })).features.slice(1)).toEqual([COMMIT, 'npx @nutin/cli add all']);
@@ -83,11 +83,11 @@ describe('build-commands', () => {
 
   it('markdown and Tailwind: a comment in run says the first build asks to install their packages, and how to skip asking', () => {
     expect(buildCommands(state({ features: ['markdown'] })).run).toEqual([
-      '# The first build asks to install marked and gray-matter: answer yes, or run "npm run build -- -y" to install them without asking.',
-      DEV(),
+      '# The first build asks to install marked and gray-matter:\n# answer yes, or run "npm run build -- -y".',
+      SERVE(),
     ]);
     const both = buildCommands(state({ features: ['markdown'], tailwind: true, packageManager: 'pnpm' })).run;
-    expect(both[0]).toBe('# The first build asks to install marked, gray-matter, tailwindcss and @tailwindcss/cli: answer yes, or run "pnpm run build -- -y" to install them without asking.');
+    expect(both[0]).toBe('# The first build asks to install marked, gray-matter, tailwindcss and @tailwindcss/cli:\n# answer yes, or run "pnpm run build -- -y".');
     const widget = buildCommands(withType(state({ tailwind: true }), 'widget')).run;
     expect(widget.some((line) => line.includes('tailwindcss and @tailwindcss/cli'))).toBe(true);
     expect(buildCommands(state({ features: ['docker'] })).run.some((line) => line.includes('asks to install'))).toBe(false);

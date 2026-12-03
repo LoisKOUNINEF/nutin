@@ -163,7 +163,7 @@ Built-in pipes (args in `data-pipe="name:arg1,arg2"`). A new app registers none:
 - `uppercase`, `lowercase`, `capitalize`, `capitalizeAll`, `truncate:length,suffix` (defaults `50`, `...`)
 - `default:fallback`, `json`
 
-Add your own with `AppPipeRegistry.register(name, (value, ...args) => string)`; args arrive as strings.
+Add your own with `AppPipeRegistry.register(name, (value, ...args) => string)`; args arrive as strings. An app that never uses `AppPipeRegistry` (nor `registerPipes()`) has no `data-pipe` pass and `data-pipe` is ignored (dev builds warn).
 
 ## Configuration
 

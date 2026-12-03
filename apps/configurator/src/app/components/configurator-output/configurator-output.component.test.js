@@ -22,7 +22,7 @@ describe('ConfiguratorOutputComponent', () => {
   it('shows create and run, and no features or config block while there are none', () => {
     const { root, blocks, cleanup } = mount();
     try {
-      expect(blocks()).toEqual(['npx @nutin/cli my-nutin-app -p npm', 'cd my-nutin-app\nnpm run dev # watch mode, port 9090. --port to use another port.']);
+      expect(blocks()).toEqual(['npx @nutin/cli my-nutin-app -p npm', 'cd my-nutin-app\nnpm run serve # http://localhost:9090']);
       expect([...root.querySelectorAll('h3')].map((h) => h.textContent)).toEqual(['Create the project', 'Run the project']);
     } finally {
       cleanup();
@@ -37,7 +37,7 @@ describe('ConfiguratorOutputComponent', () => {
       expect([...root.querySelectorAll('h3')].map((h) => h.textContent)).toEqual(['Create the project', 'Add features', 'Configure the project', 'Run the project']);
       expect(blocks()[1]).toBe('cd my-nutin-app\ngit add -A && git commit -m "Initial commit"\nnpx @nutin/cli add docker');
       expect(blocks()[2]).toContain('trustedTypes: true,');
-      expect(blocks()[3]).toBe('npm run dev # watch mode, port 9090. --port to use another port.');
+      expect(blocks()[3]).toBe('npm run serve # http://localhost:9090');
       expect([...root.querySelectorAll('pre code')].map((code) => code.dataset.language)).toEqual(['bash', 'bash', 'javascript', 'bash']);
       // Each <pre> is labelled by its own title.
       expect([...root.querySelectorAll('pre')].map((pre) => root.querySelector(`#${pre.getAttribute('aria-labelledby')}`).textContent))
@@ -75,7 +75,7 @@ describe('ConfiguratorOutputComponent', () => {
       expect(written[0]).toBe('npx @nutin/cli my-nutin-app -p npm');
       expect(written[1]).toBe('cd my-nutin-app\ngit add -A && git commit -m "Initial commit"\nnpx @nutin/cli add docker');
       expect(written[2]).toContain('tailwind: true,');
-      expect(written[3].endsWith('npm run dev # watch mode, port 9090. --port to use another port.')).toBe(true);
+      expect(written[3].endsWith('npm run serve # http://localhost:9090')).toBe(true);
     } finally {
       cleanup();
     }
