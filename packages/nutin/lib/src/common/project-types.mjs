@@ -23,7 +23,7 @@ export const PROJECT_TYPES = {
     metaKeys: [],
     appEntry: 'main',
     scripts: {},
-    nextSteps: (packageManager) => [`${packageManager} run dev # watch mode, port 9090. --port to use another port.`],
+    nextSteps: (packageManager) => [`${packageManager} run serve # http://localhost:9090`],
     excludes: [],
     incompatibleFeatures: {},
     offered: true,
@@ -47,7 +47,7 @@ export const PROJECT_TYPES = {
     },
     nextSteps: (packageManager) => [
       `${packageManager} run build`,
-      'Then load dist/chrome unpacked in chrome://extensions (Developer mode), or dist/firefox/manifest.json in Firefox\'s about:debugging.',
+      'Load dist/chrome unpacked in Developer mode chrome://extensions, or dist/firefox/manifest.json in about:debugging.',
     ],
     // No favicon: a side panel or popup never shows one (the manifest's icons are the extension's).
     excludes: ['tools/dev/', 'tools/builder/core/prod-bundle/compress-files.js', 'public/favicon.ico'],
@@ -76,7 +76,7 @@ export const PROJECT_TYPES = {
     appEntry: 'widgets',
     // The release check.
     scripts: { "validate:widget": 'node tools/widget/validate-widget.js' },
-    nextSteps: (packageManager) => [`${packageManager} run dev # watch mode, port 9090. --port to use another port.`],
+    nextSteps: (packageManager) => [`${packageManager} run serve # http://localhost:9090`],
     // widget.js keeps its name (host pages link to it): nothing to content-hash.
     // No favicon: host pages have their own, and the demo page asks for none.
     excludes: ['tools/builder/core/prod-bundle/hash-files.js', 'tools/builder/core/prod-bundle/content-hash.js', 'public/favicon.ico'],

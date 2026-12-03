@@ -47,8 +47,6 @@
 
 ### Changes
 
-- **Web apps with i18n off: 215 B smaller (gzip).** The router no longer subscribes to `language-changed`, and `CONFIG`, `LANGUAGES` and `DEFAULT_LANGUAGE` are dropped when nothing reads them: the default app goes from 10,485 to 10,270 B *(gzip)* / 9,488 to 9,290 B *(brotli)*. With i18n on, it costs 7 B *(gzip)*.
-
 - **Browser extensions: no unused background script or permission.**
     - A popup project no longer gets `src/extension/background.ts`, nor the manifest's `background` entry: Chrome registered an empty service worker, and Firefox loaded an empty background script. To run code with the popup closed, add the file and the entry: the build bundles `background.ts` only when the manifest declares it. `nutin-update` never changes `src/extension/`, like `src/app/`: an existing popup keeps its `background.ts` and the manifest's `background` entry. To drop them, remove the manifest's `background` entry, then delete `background.ts`.
     - The starter's manifest no longer asks for the `storage` permission, which it didn't use. The `chromeApiService` storage methods need it: add `"storage"` to `permissions` with their first use. A side panel keeps `sidePanel`; Firefox's manifest, which drops it, then has no `permissions` key instead of an empty list.
@@ -57,8 +55,6 @@
 
 - **`markdown` feature: the nav, content and landing components use `nutinIf()` and `nutinFor()`** instead of `cond ? html`…` : ''` and `.map()`, and show how to use them. Same markup. The exported render helpers keep their names and arguments, and `renderToc()` now always returns a `SafeHtml` (it could return `''`). `nutin-update` never changes `src/app/`, so existing projects keep their copies, which still work. Markdown chunks: about +280 B *(gzip)*. Apps without the feature are unchanged.
 
-- **`nutin-new`'s next steps: `run dev` for web apps and widgets.** A new web app's next step is now `npm run dev # watch mode, port 9090. --port to use another port.` (was `npm run serve`), with the chosen package manager. A widget's is the same line, without the demo page explanation. `nutin-add` now refuses `markdown` for an extension with "its pages need the router, which an extension doesn't have".
-
 - **No more `GETTING_STARTED.md`:** new projects no longer get it, and `README.md` no longer links to it: the docs are at [nutin.dev](https://www.nutin.dev). In an existing project, `nutin-update` lists it as no longer generated and leaves it in place: delete it.
 
 - **Generated docs per project type:** `AGENTS.md` and `README.md` share one text, and each type adds its own parts (`templates/types/<type>/partials/`, Handlebars partials).
@@ -66,7 +62,7 @@
     - `nutin-update` merges these docs as before: your own additions are kept.
 
 - **Smaller default bundle:**
-    - A new app's `bundle.js` is now 29 KB *(minified)* / 10.5 KB *(gzip)* / 9.5 KB *(brotli)*, down from 34 KB / 11.5 KB / 10.5 KB.
+    - A new app's `bundle.js` is now 28 KB *(minified)* / 10.2 KB *(gzip)* / 9.2 KB *(brotli)*, down from 34 KB / 11.5 KB / 10.5 KB.
     - The `es2020` target no longer turns each class field into a helper call. Browsers: Safari 15, Chrome 84, Firefox 90 or later. **To support older browsers**, list the features to lower for your target in the new, optional `builder.esbuild.lowerClassFeatures` of `nutin.config.js` (e.g. `['class-field', 'class-private-field', 'class-private-method']`). See the [Builder](https://www.nutin.dev/docs/tools/builder) docs.
     - core's private members are now `#private`. TypeScript `private` names were bundled in full; `#private` ones are minified. `#private` members drop the `_` prefix. Tests or JS code that still read one now read `undefined`, so test through the public API instead. See [How do I spy on methods?](https://www.nutin.dev/docs/testing/spy-on-methods).
     - `Lifecycle` is now a set of module functions. It is exported with the same `Lifecycle` namespace, so APIs are unchanged. A test can no longer `spyOn(Lifecycle, '…')` (it throws). Spy on `AppEventBus.emit` or subscribe instead. See [How do I spy on methods?](https://www.nutin.dev/docs/testing/spy-on-methods).
@@ -77,6 +73,7 @@
     - html`` keeps its scan state in local variables (`base-component/helpers/html.helper.ts`). The tokenizer that tracks where each `${}` lands used a state object whose property names are now local variables of `html()`.
     - `EventBus` keeps its subscriptions in one place. A single map of `{ callback, once }` entries per event replaces the callback lists and the separate subscription list kept beside them. The `Nutin.Subscription` type is kept.
     - No seo.json title lookup without `generateSEOFiles`. The new `globalThis.__NUTIN_SEO__` lets esbuild drop it, like `__NUTIN_I18N__` for i18n.
+    - Web apps with i18n off: The router no longer subscribes to `language-changed`, and `CONFIG`, `LANGUAGES` and `DEFAULT_LANGUAGE` are dropped when nothing reads them.
     - All the builder's defines are now documented: what each one is, which bundles get it, and how to guard code with one. See [Builder](https://www.nutin.dev/docs/tools/builder).
     - `mountElement()` appends or replaces directly, instead of passing an options object.
     - Component roots are now kept in a `WeakMap` from root element to instance (`dom.helper.ts`), instead of a `WeakSet`.
