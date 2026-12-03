@@ -83,6 +83,7 @@
     - `Navigation` calls `AppEventBus` directly, instead of through a bus it kept in a private field. It's still an object, so tests can `spyOn(Navigation, 'navigateTo')`, and `useEventBus()` still redirects it.
     - In prod bundles, a template that throws is no longer wrapped for its report. `render()` reports the component whose `generateTemplate()` threw with a `console.error`.
     - Built-in pipes are opt-in. A new app's `main.ts` no longer calls `registerPipes()`: the call is there, commented out, with a link to the docs. Each pipe is now its own export (`datePipe`, `currencyPipe`, `uppercasePipe`…); register only the ones you use. `registerPipes()` still registers them all. See [What pipes are available?](https://www.nutin.dev/docs/api/what-pipes-are-available).
+    - The `data-pipe` pass is opt-in too. A bundle that never uses `AppPipeRegistry` (nor `registerPipes()`) leaves the pass and the registry out. Without the registry, `data-pipe` is ignored (dev builds warn), including `data-pipe-source`, which no longer replaces the element's text.
 
 - **`docker` feature:**
     - Docker scripts: `docker:build` and `docker:run` now take flags. `--help` lists them. With npm, pass them after `--`: `npm run docker:run -- -d`. Ports stay in `nutin.config.js`: `dockerPorts`. `-p`/`--publish` are refused.
