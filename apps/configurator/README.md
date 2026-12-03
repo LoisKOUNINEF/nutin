@@ -79,7 +79,7 @@ The dev server sends the same CORS headers as the production nginx, so the websi
 **How the size panel works**
 
 - **The table:** the panel reads `widget-sizes.json`, next to `widget.js`: the Brotli, gzip and minified sizes of `widget.js`, split into JS and CSS.
-- **On this page:** what the page actually transferred for `widget.js`, read from Resource Timing. That needs the `Timing-Allow-Origin` header, which this app's `tools/docker/cors.conf` adds. The dev server doesn't send it, so in dev the row says it's not available.
+- **On this page:** what the page actually transferred for `widget.js`, read from Resource Timing. That needs the `Timing-Allow-Origin` header, which this app's `tools/docker/cors.conf` adds. The dev server doesn't send it, so in dev the row says it's not available. Some browsers (Safari, for a script) accept the header but still report no sizes: the row then says they're not reported by this browser.
 - **When it loads:** only when a visitor opens the panel, so the report isn't part of the widget's own load.
 
 ## Tests

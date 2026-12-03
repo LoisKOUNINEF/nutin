@@ -41,7 +41,7 @@ describe('SizeReportComponent', () => {
     try {
       await withPage({
         response: () => new Response(JSON.stringify(REPORT), { status: 200 }),
-        entries: [{ transferSize: 0, encodedBodySize: 13204, decodedBodySize: 46009 }],
+        entries: [{ requestStart: 315.3, transferSize: 0, encodedBodySize: 13204, decodedBodySize: 46009 }],
       }, async (calls) => {
         expect(calls).toEqual([]);
         await open();
