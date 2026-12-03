@@ -1,8 +1,12 @@
 declare namespace Nutin {
   interface AppEventMap {
-    // The project type the home page's "Start building" snippets show: the one picked in the open
-    // configurator (its typechange event), else webapp.
-    'home:project-type': 'webapp' | 'extension' | 'widget';
+    // The project the home page's "Start building" snippets show: the type, language and package manager
+    // picked in the open configurator (its projectchange event), else webapp, TypeScript and npm.
+    'home:project': {
+      type: 'webapp' | 'extension' | 'widget';
+      lang: 'ts' | 'js';
+      packageManager: 'npm' | 'yarn' | 'pnpm' | 'bun';
+    };
   }
 }
 

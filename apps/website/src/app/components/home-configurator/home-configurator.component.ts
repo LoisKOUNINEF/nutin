@@ -1,5 +1,6 @@
 import { AppEventBus, Component, I18nService, html } from '../../../core/index.js';
-import type { HomeProjectType } from '../home-build/home-build.component.js';
+import { DEFAULT_PROJECT } from '../home-build/home-build.component.js';
+import type { HomeProject } from '../home-build/home-build.component.js';
 import { markdownLanguage } from '../../markdown/markdown-i18n.js';
 import { SnippetComponent } from '../snippet/snippet.component.js';
 import { loadConfigurator } from '../../helpers/configurator/load-configurator.helper.js';
@@ -14,7 +15,21 @@ export const LOAD_TIMEOUT = 10_000;
 
 type Mode = 'defaults' | 'loading' | 'open';
 
-const PROJECT_TYPES: readonly string[] = ['webapp', 'extension', 'widget'] satisfies HomeProjectType[];
+// The values projectchange may carry: anything else (another widget.js version, a bad event) is ignored.
+const CHOICES: { [K in keyof HomeProject]: readonly string[] } = {
+  type: ['webapp', 'extension', 'widget'] satisfies HomeProject['type'][],
+  lang: ['ts', 'js'] satisfies HomeProject['lang'][],
+  packageManager: ['npm', 'yarn', 'pnpm', 'bun'] satisfies HomeProject['packageManager'][],
+};
+
+// The widget's choices (projectchange's detail.choices), when every one is a known value.
+function projectOf(choices: unknown): HomeProject | null {
+  if (!choices || typeof choices !== 'object') return null;
+  const { type, lang, packageManager } = choices as Record<string, unknown>;
+  const valid = (key: keyof HomeProject, value: unknown) => typeof value === 'string' && CHOICES[key].includes(value);
+  if (!valid('type', type) || !valid('lang', lang) || !valid('packageManager', packageManager)) return null;
+  return { type, lang, packageManager } as HomeProject;
+}
 
 // "Create a project": the default commands, or the project configurator (<nutin-configurator>, a
 // widget from another origin) in their place. widget.js loads on the first "Customize this command",
@@ -22,14 +37,14 @@ const PROJECT_TYPES: readonly string[] = ['webapp', 'extension', 'widget'] satis
 // LOAD_TIMEOUT), the defaults come back with a note, and the button tries again. "Back to defaults"
 // only hides the configurator: reopening keeps the visitor's choices and loads nothing. Back while it
 // loads stops the timeout (the element keeps loading, and reopening waits for it again).
-// The project type the widget reports (typechange) goes to "Start building" ('home:project-type')
-// while it's open; anything else shows webapp, as the default commands do.
+// The project the widget reports (projectchange: type, language, package manager) goes to "Start building"
+// ('home:project') while it's open; anything else shows DEFAULT_PROJECT, as the default commands do.
 export class HomeConfiguratorComponent extends Component {
   #mode: Mode = 'defaults';
   #widget: HTMLElement | undefined;
   #ready = false;
-  #type: HomeProjectType = 'webapp';
-  #published: HomeProjectType = 'webapp';
+  #project: HomeProject = DEFAULT_PROJECT;
+  #published: HomeProject = DEFAULT_PROJECT;
   #timer: ReturnType<typeof setTimeout> | undefined;
   #highlighter: MutationObserver | undefined;
   // The <code> elements already highlighted: highlighting changes their children, which the observer
@@ -97,10 +112,10 @@ export class HomeConfiguratorComponent extends Component {
     widget.addEventListener('error', () => {
       if (!this.#ready) this.#fail();
     });
-    widget.addEventListener('typechange', (event) => {
-      const type = (event as CustomEvent<{ type?: unknown }>).detail?.type;
-      if (typeof type !== 'string' || !PROJECT_TYPES.includes(type)) return;
-      this.#type = type as HomeProjectType;
+    widget.addEventListener('projectchange', (event) => {
+      const project = projectOf((event as CustomEvent<{ choices?: unknown }>).detail?.choices);
+      if (!project) return;
+      this.#project = project;
       this.#publish();
     });
     this.#widget = widget;
@@ -146,9 +161,11 @@ export class HomeConfiguratorComponent extends Component {
   }
 
   #publish(): void {
-    const type = this.#mode === 'open' ? this.#type : 'webapp';
-    if (type === this.#published || this.isDestroyed) return;
-    this.#published = type;
-    AppEventBus.emit('home:project-type', type);
+    const project = this.#mode === 'open' ? this.#project : DEFAULT_PROJECT;
+    const published = this.#published;
+    if (this.isDestroyed) return;
+    if (project.type === published.type && project.lang === published.lang && project.packageManager === published.packageManager) return;
+    this.#published = project;
+    AppEventBus.emit('home:project', project);
   }
 }

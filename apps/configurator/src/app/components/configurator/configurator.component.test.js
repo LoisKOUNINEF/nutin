@@ -68,26 +68,37 @@ describe('ConfiguratorComponent', () => {
     }
   });
 
-  it('a new project type dispatches a bubbling typechange; other changes and the same type don\'t', () => {
+  it('a new type, language or package manager dispatches one bubbling projectchange; other changes and the same values don\'t', () => {
     const { root, nameInput, cleanup } = mount();
-    const types = [];
-    const listener = (event) => types.push(event.detail.type);
-    document.body.addEventListener('typechange', listener);
-    const pick = (type) => {
-      root.querySelector('[data-field="type"]').value = type;
-      root.querySelector('[data-field="type"]').dispatchEvent(new Event('input', { bubbles: true }));
+    const events = [];
+    const listener = (event) => events.push(event.detail);
+    document.body.addEventListener('projectchange', listener);
+    const pick = (field, value) => {
+      root.querySelector(`[data-field="${field}"]`).value = value;
+      root.querySelector(`[data-field="${field}"]`).dispatchEvent(new Event('input', { bubbles: true }));
     };
     try {
       nameInput().value = 'blog';
       nameInput().dispatchEvent(new Event('input', { bubbles: true }));
-      expect(types).toEqual([]);
-      pick('extension');
-      pick('extension');
-      pick('widget');
+      root.querySelector('[data-field="features"]').click();
+      expect(events).toEqual([]);
+
+      pick('packageManager', 'pnpm');
+      pick('packageManager', 'pnpm');
+      pick('lang', 'js');
+      pick('type', 'widget');
+      expect(events).toEqual([
+        { choices: { type: 'webapp', lang: 'ts', packageManager: 'pnpm' }, changed: ['packageManager'] },
+        { choices: { type: 'webapp', lang: 'js', packageManager: 'pnpm' }, changed: ['lang'] },
+        { choices: { type: 'widget', lang: 'js', packageManager: 'pnpm' }, changed: ['type'] },
+      ]);
+
+      // A reset brings back every default at once: one event.
       root.querySelector('[data-event="click:_reset:all"]').click();
-      expect(types).toEqual(['extension', 'widget', 'webapp']);
+      expect(events.length).toBe(4);
+      expect(events[3]).toEqual({ choices: { type: 'webapp', lang: 'ts', packageManager: 'npm' }, changed: ['type', 'lang', 'packageManager'] });
     } finally {
-      document.body.removeEventListener('typechange', listener);
+      document.body.removeEventListener('projectchange', listener);
       cleanup();
     }
   });

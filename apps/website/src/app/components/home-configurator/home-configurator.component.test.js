@@ -181,34 +181,41 @@ describe('HomeConfiguratorComponent', () => {
     await settle();
   });
 
-  it('sends the widget\'s project type to "Start building" while open, webapp otherwise', async () => {
-    const types = [];
-    const record = (type) => types.push(type);
-    AppEventBus.subscribe('home:project-type', record);
-    const typechange = (type) => widget().dispatchEvent(new CustomEvent('typechange', { bubbles: true, detail: { type } }));
+  it('sends the widget\'s project to "Start building" while open, the defaults otherwise', async () => {
+    const projects = [];
+    const record = (project) => projects.push(project);
+    AppEventBus.subscribe('home:project', record);
+    const DEFAULTS = { type: 'webapp', lang: 'ts', packageManager: 'npm' };
+    const projectchange = (choices, target = widget()) => target.dispatchEvent(new CustomEvent('projectchange', { bubbles: true, detail: { choices, changed: [] } }));
     const { component, toggle } = mount();
     try {
       toggle();
       widget().dispatchEvent(new Event('ready'));
-      expect(types).toEqual([]);
-      typechange('extension');
-      typechange('nope');
-      expect(types).toEqual(['extension']);
-      // Back: the default commands, so webapp; reopening brings the widget's type back.
+      expect(projects).toEqual([]);
+      projectchange({ type: 'extension', lang: 'ts', packageManager: 'npm' });
+      projectchange({ type: 'nope', lang: 'ts', packageManager: 'npm' });
+      projectchange({ type: 'widget', lang: 'rust', packageManager: 'npm' });
+      projectchange({ type: 'widget', lang: 'ts', packageManager: 'cargo' });
+      projectchange(undefined);
+      expect(projects).toEqual([{ type: 'extension', lang: 'ts', packageManager: 'npm' }]);
+      projectchange({ type: 'extension', lang: 'js', packageManager: 'pnpm' });
+      expect(projects[1]).toEqual({ type: 'extension', lang: 'js', packageManager: 'pnpm' });
+      // Back: the default commands, so the default project; reopening brings the widget's back.
       toggle();
-      expect(types).toEqual(['extension', 'webapp']);
-      typechange('widget');
-      expect(types).toEqual(['extension', 'webapp']);
+      expect(projects[2]).toEqual(DEFAULTS);
+      projectchange({ type: 'widget', lang: 'js', packageManager: 'bun' });
+      expect(projects.length).toBe(3);
       toggle();
-      expect(types).toEqual(['extension', 'webapp', 'widget']);
-      typechange('widget');
-      expect(types.length).toBe(3);
+      expect(projects[3]).toEqual({ type: 'widget', lang: 'js', packageManager: 'bun' });
+      // The same project again is not sent again.
+      projectchange({ type: 'widget', lang: 'js', packageManager: 'bun' });
+      expect(projects.length).toBe(4);
       const kept = widget();
       component.destroy();
-      kept.dispatchEvent(new CustomEvent('typechange', { detail: { type: 'webapp' } }));
-      expect(types.length).toBe(3);
+      projectchange(DEFAULTS, kept);
+      expect(projects.length).toBe(4);
     } finally {
-      AppEventBus.off('home:project-type', record);
+      AppEventBus.off('home:project', record);
       scripts()[0].dispatchEvent(new Event('error'));
       await settle();
     }

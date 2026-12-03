@@ -1,6 +1,9 @@
 import { WidgetComponent, assetUrl, html } from '../../../core/index.js';
 import { defaultState } from '../../model/configurator-state.js';
 import type { ConfiguratorState } from '../../model/configurator-state.js';
+
+// The choices the host page hears about (projectchange): what its "how to build" snippets depend on.
+const PROJECT_CHOICES = ['type', 'lang', 'packageManager'] as const;
 import { ConfiguratorFormComponent } from '../configurator-form/configurator-form.component.js';
 import { ConfiguratorOutputComponent } from '../configurator-output/configurator-output.component.js';
 import { SizeReportComponent } from '../size-report/size-report.component.js';
@@ -8,7 +11,8 @@ import { SizeReportComponent } from '../size-report/size-report.component.js';
 // <nutin-configurator name="my-app" docs-url="https://www.nutin.dev">
 // - name: the starting project name (the CLI's default, my-nutin-app).
 // - docs-url: where the docs links point, without a trailing slash. "" links to the host's own /docs/....
-// Events (besides the shell's ready and error): typechange, detail.type, when the visitor picks another project type.
+// Events (besides the shell's ready and error): projectchange when the project type, language or package
+// manager changes, detail { choices: { type, lang, packageManager }, changed: the keys that moved }.
 export const configuratorAttributes = { name: 'string', docsUrl: 'string' } as const;
 type ConfiguratorConfig = Nutin.WidgetConfig<typeof configuratorAttributes>;
 
@@ -64,11 +68,14 @@ export class ConfiguratorComponent extends WidgetComponent<ConfiguratorConfig> {
     return (this.config.docsUrl ?? DEFAULT_DOCS_URL).replace(/\/+$/, '');
   }
 
-  // A new project type is a typechange event for the host page (detail.type), from a pick or a reset.
+  // A new project type, language or package manager is a projectchange event for the host page, from a
+  // pick or a reset: one event, whatever moved (detail.changed). Other choices don't fire it.
   #onChange(state: ConfiguratorState): void {
-    const typeChanged = state.type !== this.#state.type;
+    const changed = PROJECT_CHOICES.filter((key) => state[key] !== this.#state[key]);
     this.#state = state;
     this.#output?.show(state);
-    if (typeChanged) this.element.dispatchEvent(new CustomEvent('typechange', { bubbles: true, composed: true, detail: { type: state.type } }));
+    if (!changed.length) return;
+    const choices = { type: state.type, lang: state.lang, packageManager: state.packageManager };
+    this.element.dispatchEvent(new CustomEvent('projectchange', { bubbles: true, composed: true, detail: { choices, changed } }));
   }
 }
