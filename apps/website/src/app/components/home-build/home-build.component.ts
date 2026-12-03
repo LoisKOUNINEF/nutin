@@ -21,8 +21,8 @@ const ENTRIES: Record<HomeProjectType, { path: string; classLine: string; import
     run: 'npm run build # then reload the extension (no watch mode)',
   },
   widget: {
-    path: 'components/hello/hello.component',
-    classLine: 'class HelloComponent extends WidgetComponent<HelloConfig> {',
+    path: 'components/greet/greet.component',
+    classLine: 'class GreetComponent extends WidgetComponent<GreetConfig> {',
     importFrom: '../hello-world/hello-world.component.js',
     run: 'npm run dev # http://localhost:9090 - watch mode. Pass --port to use another port.',
   },

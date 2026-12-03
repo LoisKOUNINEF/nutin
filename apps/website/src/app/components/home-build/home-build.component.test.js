@@ -53,9 +53,9 @@ describe('HomeBuildComponent', () => {
       expect(code('bash')[1]).toContain('npm run build');
 
       AppEventBus.emit('home:project-type', 'widget');
-      expect(code('ts')[0]).toContain('// components/hello/hello.component.ts');
-      expect(code('ts')[0]).toContain('class HelloComponent extends WidgetComponent<HelloConfig> {');
-      expect(code('html')[1]).toContain('<!-- components/hello/hello.component.html -->');
+      expect(code('ts')[0]).toContain('// components/greet/greet.component.ts');
+      expect(code('ts')[0]).toContain('class GreetComponent extends WidgetComponent<GreetConfig> {');
+      expect(code('html')[1]).toContain('<!-- components/greet/greet.component.html -->');
       expect(code('bash')[1]).toContain('npm run dev');
 
       AppEventBus.emit('home:project-type', 'webapp');

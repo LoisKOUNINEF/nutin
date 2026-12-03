@@ -19,7 +19,7 @@ nutin-new my-widget --type widget
 src/
   app/
     widgets.ts            -- the elements: tag → root component and its attributes
-    components/hello/     -- the starter's root component
+    components/greet/     -- the starter's root component, GreetComponent
   core/widget/            -- the shell: the custom elements, their styles (updated by nutin-update, like the rest of core)
   index.html              -- the demo page: a host page, for dev and serve only
 tools/
