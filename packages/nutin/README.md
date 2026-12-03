@@ -37,7 +37,7 @@ nutin-add <feature>
 
 - `docker` (Dockerfile, nginx config, `docker:build`/`docker:run` scripts)
 - `markdown` (Markdown folders compiled into routed pages).
-- Cannot be used in a browser extension (`nutin-new --type extension`)
+- `markdown` cannot be used in a widget project (`--type widget`). Neither `markdown` nor `docker` can be used in a browser extension project (`--type extension`)
 - Your project must be committed first (`--allow-dirty` to skip), so a feature can be undone. Outside git it asks for confirmation (`-y` to skip the prompt).
 - `--dry-run` lists the files it would create or modify, without writing anything.
 
