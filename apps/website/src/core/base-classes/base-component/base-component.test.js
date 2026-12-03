@@ -1,4 +1,5 @@
-import { BaseComponent, AppEventBus, AppPipeRegistry } from '#root/dist/src/core/index.js';
+import { BaseComponent, AppEventBus, AppPipeRegistry, html, nutinIf, nutinFor } from '#root/dist/src/core/index.js';
+import * as DomHelper from '#root/dist/src/core/base-classes/base-component/helpers/dom.helper.js';
 
 class TestComponent extends BaseComponent {
   constructor(options = {}, hooks = {}) {
@@ -138,6 +139,11 @@ describe('BaseComponent', () => {
     expect(app.contains(component.getElement())).toBe(true);
   });
 
+  it('registers its root element as mapped to itself', () => {
+    const component = new TestComponent();
+    expect(DomHelper.getComponentOf(component.getElement())).toBe(component);
+  });
+
   it('creates the element with the given tagName', () => {
     const component = new TestComponent({ tagName: 'section' });
     expect(component.getElement().tagName).toBe('SECTION');
@@ -216,12 +222,30 @@ describe('BaseComponent', () => {
     }
     const component = new Broken({});
     const error = spyOn(console, 'error').andCallFake(() => {});
+    try {
+      expect(() => component.render()).toThrow('Invalid time value');
 
-    expect(() => component.render()).toThrow('Invalid time value');
+      expect(error.calls[0][0]).toContain('Broken.generateTemplate() threw');
+      expect(error.calls[0][1]).toBeInstanceOf(RangeError);
+    } finally {
+      error.restore();
+    }
+  });
 
-    error.restore();
-    expect(error.calls[0][0]).toContain('Broken.generateTemplate() threw');
-    expect(error.calls[0][1]).toBeInstanceOf(RangeError);
+  it('render() in prod bundles (globalThis.__NUTIN_PROD__) rethrows without the report', () => {
+    class Broken extends BaseComponent {
+      generateTemplate() { throw new RangeError('Invalid time value'); }
+    }
+    const component = new Broken({});
+    const error = spyOn(console, 'error').andCallFake(() => {});
+    globalThis.__NUTIN_PROD__ = true;
+    try {
+      expect(() => component.render()).toThrow('Invalid time value');
+    } finally {
+      delete globalThis.__NUTIN_PROD__;
+      error.restore();
+    }
+    expect(error.callCount).toBe(0);
   });
 
   it('render() reports only the child whose template threw, not its parents', () => {
@@ -236,12 +260,14 @@ describe('BaseComponent', () => {
     }
     const parent = new Parent({});
     const error = spyOn(console, 'error').andCallFake(() => {});
+    try {
+      expect(() => parent.render()).toThrow('bad child');
 
-    expect(() => parent.render()).toThrow('bad child');
-
-    error.restore();
-    expect(error.callCount).toBe(1);
-    expect(error.calls[0][0]).toContain('BrokenChild.generateTemplate() threw');
+      expect(error.callCount).toBe(1);
+      expect(error.calls[0][0]).toContain('BrokenChild.generateTemplate() threw');
+    } finally {
+      error.restore();
+    }
   });
 
   it('isDestroyed is false until destroy() runs', () => {
@@ -258,13 +284,15 @@ describe('BaseComponent', () => {
     parent.render();
     parent.destroy();
     const warn = spyOn(console, 'warn').andCallFake(() => {});
+    try {
+      const result = parent.render();
 
-    const result = parent.render();
-
-    warn.restore();
-    expect(result).toBe(parent.getElement());
-    expect(parent.created.length).toBe(1);
-    expect(warn.calls[0][0]).toContain('destroyed KeepingParent');
+      expect(result).toBe(parent.getElement());
+      expect(parent.created.length).toBe(1);
+      expect(warn.calls[0][0]).toContain('destroyed KeepingParent');
+    } finally {
+      warn.restore();
+    }
   });
 
   it('render() after destroy() binds no data-event listeners', () => {
@@ -706,5 +734,34 @@ describe('BaseComponent', () => {
     } finally {
       delete Element.prototype.moveBefore;
     }
+  });
+
+  it('render() never creates the child placeholder of a nutinIf branch that is not taken', () => {
+    const log = [];
+    const parent = new LoggingParent(log, {
+      template: html`${nutinIf(true, () => html`<div data-component="a"></div>`).nutinElse(html`<div data-component="b"></div>`)}`,
+    });
+
+    parent.render();
+
+    expect(parent.children.map((child) => child.name)).toEqual(['a']);
+    expect(log).toContain('a:render');
+    expect(log).not.toContain('b:render');
+    parent.destroy();
+  });
+
+  it('render() mounts one child per data-component placeholder in nutinFor items, with the same factory', () => {
+    const log = [];
+    const parent = new LoggingParent(log, {
+      template: html`<ul>${nutinFor(['x', 'y', 'z'], (item) => html`<li data-item="${item}"><div data-component="a"></div></li>`)}</ul>`,
+    });
+
+    parent.render();
+
+    expect(parent.children.length).toBe(3);
+    expect(parent.children.every((child) => child.name === 'a')).toBe(true);
+    expect(Array.from(parent.getElement().querySelectorAll('li'), (li) => li.querySelector('input.a') !== null))
+      .toEqual([true, true, true]);
+    parent.destroy();
   });
 });

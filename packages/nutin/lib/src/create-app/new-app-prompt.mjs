@@ -2,6 +2,9 @@ import inquirer from 'inquirer';
 import { defaults } from './context-builder.mjs';
 import { PACKAGE_MANAGERS } from '../common/package-json-helper.mjs';
 import { EXTENSION_SURFACES } from '../common/extension.mjs';
+import { DEFAULT_TYPE } from '../common/project-types.mjs';
+import { UserError } from '../utils/errors.mjs';
+import { print } from '../utils/print.mjs';
 
 export async function newAppPrompt(initialName, cliOptions = {}) {
 
@@ -20,7 +23,7 @@ export async function newAppPrompt(initialName, cliOptions = {}) {
   } else {
     const validationResult = validateProjectName(projectName);
     if (validationResult !== true) {
-      throw new Error(validationResult);
+      throw new UserError(`Invalid project name "${projectName}". ${validationResult}`);
     }
   }
 
@@ -38,9 +41,9 @@ export async function newAppPrompt(initialName, cliOptions = {}) {
     packageManager = pmPreference.packageManager;
   }
 
-  // --extension alone (commander gives `true`) asks which surface; without the flag it's a web app.
-  let extension = cliOptions.extension ?? false;
-  if (extension === true) {
+  const { type, surface } = resolveType(cliOptions);
+  let extension = surface ?? false;
+  if (type === 'extension' && !extension) {
     const surfacePreference = await inquirer.prompt([
       {
         type: 'select',
@@ -60,14 +63,43 @@ export async function newAppPrompt(initialName, cliOptions = {}) {
     projectName,
     packageManager,
     lang: cliOptions.jsOnly ? 'js' : 'ts',
+    type,
     extension,
   };
 }
 
-function validateProjectName(input) {
-  if (!input.trim()) return 'Project name is required';
+// --type, --surface and the deprecated --extension [surface] → { type, surface? }.
+// An extension without a surface asks for it.
+export function resolveType({ type, surface, extension } = {}) {
+  /* DEPRECATED: Will be removed in the next major version. */
+  if (extension !== undefined) return resolveLegacyExtension({ type, surface, extension });
+
+  const resolvedType = type ?? DEFAULT_TYPE;
+  if (surface && resolvedType !== 'extension') {
+    throw new UserError(`--surface only applies to --type extension, not --type ${resolvedType}.`);
+  }
+  return { type: resolvedType, surface };
+}
+
+/* DEPRECATED: Will be removed in the next major version. */
+// --extension [surface]: an alias of --type extension [--surface <surface>] (commander gives `true`
+// without a surface).
+function resolveLegacyExtension({ type, surface, extension }) {
+  print.warn('--extension is deprecated: use --type extension (and --surface <surface>).');
+  if (type && type !== 'extension') {
+    throw new UserError(`--extension can't be combined with --type ${type}.`);
+  }
+  if (typeof extension !== 'string') return { type: 'extension', surface };
+  if (surface && surface !== extension) {
+    throw new UserError(`--extension ${extension} and --surface ${surface} don't agree.`, { hint: 'Use --type extension --surface <surface>.' });
+  }
+  return { type: 'extension', surface: extension };
+}
+
+export function validateProjectName(input) {
+  if (!input.trim()) return 'A project name is required.';
   if (!/^[a-z0-9-_]+$/.test(input)) {
-    return 'Use only lowercase letters, numbers, hyphens, and underscores';
+    return 'Use only lowercase letters, numbers, hyphens and underscores.';
   }
   return true;
 }

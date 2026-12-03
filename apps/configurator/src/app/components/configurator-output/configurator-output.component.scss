@@ -1,0 +1,43 @@
+@use "variables" as *;
+
+.nutin-configurator__output {
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+}
+
+.nutin-configurator__block {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+}
+
+.nutin-configurator__block-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.nutin-configurator__block-title {
+  margin: 0;
+  font-size: 1em;
+  font-weight: 700;
+}
+
+.nutin-configurator__pre {
+  margin: 0;
+  padding: 12px;
+  overflow-x: auto;
+  border-radius: 6px;
+  background: $code-bg;
+  line-height: 1.6;
+  white-space: pre;
+}
+
+.nutin-configurator__status {
+  margin: 0;
+  min-height: 1.5em;
+  font-size: 0.875em;
+  color: $muted;
+}

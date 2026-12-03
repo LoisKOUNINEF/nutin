@@ -1,0 +1,77 @@
+export default {
+  // Nutin options
+  tailwind: false,         // Enable Tailwind CSS v4
+{{#if i18n}}
+  i18n: [],                // Supported languages, default first (`['en', 'fr']`). `[]` means disabled.
+{{/if}}
+{{#if seo}}
+  generateSEOFiles: false, // Generate per-route HTML, robots.txt and sitemap.xml; configure SEO data in config/seo.json
+{{/if}}
+{{#if widget}}
+  trustedTypes: true,      // Parse HTML through a Trusted Types policy named "{{widgetTag}}": a host page whose CSP has `require-trusted-types-for 'script'` lists it in `trusted-types`
+{{else}}
+  trustedTypes: false,     // Parse HTML through a Trusted Types policy named "nutin", for a CSP with `require-trusted-types-for 'script'`. An array also turns it on, and adds the page's other policies to the Docker CSP (`['shop-widget']`: an embedded widget's tag)
+{{/if}}
+{{#if widget}}
+
+  // Widget: how host pages use it
+  widget: {
+    globalName: false,     // A global for host pages that mount from script: window.<name>.mount(tag, element, config). false: none
+    reset: true,           // Stop the host page's inherited styles on each element; false lets the host's fonts and styles apply
+    encapsulation: 'light', // 'shadow' renders each element in a shadow root: the host page's styles can't reach in
+    budget: false,         // validate:widget fails above it, in bytes: any of { min, gzip, brotli }, for the JS only; include: ['css', 'assets'] counts more. false: no limit
+  },
+{{/if}}
+{{#if extension}}
+
+  // Browser extension ({{extension}}): the build writes one unpacked extension per browser, in dist/<browser>
+  extension: {
+    browsers: ['chrome', 'firefox'],
+    // Firefox's add-on id. storage.sync data and addons.mozilla.org tie to it:
+    // pick yours before the first release (e.g. "name@your-domain"), it can never change afterwards.
+    geckoId: '{{projectName}}@example.com',
+  },
+{{/if}}
+
+  // Build pipeline
+  builder: {
+    sass: {
+      paths: [ 
+        'base', 
+      ], // Directories in styles/ to include in the Sass load path
+    },
+
+    esbuild: {
+      bundle: true,
+      minify: true,
+      sourcemap: false,
+      target: ['es2020'],
+      drop: ['console', 'debugger'],
+    },
+  },
+
+  // Testing toolkit
+  // `{{packageManager}} run testin-nutin`
+  testinNutin: {
+    includeFramework: true,  // Test Nutin source: src/core
+    includeTools: false,     // Test tools/ (builder, testin-nutin, etc.)
+    includeApp: false,       // Include application tests: src/app
+    isolate: {
+      loadTimeout: 30,       // Seconds each isolated file may take to load before it's reported as failed
+      files: [],             // Test files (path substrings) that each run in their own worker and jsdom window
+    },
+
+    coverage: {
+      enabled: false,        // Include coverage in the normal test command
+      threshold: 95,         // Fail if any global coverage metric falls below this threshold
+      reportUncovered: true, // Generate a report of uncovered lines, functions and branches
+    },
+
+    jsdomOptions: {
+      runScripts: false,
+      resources: false,
+      freezeGlobals: false,
+      pretendToBeVisual: true,
+    },
+  },
+}

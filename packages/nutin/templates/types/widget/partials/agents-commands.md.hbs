@@ -1,0 +1,1 @@
+- Release check: `{{packageManager}} run validate:widget` checks the prod build (no source maps, sources or dev build in `dist/src`), prints `widget.js`'s size (failing above `widget.budget` when set) and the `<script>` snippet for a host page (`-- --url <URL>`; `--sri` adds an integrity hash, only for a URL whose file never changes, like `/v1.2.0/widget.js`).

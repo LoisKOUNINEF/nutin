@@ -1,6 +1,20 @@
 @use "sass:map";
 @use "variables" as *;
 
+// Where the site's dark tokens apply: the .dark-theme class (ThemeToggler), or the OS preference
+// before one is set. Used by the theme itself (_styles.scss) and the configurator widget's theme.
+@mixin dark-theme {
+  .dark-theme {
+    @content;
+  }
+
+  @media (prefers-color-scheme: dark) {
+    body:not(.light-theme) {
+      @content;
+    }
+  }
+}
+
 @mixin flex-center {
   display: flex;
   justify-content: center;
@@ -375,4 +389,49 @@
   display: block;
   height: 1.5rem;
   width: auto;
+}
+
+// The site's colours for PrismJS tokens, over prism-tomorrow's (dark-only) theme: from the light
+// and dark tokens. Used by the home snippets and the configurator widget's code blocks.
+@mixin prism-tokens {
+  .token.comment {
+    color: var(--disabled-text);
+  }
+  .token.punctuation,
+  .token.operator {
+    color: var(--text-muted);
+  }
+  .token.entity,
+  .token.url,
+  .token.attr-value,
+  .token.string,
+  .token.char,
+  .token.regex,
+  .token.variable,
+  .token.inserted {
+    color: var(--text);
+  }
+  .token.tag,
+  .token.namespace,
+  .token.deleted,
+  .token.class-name {
+    color: var(--error);
+  }
+  .token.attr-name,
+  .token.constant,
+  .token.property,
+  .token.symbol,
+  .token.function,
+  .token.function-name,
+  .token.boolean,
+  .token.number {
+    color: var(--info);
+  }
+  .token.keyword,
+  .token.atrule,
+  .token.builtin,
+  .token.selector,
+  .token.important {
+    color: var(--warning);
+  }
 }

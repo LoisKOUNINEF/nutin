@@ -61,7 +61,7 @@ describe('NavbarComponent', () => {
   it('lists the guides in the guides dropdown', () => {
     const component = mount();
     const hrefs = [...document.querySelectorAll('#navbar-guides-dropdown [role="menuitem"]')].map((a) => a.getAttribute('href'));
-    expect(hrefs).toEqual(['/en/guides/a11y-elements/', '/en/guides/alpinejs/', '/en/guides/jest-vitest/']);
+    expect(hrefs).toEqual(['/en/guides/a11y-elements/', '/en/guides/alpinejs/', '/en/guides/widgets/', '/en/guides/jest-vitest/']);
     component.destroy();
   });
 

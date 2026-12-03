@@ -1,0 +1,138 @@
+<div class="nutin-configurator__form" data-event="input:_onInput">
+  <details class="nutin-configurator__section">
+    <summary class="nutin-configurator__section-summary">
+      <span class="nutin-configurator__section-title">Project</span>
+      <span class="nutin-configurator__section-choices" data-summary="project"></span>
+    </summary>
+    <fieldset class="nutin-configurator__group">
+    <legend class="nutin-configurator__visually-hidden">Project</legend>
+
+    <div class="nutin-configurator__field">
+      <label class="nutin-configurator__label" for="${config.uid}-name">Name</label>
+      <input class="nutin-configurator__input" id="${config.uid}-name" type="text" data-field="name" value="${config.state.name === DEFAULT_PROJECT_NAME ? '' : config.state.name}" placeholder="${DEFAULT_PROJECT_NAME}" autocomplete="off" autocapitalize="none" spellcheck="false" aria-describedby="${config.uid}-name-problem">
+      <p class="nutin-configurator__problem" id="${config.uid}-name-problem" data-problem="name"></p>
+      <p class="nutin-configurator__hint" data-types="widget">Starter tag: <code class="nutin-configurator__code" data-tag></code></p>
+    </div>
+
+    <div class="nutin-configurator__field">
+      <label class="nutin-configurator__label" for="${config.uid}-type">Type</label>
+      <select class="nutin-configurator__input" id="${config.uid}-type" data-field="type" aria-describedby="${config.uid}-type-hint">
+        ${PROJECT_TYPES.map((type) => html`<option value="${type}" ${config.state.type === type && 'selected'}>${TYPE_LABELS[type].label}</option>`)}
+      </select>
+      <p class="nutin-configurator__hint" id="${config.uid}-type-hint" data-type-hint>${TYPE_LABELS[config.state.type].hint}</p>
+      <a class="nutin-configurator__link" data-type-doc href="${config.docsUrl}${TYPE_LABELS[config.state.type].doc}" target="_blank" rel="noopener"></a>
+    </div>
+
+    <div class="nutin-configurator__field" data-types="extension">
+      <label class="nutin-configurator__label" for="${config.uid}-surface">Surface</label>
+      <select class="nutin-configurator__input" id="${config.uid}-surface" data-field="surface">
+        ${EXTENSION_SURFACES.map((surface) => html`<option value="${surface}" ${config.state.surface === surface && 'selected'}>${SURFACE_LABELS[surface]}</option>`)}
+      </select>
+    </div>
+
+    <div class="nutin-configurator__field">
+      <label class="nutin-configurator__label" for="${config.uid}-lang">Language</label>
+      <select class="nutin-configurator__input" id="${config.uid}-lang" data-field="lang">
+        ${LANGUAGES.map((lang) => html`<option value="${lang}" ${config.state.lang === lang && 'selected'}>${LANGUAGE_LABELS[lang]}</option>`)}
+      </select>
+    </div>
+
+    <div class="nutin-configurator__field">
+      <label class="nutin-configurator__label" for="${config.uid}-pm">Package manager</label>
+      <select class="nutin-configurator__input" id="${config.uid}-pm" data-field="packageManager">
+        ${PACKAGE_MANAGERS.map((packageManager) => html`<option value="${packageManager}" ${config.state.packageManager === packageManager && 'selected'}>${PACKAGE_MANAGER_LABELS[packageManager]}</option>`)}
+      </select>
+    </div>
+    <div class="nutin-configurator__reset-line">
+      <button class="nutin-configurator__button" type="button" data-reset="project" data-event="click:_reset:project">Reset<span class="nutin-configurator__visually-hidden"> project</span> to defaults</button>
+      <p class="nutin-configurator__hint" role="status" data-reset-status="project"></p>
+    </div>
+    </fieldset>
+  </details>
+
+  <details class="nutin-configurator__section">
+    <summary class="nutin-configurator__section-summary">
+      <span class="nutin-configurator__section-title">Features</span>
+      <span class="nutin-configurator__section-choices" data-summary="features"></span>
+    </summary>
+    <fieldset class="nutin-configurator__group">
+    <legend class="nutin-configurator__visually-hidden">Features</legend>
+    ${nutinFor(FEATURES, (feature) => html`<label class="nutin-configurator__choice">
+      <input class="nutin-configurator__control" type="checkbox" data-field="features" value="${feature}" aria-describedby="${config.uid}-${feature}-note" ${config.state.features.includes(feature) && 'checked'}>
+      <span class="nutin-configurator__choice-text">${FEATURE_LABELS[feature].label}<span class="nutin-configurator__hint" id="${config.uid}-${feature}-note" data-feature-note="${feature}"></span></span>
+    </label>`)}
+    <a class="nutin-configurator__link" href="${config.docsUrl}${DOCS.features}" target="_blank" rel="noopener">How do I add a feature?</a>
+    <div class="nutin-configurator__reset-line">
+      <button class="nutin-configurator__button" type="button" data-reset="features" data-event="click:_reset:features">Reset<span class="nutin-configurator__visually-hidden"> features</span> to defaults</button>
+      <p class="nutin-configurator__hint" role="status" data-reset-status="features"></p>
+    </div>
+    </fieldset>
+  </details>
+
+  <details class="nutin-configurator__section">
+    <summary class="nutin-configurator__section-summary">
+      <span class="nutin-configurator__section-title">Build options</span>
+      <span class="nutin-configurator__section-choices" data-summary="build"></span>
+    </summary>
+    <fieldset class="nutin-configurator__group">
+    <legend class="nutin-configurator__visually-hidden">Build options</legend>
+
+    <label class="nutin-configurator__choice">
+      <input class="nutin-configurator__control" type="checkbox" data-field="tailwind" ${config.state.tailwind && 'checked'}>
+      <span class="nutin-configurator__choice-text">Tailwind CSS v4</span>
+    </label>
+
+    <label class="nutin-configurator__choice" data-types="webapp">
+      <input class="nutin-configurator__control" type="checkbox" data-field="generateSEOFiles" ${config.state.generateSEOFiles && 'checked'}>
+      <span class="nutin-configurator__choice-text">SEO files<span class="nutin-configurator__hint">Per-route HTML, robots.txt and sitemap.xml.</span></span>
+    </label>
+
+    <label class="nutin-configurator__choice" data-types="webapp widget">
+      <input class="nutin-configurator__control" type="checkbox" data-field="trustedTypes" ${config.state.trustedTypes && 'checked'}>
+      <span class="nutin-configurator__choice-text">Trusted Types<span class="nutin-configurator__hint">For a CSP with require-trusted-types-for 'script'.</span></span>
+    </label>
+
+    <div class="nutin-configurator__field" data-types="webapp">
+      <label class="nutin-configurator__label" for="${config.uid}-i18n">i18n</label>
+      <input class="nutin-configurator__input" id="${config.uid}-i18n" type="text" data-field="i18n" value="${config.state.i18n.join(', ')}" placeholder="en, fr" autocomplete="off" autocapitalize="none" spellcheck="false" aria-describedby="${config.uid}-i18n-hint ${config.uid}-i18n-problem">
+      <p class="nutin-configurator__hint" id="${config.uid}-i18n-hint">The default language first. Empty: i18n off.</p>
+      <p class="nutin-configurator__problem" id="${config.uid}-i18n-problem" data-problem="i18n"></p>
+    </div>
+
+    <div class="nutin-configurator__field" data-types="widget">
+      <label class="nutin-configurator__label" for="${config.uid}-encapsulation">Encapsulation</label>
+      <select class="nutin-configurator__input" id="${config.uid}-encapsulation" data-field="encapsulation" aria-describedby="${config.uid}-encapsulation-hint">
+        ${ENCAPSULATIONS.map((encapsulation) => html`<option value="${encapsulation}" ${config.state.encapsulation === encapsulation && 'selected'}>${ENCAPSULATION_LABELS[encapsulation].label}</option>`)}
+      </select>
+      <p class="nutin-configurator__hint" id="${config.uid}-encapsulation-hint" data-encapsulation-hint>${ENCAPSULATION_LABELS[config.state.encapsulation].hint}</p>
+    </div>
+
+    <div class="nutin-configurator__field" data-types="widget">
+      <label class="nutin-configurator__label" for="${config.uid}-global">Global name</label>
+      <input class="nutin-configurator__input" id="${config.uid}-global" type="text" data-field="globalName" value="${config.state.globalName || ''}" placeholder="NutinWidgets" autocomplete="off" autocapitalize="none" spellcheck="false" aria-describedby="${config.uid}-global-hint ${config.uid}-global-problem">
+      <p class="nutin-configurator__hint" id="${config.uid}-global-hint">For host pages that mount from script. Empty: none.</p>
+      <p class="nutin-configurator__problem" id="${config.uid}-global-problem" data-problem="globalName"></p>
+    </div>
+
+    <fieldset class="nutin-configurator__choices" data-types="extension" aria-describedby="${config.uid}-browsers-problem">
+      <legend class="nutin-configurator__label">Browsers</legend>
+      ${nutinFor(EXTENSION_BROWSERS, (browser) => html`<label class="nutin-configurator__choice">
+        <input class="nutin-configurator__control" type="checkbox" data-field="browsers" value="${browser}" ${config.state.browsers.includes(browser) && 'checked'}>
+        <span class="nutin-configurator__choice-text">${BROWSER_LABELS[browser]}</span>
+      </label>`)}
+      <p class="nutin-configurator__problem" id="${config.uid}-browsers-problem" data-problem="browsers"></p>
+    </fieldset>
+
+    <a class="nutin-configurator__link" href="${config.docsUrl}${DOCS.options}" target="_blank" rel="noopener">How do I configure Nutin?</a>
+    <div class="nutin-configurator__reset-line">
+      <button class="nutin-configurator__button" type="button" data-reset="build" data-event="click:_reset:build">Reset<span class="nutin-configurator__visually-hidden"> build options</span> to defaults</button>
+      <p class="nutin-configurator__hint" role="status" data-reset-status="build"></p>
+    </div>
+    </fieldset>
+  </details>
+
+  <div class="nutin-configurator__reset-line nutin-configurator__reset-all">
+    <button class="nutin-configurator__button" type="button" data-reset="all" data-event="click:_reset:all">Reset all to defaults</button>
+    <p class="nutin-configurator__hint" role="status" data-reset-status="all"></p>
+  </div>
+</div>

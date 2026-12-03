@@ -1,0 +1,138 @@
+@use "variables" as *;
+
+.nutin-configurator__form {
+  display: grid;
+  gap: 8px;
+}
+
+// Wide enough (a desktop column): the three sections side by side, each opening downwards.
+@container (min-width: 720px) {
+  .nutin-configurator__form {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    align-items: start;
+  }
+}
+
+// Each group folds: its title, and its current choices under it.
+.nutin-configurator__section {
+  border: 1px solid $border;
+  border-radius: 6px;
+}
+
+.nutin-configurator__section-summary {
+  // list-item keeps the browser's disclosure triangle (a grid or flex summary loses it).
+  display: list-item;
+  padding: 10px 12px;
+  cursor: pointer;
+  list-style-position: inside;
+}
+
+.nutin-configurator__section-title {
+  font-size: 1.125em;
+  font-weight: 700;
+}
+
+.nutin-configurator__section-choices {
+  display: block;
+  margin-top: 2px;
+  font-size: 0.875em;
+  font-style: italic;
+  color: $muted;
+}
+
+.nutin-configurator__section-choices--problem {
+  color: $error;
+}
+
+// A Reset button, and its message next to it once clicked.
+.nutin-configurator__reset-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 12px;
+}
+
+// Under the three sections, whatever the columns.
+.nutin-configurator__reset-all {
+  grid-column: 1 / -1;
+}
+
+.nutin-configurator__section > .nutin-configurator__group {
+  padding: 4px 12px 12px;
+}
+
+// Read by screen readers (the fieldset's name), not shown: the summary shows the title.
+.nutin-configurator__visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+// The fieldsets: no frame of their own (each section has one).
+.nutin-configurator__group,
+.nutin-configurator__choices {
+  display: grid;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.nutin-configurator__group {
+  align-content: start;
+  gap: 12px;
+}
+
+.nutin-configurator__choices {
+  gap: 6px;
+}
+
+.nutin-configurator__choices > .nutin-configurator__label {
+  padding: 0;
+  margin-bottom: 2px;
+}
+
+.nutin-configurator__field {
+  display: grid;
+  gap: 4px;
+}
+
+.nutin-configurator__choice {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  cursor: pointer;
+}
+
+.nutin-configurator__control {
+  flex: none;
+  margin: 0.2em 0 0;
+  accent-color: $accent;
+}
+
+.nutin-configurator__control:disabled,
+.nutin-configurator__control:disabled + .nutin-configurator__choice-text {
+  cursor: not-allowed;
+  opacity: 0.6;
+}
+
+.nutin-configurator__input {
+  box-sizing: border-box;
+  width: 100%;
+  padding: 6px 8px;
+  border: 1px solid $border;
+  border-radius: 6px;
+  background: $surface;
+  color: inherit;
+  font: inherit;
+}
+
+.nutin-configurator__input[aria-invalid="true"] {
+  border-color: $error;
+}

@@ -49,3 +49,5 @@ lerna-debug.log*
 # Miscellaneous
 *.tgz
 .npmrc
+# CLI tests (node --test)
+lib/**/*.test.mjs

@@ -2,7 +2,7 @@ import fs from 'fs';
 import os from 'os';
 import path from 'path';
 import { parseHTML } from 'linkedom';
-import { installSpecAccessors, resolveFetch } from './ssr-polyfills.js';
+import { installDocumentStubs, installSpecAccessors, resolveFetch } from './ssr-polyfills.js';
 
 describe('resolveFetch (SSR fetch shim)', () => {
   let staticDir;
@@ -29,6 +29,23 @@ describe('resolveFetch (SSR fetch shim)', () => {
 
     expect(response.ok).toBeTruthy();
     expect(await response.json()).toEqual({ pages: { a: 1 } });
+  });
+
+  it('resolves a content-hashed data file URL to its mockFetch entry or its plain file', async () => {
+    const mocked = await resolveFetch('/generated/docs.0123abcd.json', { mockFetch: { '/generated/docs.json': { mocked: true } }, staticDir });
+    expect(await mocked.json()).toEqual({ mocked: true });
+
+    const built = await resolveFetch('/generated/docs.0123abcd.json', { staticDir });
+    expect(await built.json()).toEqual({ pages: { a: 1 } });
+  });
+
+  it('reads a content-hashed locale URL from the locales folder', async () => {
+    const localesDir = path.join(staticDir, 'locales');
+    fs.mkdirSync(localesDir);
+    fs.writeFileSync(path.join(localesDir, 'en.json'), '{"title":"Hi"}');
+
+    const response = await resolveFetch('/locales/en.0123abcd.json', { localesDir, staticDir });
+    expect(await response.json()).toEqual({ title: 'Hi' });
   });
 
   it('serves other built files as text', async () => {
@@ -132,5 +149,33 @@ describe('installSpecAccessors (SSR linkedom window)', () => {
     const div = window.document.querySelector('div');
 
     expect(() => { div.children = []; }).toThrow('only a getter');
+  });
+});
+
+describe('installDocumentStubs (SSR linkedom window)', () => {
+  // Where core finds a document method: the prototype chain, never the document itself (safe-dom.helper).
+  const fromPrototypes = (target, key) => {
+    for (let proto = Object.getPrototypeOf(target); proto; proto = Object.getPrototypeOf(proto)) {
+      const descriptor = Object.getOwnPropertyDescriptor(proto, key);
+      if (descriptor) return descriptor.value;
+    }
+    return undefined;
+  };
+
+  it('gives the document a getSelection() on its prototype chain that returns null', () => {
+    const { window } = parseHTML('<!doctype html><html><body><img name="getSelection"></body></html>');
+    installDocumentStubs(window);
+
+    expect(typeof fromPrototypes(window.document, 'getSelection')).toBe('function');
+    expect(fromPrototypes(window.document, 'getSelection').call(window.document)).toBe(null);
+  });
+
+  it('is idempotent (linkedom shares its classes between windows)', () => {
+    const { window } = parseHTML('<!doctype html><html><body></body></html>');
+    installDocumentStubs(window);
+    const before = fromPrototypes(window.document, 'getSelection');
+    installDocumentStubs(parseHTML('<!doctype html><html><body></body></html>').window);
+
+    expect(fromPrototypes(window.document, 'getSelection')).toBe(before);
   });
 });

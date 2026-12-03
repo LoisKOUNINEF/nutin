@@ -1,0 +1,30 @@
+{
+  "name": "nutin-configurator",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "imports": {
+    "#root/*.js": "./*.js"
+  },
+  "scripts": {
+    "build": "node tools/builder/builder.js",
+    "build:prod": "node tools/builder/builder.js --prod && node tools/widget/write-sizes.js",
+    "typecheck": "node tools/builder/builder.js --typecheck",
+    "serve": "node tools/builder/builder.js && node tools/dev/serve.js --port 9093",
+    "serve:only": "node tools/dev/serve.js --port 9093",
+    "serve:prod": "node tools/builder/builder.js --prod && node tools/widget/write-sizes.js && node tools/dev/serve.js --port 9093",
+    "dev": "node tools/dev/dev-serve.js --port 9093",
+    "generate": "node tools/generator/generator.js",
+    "testin-nutin": "node tools/builder/builder.js && node tools/testin-nutin/runner.js",
+    "testin-nutin:only": "node tools/testin-nutin/runner.js",
+    "testin-nutin:watch": "node tools/builder/builder.js && node tools/testin-nutin/watch-tests.js",
+    "testin-nutin:coverage": "node tools/builder/builder.js && node tools/testin-nutin/runner.js --coverage",
+    "testin-nutin:verbose": "node tools/builder/builder.js && node tools/testin-nutin/runner.js --verbose",
+    "validate:widget": "node tools/widget/validate-widget.js",
+    "docker:build": "node tools/docker/scripts/docker-build.js",
+    "docker:run": "node tools/docker/scripts/docker-run.js"
+  },
+  "engines": {
+    "node": ">=24"
+  }
+}

@@ -20,10 +20,19 @@ describe('DomHelper', () => {
     expect(container.contains(el)).toBe(true);
   });
 
-  it('mountElement does nothing when the string selector target is not found', () => {
+  it('mountElement mounts nothing and logs an error when the target is not found', () => {
     const el = document.createElement('span');
-    DomHelper.mountElement(el, '#does-not-exist');
-    expect(el.parentElement).toBe(null);
+    const errorSpy = spyOn(console, 'error').andCallFake(() => {});
+    try {
+      DomHelper.mountElement(el, '#does-not-exist');
+      DomHelper.mountElement(document.createElement('div'), null);
+      expect(el.parentElement).toBe(null);
+      expect(errorSpy.callCount).toBe(2);
+      expect(errorSpy.calls[0][0]).toBe('Nothing to mount <span> into: "#does-not-exist" isn\'t in the page.');
+      expect(errorSpy.calls[1][0]).toContain('its mount target is null');
+    } finally {
+      errorSpy.restore();
+    }
   });
 
   it('mountElement replaces an HTMLElement target with the element', () => {
@@ -202,11 +211,22 @@ describe('DomHelper', () => {
   it('isInsideNestedComponent is true only below another component root inside the given root', () => {
     container.innerHTML = '<p class="own"></p><div class="child"><p class="nested"></p></div>';
     const child = container.querySelector('.child');
-    DomHelper.markComponentRoot(child);
+    DomHelper.markComponentRoot(child, {});
 
     expect(DomHelper.isInsideNestedComponent(container.querySelector('.own'), container)).toBe(false);
     expect(DomHelper.isInsideNestedComponent(child, container)).toBe(false);
     expect(DomHelper.isInsideNestedComponent(container.querySelector('.nested'), container)).toBe(true);
+  });
+
+  it('getComponentOf returns the instance a root was marked with, and undefined for any other element', () => {
+    container.innerHTML = '<div class="child"><p class="nested"></p></div>';
+    const child = container.querySelector('.child');
+    const instance = {};
+    DomHelper.markComponentRoot(child, instance);
+
+    expect(DomHelper.getComponentOf(child)).toBe(instance);
+    expect(DomHelper.getComponentOf(container.querySelector('.nested'))).toBeUndefined();
+    expect(DomHelper.getComponentOf(container)).toBeUndefined();
   });
 
   it('replacePlaceholder swaps the placeholder for the element', () => {

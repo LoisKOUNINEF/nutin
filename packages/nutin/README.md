@@ -25,7 +25,8 @@ npx @nutin/cli
 # options
 nutin-new my-app -p pnpm   # package manager (npm, yarn, pnpm or bun), asked otherwise
 nutin-new my-app --js-only # plain JavaScript project (TypeScript is the default)
-nutin-new my-app --extension # Chrome and Firefox extension
+nutin-new my-app --type extension # Chrome and Firefox extension (--surface side-panel|popup, asked otherwise)
+nutin-new my-app --type widget    # custom elements other sites embed with one script
 ```
 
 ## Add Feature
@@ -36,13 +37,16 @@ nutin-add <feature>
 
 - `docker` (Dockerfile, nginx config, `docker:build`/`docker:run` scripts)
 - `markdown` (Markdown folders compiled into routed pages).
-- Cannot be used in a browser extension (`nutin-new --extension`)
+- `markdown` cannot be used in a widget project (`--type widget`). Neither `markdown` nor `docker` can be used in a browser extension project (`--type extension`)
+- Your project must be committed first (`--allow-dirty` to skip), so a feature can be undone. Outside git it asks for confirmation (`-y` to skip the prompt).
+- `--dry-run` lists the files it would create or modify, without writing anything.
 
 ## Update Nutin
 
 ```bash
 # update to latest version while preserving your changes
 nutin-update
+nutin-update --dry-run # show what would change, and which files would get conflict markers, without writing anything
 ```
 
 - Your project must be committed first (`--allow-dirty` to skip), so an update can always be undone.

@@ -1,0 +1,20 @@
+// Abstract classes and helpers:
+{{#if router}}
+// Component, View, Service
+{{else}}
+// Component, Service
+{{/if}}
+export * from './base-classes/index.js';
+
+// Core functionalities:
+{{#if router}}
+// EventBus and facades, global components, httpClient, i18n, pipeRegistry, router 
+{{else}}
+// EventBus and the Lifecycle facade, httpClient, pipeRegistry
+{{/if}}
+export * from './services/index.js';
+{{#if widget}}
+
+// The widget shell's API: defineWidgets, WidgetComponent, assetUrl
+export { defineWidgets, WidgetComponent, assetUrl } from './widget/widget.js';
+{{/if}}

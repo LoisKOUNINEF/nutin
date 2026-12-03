@@ -1,0 +1,254 @@
+# Working on this project
+
+This project was generated with Nutin {{version}}.
+
+## Architecture
+
+```
+src/
+  app/            application code (components, {{#if router}}views, {{/if}}services)
+  assets/         images, fonts, … — copied as they are into dist/src/assets
+  core/           Nutin framework internals — see "Nutin" section before editing
+  styles/         project-level Sass
+{{#> agents-architecture}}
+{{/agents-architecture}}
+{{#if seo}}
+config/           SEO configuration (seo.json)
+{{/if}}
+public/           copied as it is to the root of dist/src (favicon, robots.txt, .well-known/, …)
+tools/            builder, {{#if dev}}dev server, {{/if}}generator, testin-nutin runner, docker (optional)
+nutin.config.js   build/feature config — see below
+.nutin-meta.json  Nutin version, package manager, enabled features (source of truth for what's installed)
+```
+
+## Conventions
+
+- Favor small, composable components.
+{{#if router}}
+- One `View` = one route.
+{{/if}}
+{{#> agents-conventions}}
+{{/agents-conventions}}
+- Import framework code from the `core/index.js` barrel — do not deep-import into `core/`. App elements have no barrels: import them by file path.
+{{#if (eq lang "ts")}}
+- Framework types (`Nutin.ComponentConfig`, `Nutin.ComponentOptions`, `Nutin.CatalogConfig`, `Nutin.Template`, {{#if router}}`Nutin.Routes`, `Nutin.RouteGuard`, {{/if}}`Nutin.RequestConfig`, …) live in the global `Nutin` namespace declared in `core/internals.d.ts` — use them without importing. App events extend it in `src/app/globals.d.ts` (`declare namespace Nutin { interface AppEventMap { … } }`).
+{{/if}}
+- `src/app/` layout is free; `components/`, {{#if router}}`views/`, {{/if}}`services/` is the default suggestion.
+- Conditionals and lists in templates, one style everywhere:
+  - A block of markup shown, hidden, or picked from several: `nutinIf(cond, () => html\`…\`)`, with `.nutinElse(() => …)` for the other branch. Chains nest: `nutinIf(a, …).nutinElse(() => nutinIf(b, …).nutinElse(…))`. Pass every branch as a thunk (only the branch taken is built), and give a strict boolean (`!!note.name`, `pending !== null`, `list.length > 0`). Write `nutinIf(!x, …)`, not `x ? '' : html\`…\``.
+  - Attribute values, class modifiers, text, tag-position toggles (`${checked ? raw('checked') : ''}`) and `data-component` selectors stay ternaries.
+  - Lists of plain markup: `.map((item) => html\`…\`)`. Use `nutinFor(items, …).nutinElse(…)` only for a list that can be empty and shows an empty state (never an `<option>` or a radio, which would be a pickable value). Lists of items with their own behaviour or s
+tate are catalogs.
+  - Import `nutinIf`/`nutinFor` in the component's `.ts` with `// @ts-ignore : function used in HTML template`, as `raw` is.
+{{#> agents-bundles}}
+{{/agents-bundles}}
+
+## Commands
+
+{{#if dev}}
+- Serve: `{{packageManager}} run serve` (build + serve), `{{packageManager}} run serve:prod` (prod build + serve), `{{packageManager}} run serve:only` (no rebuild), `{{packageManager}} run dev` (watch mode, reloads the page after each rebuild). Port defaults to 9090; override with `-- --port <n>` or `PORT=<n>`.
+{{/if}}
+- Build: `{{packageManager}} run build` (dev) or `{{packageManager}} run build:prod` (production). Opt-in dependencies (Tailwind, `markdown`) are installed after a prompt in an interactive terminal (`-- -y` skips it). Outside one, a dev build installs them only with `-- -y` (or `NUTIN_ASSUME_YES`), and a prod build never does: install them first (CI, Docker).
+{{#if (eq lang "ts")}}- Type check only: `{{packageManager}} run typecheck` (`tsc --noEmit` on the merged templates; `dist/` is left as it is). Use it in CI instead of a plain `tsc --noEmit`, which reports every template-only `data-event` handler as unused.
+{{/if}}
+{{#> agents-commands}}
+{{/agents-commands}}
+- Generate: `{{packageManager}} run generate ELEMENT ELEMENT_NAME` (`ELEMENT` = `component`/{{#if router}}`view`/{{/if}}`service`; `ELEMENT_NAME` may be a nested path, generated in `src/app/<path>/`; fails if that folder already exists and isn't empty; `--dry-run` lists the files without writing them).
+- Test: `{{packageManager}} run testin-nutin` (build + run), `{{packageManager}} run testin-nutin:only` (no rebuild: it warns when sources changed after the last successful build, e.g. after a failed one), `{{packageManager}} run testin-nutin:watch`, `{{packageManager}} run testin-nutin:coverage`, `{{packageManager}} run testin-nutin:verbose`.
+- Update Nutin: `nutin-update` refuses to run unless the project is committed (no changes, no untracked files; `--allow-dirty` skips the check). Files edited here that also changed upstream are merged three-way; overlapping edits get `diff3` conflict markers, and the project won't build, nor will `nutin-update` run again, until they're resolved (listed in `.nutin-meta.json`'s `unmergedFiles` and `NUTIN-UPDATE-REPORT.md`).
+
+{{#> agents-type-section}}
+{{/agents-type-section}}
+## Base classes
+
+```
+Service<T>          — app-wide singleton ({{#if router}}router, {{/if}}event bus, {{#if i18n}}i18n, {{/if}}http client, pipe registry, app-specific services)
+BaseComponent<T>     — render/destroy engine, data-* parsing, children
+{{#if router}}
+├── Component        — reusable, non-routed UI; config/props + data-bind
+└── View              — one per route; mounted/unmounted by the Router
+{{else}}
+└── Component        — reusable UI; config/props + data-bind
+{{/if}}
+```
+
+- `render()`: `onBeforeRender()` → sanitize the template and insert the resulting nodes (`SecurityHelper.sanitizeToFragment()`, never assigned to `innerHTML`) → mount children (`data-component`/`data-catalog`) → parse `data-i18n`/`data-pipe` → bind `data-event` listeners → `onAfterRender()`. Runs in full on every `render()` call — no virtual DOM/diffing; only children with `keep`/`keepBy` are kept (see "Children components"). For many updates per second (animation frames, game loops, live data), don't call `render()`: give the component a public method that patches its own `this.element` (e.g. `paint(state)`) and call it from the loop, instead of writing into its DOM from outside. For panels fed by the same loop, have the method compare against the last value and only touch the DOM when it changed.
+- A re-render replaces the component's own nodes, which loses focus, a screen reader's position, `<details>` state and CSS transitions, and a replaced `aria-live` region may not announce. For a value that changes often (progress, counters, live-region messages, validation text), update the existing node in the handler (`this.element.querySelector(...)` + `textContent`/`setAttribute`) instead of calling `render()`. Values set this way are not escaped by `html`: use `textContent`, never `innerHTML`, and don't set URL attributes from data.
+- Across a parent's re-render, focus only survives inside kept children (see "Children components"): the component's own controls are new elements. When a render must happen while one of them has focus (a toggle, a save button), mark the controls with an attribute (`data-focus="save"`), read the focused one's value before `render()` (`document.activeElement?.closest('[data-focus]')?.getAttribute('data-focus')`), and focus the matching new element right after. Fall back to the next one when it's gone or disabled.
+- `destroy()`: unbinds events, unsubscribes bus listeners, destroys children, removes the element. A second call does nothing. After it, `render()` and `listen()` are ignored (with a warning in development), so a late render can't compose children nothing would destroy. Check `this.isDestroyed` after an `await` (or in a timer or `window` callback) before using the result.
+- `Service`: direct `new` throws — always use `MyService.getInstance()` (or the exported const). Auto-binds all methods to the instance. `registerCleanup(fn)` callbacks run on `dispose()`, `MyService.destroy()` and `Service.destroyAll()` (tests, SSR) — nothing is torn down on page unload.
+- Overridable hooks (all no-op by default): `onBeforeRender`, `onAfterRender`, `onBeforeDestroy`, `onAfterDestroy`, `onKept`, `generateTemplate()`, `registerChildren()`.{{#if (eq lang "ts")}} Mark each override with `override` (`noImplicitOverride` is on).{{/if}}{{#if router}} `View` adds router-only `onEnter()`/`onExit()`.{{/if}} `Component` itself uses `onBeforeRender` (applies `props.className`/`props.style`) and `onAfterRender` (fills `data-bind` fields): call `super.onBeforeRender()`/`super.onAfterRender()` when overriding them.
+
+## Children components
+
+- Override `registerChildren(): Nutin.ComponentConfig[]` to declare children — matched against `[data-component="selector"]` elements in the rendered template. ComponentConfig: `{ selector: 'my-selector', factory: (el) => new MyComponent(el, {...} ), keep?: string | number }`.
+- The placeholder element is **replaced** by the child's root, and its attributes are copied onto it (`class` merged, `data-component` dropped). So the parent's placeholder decides where the child sits: `<div class="card__footer" data-component="actions">` gives the child's root `card__footer`. The selector may be interpolated (`data-component="${config.editing ? 'editor' : 'preview'}"`) instead of an `if` around two placeholders: `registerChildren()` lists both, and only the one in the template mounts. For a child that sits inline (e.g. in a flex row of buttons), give it `tagName: 'span'` and `display: contents` on its root, so its own root adds no box.
+- Children are destroyed and recreated on every parent render unless they have a `keep` value: with the same value on the next render, the child is kept as-is (factory not called, not re-rendered, DOM state preserved) and only its `onKept()` hook runs. Put in `keep` whatever should force a recreate. A kept child keeps its focus, text selection and scroll; a recreated one loses them, so a parent re-render takes focus away from an input or button in any child (or catalog item) that isn't kept.
+- A child's `config` is `protected` and a kept child isn't re-rendered, so there is no built-in way to hand it new data. Either put that data in `keep` (a changed value recreates the child with the new data), or keep the instance from the factory (`factory: (el) => (this.panel = new PanelComponent(el, data))` — not called again while the child is kept) and call a public method you add to the child (`update(data)` that patches its DOM, or stores the data and calls `this.render()`), or look the instance up with `getChildComponents()` (below). Don't `querySelector` into a child's DOM from the parent.
+- For a display list whose interactions the parent handles (links, nav, tags, `<option>`s, table rows), write the markup in the template with `nutinFor` instead (see "Security"): no child components, no wrappers. Use a catalog when an item has its own behaviour or state (inputs, toggles, async work) or must survive a parent re-render (`keepBy`).
+- For repeated child components, use the inherited `createCatalogComponents({ items, elementName, selector, component })` inside `registerChildren()` instead of hand-writing one entry per item — targets `[data-catalog="selector"]`. `items` is an array: `Array.from(set)` / `[...map.values()]` for other iterables (dev warns otherwise). Add `keepBy: (item, index) => id` to keep items whose id is unchanged and whose item is shallow-equal; without it the catalog is rebuilt every render. The catalog's `props`/`defaults` are compared shallowly too: a value that's a new object or function on every render (an inline arrow callback, a `{ ... }` literal, a `.bind()`) recreates every item each time. Create those once (a class field, a cache per combination) and pass the same references. The same goes for `component`: a class defined inside `registerChildren()` is new on every render, so nothing is kept. A changed item is recreated, so catalog items always get fresh data.
+- Catalog DOM shape: the container's content is replaced by one wrapper per item (`elementTag`, default `div`, with `data-index`), holding the item component's root element (its `tagName`, default `div`), holding the template. This extra level breaks `<dl>`/`<dt>`/`<dd>`, `<ul>`/`<li>`, table and CSS grid/flex layouts that expect the item markup as direct children: set `elementTag` (e.g. `li` in a `<ul>`) and the component's `tagName`, or give the wrapper/root `display: contents` (or use `subgrid`). `nutinFor` adds no wrappers: its items are exactly the markup written. A `data-component` placeholder inside `nutinFor` items mounts one child per item, all from the same factory; a `keep` on it is matched by position, so reordering the list hands a kept child to another item (use a catalog's `keepBy` for per-item identity).
+
+- To call a public method on children without keeping references (patch one catalog item, read state the items own such as unsaved input, focus or scroll to one), look them up (`import { getChildComponents, getCatalogComponents } from` core):
+  - `getChildComponents(this, PanelComponent)`: the children that are instances of that class (subclasses included), typed from it, in DOM order: several for a placeholder repeated in `nutinFor` items, and catalog items of that class too. To tell apart two placeholders of the same class, match an attribute set on the placeholder, which is copied onto the child's root: `.find(panel => panel.getElement().matches('.sidebar'))`. Define the class once (module level): one defined inside `registerChildren()` is a new class on every render and never matches.
+  - {{#if (eq lang "ts")}}`getCatalogComponents<TaskCardComponent>(this, 'tasks')` (the type is an unchecked cast, like a single child kept from its factory){{else}}`getCatalogComponents(this, 'tasks')` (for editor types, cast it: `/** @type {TaskCardComponent[]} */ (getCatalogComponents(this, 'tasks'))`){{/if}}: the items of the `[data-catalog="tasks"]` catalog, in DOM order. With one container, `[i]` is `items[i]`; several containers with the same selector come one after the other. One item by id: `getCatalogComponents(this, 'tasks')[this.tasks.findIndex(task => task.id === id)]` (`-1` gives `undefined`). With `keepBy`, a kept item's own `config.index` is the index it was created with: map back to the data by position, never by `config.index`.
+  - Both skip the children of nested components, and read the DOM on each call: call them where needed (`onAfterRender()`, a `data-event` handler, a public method) instead of keeping the result. After a re-render, a recreated child is a new instance and the old one has `isDestroyed`. In `onBeforeRender()` they return the previous render's children; from a child's constructor or render (during the parent's compose), only part of them.
+  - Use them for transient work: patches, reads, focus. Data changes still go through `items` + `render()`: a patch the parent's data doesn't hold is lost when that item is recreated.
+
+## `data-*` attributes
+
+| Attribute | Purpose |
+|---|---|
+| `data-event="event:handler[:args]"` | Declarative event binding, see below. |
+{{#if i18n}}
+| `data-i18n="key"` | Sets translated text/placeholder via `I18nService`. |
+{{/if}}
+| `data-pipe="name[:args]\|name2..."` | Pipes value/text through registered pipes, chainable with `\|`. |
+| `data-pipe-source="..."` | Overrides the raw value fed into `data-pipe`. |
+| `data-optional` | Removes the element post-render if it ends up empty *after hydration* (tag-specific check: `src`/`value`/`textContent`): text from `data-i18n`/`data-pipe`, an `<input>`'s value, an `<img>` whose `src` ends up empty. For a decision made from data before render (either/or markup, a flag, which child placeholder to render), use `nutinIf`. |
+| `data-optional="${x}"` | Also removes the element when `x` is `null`/`undefined` (or a whitespace-only string), whatever its content; otherwise (`''` included) the empty check above applies. |
+| `data-component="selector"` | Child component mount point, from `registerChildren()`. |
+| `data-catalog="selector"` | Repeated-children mount point, from `createCatalogComponents()`. |
+| `data-bind="propKey"` | `Component`-only two-way field binding; read back with `getValues()`. Reads/writes `.value` on `<input>`/`<textarea>` only, `textContent` on anything else: don't put it on a `<select>` (filling it would wipe the options). |
+
+## DOM events binding
+
+Handlers are (re-)bound on every `render()`, not at build time. Always use methods prefixed with underscore{{#if (eq lang "ts")}}, declared `protected`, not `private`: the editor doesn't see the template's references, and `noUnusedLocals` flags only unused private members{{/if}}:
+
+```html
+<div data-event="event:_myFunction:@value,@id">
+```
+```{{lang}}
+{{#if (eq lang "ts")}}protected {{/if}}_myFunction(value{{#if (eq lang "ts")}}: string{{/if}}, id{{#if (eq lang "ts")}}: string{{/if}}) { doStuff(value, id) }
+```
+
+{{#if (eq lang "ts")}}The build type-checks each handler name written in a template against the class: a missing one fails `tsc` at the template line, and the build counts handlers as used for `noUnusedLocals` (on in this project, with `noUnusedParameters`, `noImplicitOverride`, `noImplicitReturns` and `noFallthroughCasesInSwitch`: mark hook overrides with `override`, and prefix a parameter you deliberately don't read with `_`). Names built with `${}` aren't checked. {{/if}}At runtime, a missing handler binds nothing and logs a `console.warn` in development.
+
+One `data-event` per element, with one `event:handler`. To listen to several events on the same element (e.g. `pointerdown`/`pointerup`/`pointercancel`), or on `window`/`document`, add the listeners in `onAfterRender()` and push each `[target, eventName, listener]` onto `this.eventListeners`: they are then removed on the next render and on `destroy()`.
+
+Tokens:
+- Element: `@id`, `@class`, `@name`, `@tag`, `@value`, `@checked`, `@selected`, `@textContent`, `@innerText`, `@html`, `@attr:name`, `@dataset:key`.
+- Event: `@event`, `@target`, `@x`/`@y` (`clientX`/`clientY`), `@key`, `@code`.
+- String/number literals (quoted literals may contain commas).
+
+`@value` reads `<input>`/`<textarea>`/`<select>` (and `innerText` of a `contenteditable` element). Custom tokens: `TokenHelper.registerCustomToken('@name', (el, event) => …)` / `registerPrefixedToken('@prefix:', (suffix, el) => …)` (global, from core). Token values are raw (not HTML-escaped): escaping happens when they are rendered through an `html` template.
+
+Only defaults that leave the page are cancelled: link clicks (`<a href>`, unless modified, e.g. ctrl+click), form `submit` and submit-button clicks inside a form. Other events keep their default (typing, checking a box); take `@event` and call `preventDefault()` yourself if needed. A component only binds its own `data-event`/`data-bind`/`data-i18n` elements, not those inside nested child components.
+
+## Core services
+
+- `AppEventBus` — `subscribe`/`once`/`emit`/`off`.{{#if (eq lang "ts")}} Declare app events in `src/app/globals.d.ts`'s `Nutin.AppEventMap`: `emit()` requires the declared payload, and an event declared `undefined` takes none.{{/if}} Inside a component, prefer `this.listen(event, cb)` (auto-unsubscribes on `destroy()`) or `this.listenToRenderEvents([event1, event2, ...])` (re-runs `this.render()` whenever any of the given events fire) over calling the bus directly. {{#if router}}Typed facades — each `on*` subscriber returns a closure you call directly to unsubscribe (`const off = Navigation.onNavigate(cb); ...; off();`), no need to keep the original callback reference around for `off()`:
+  - `Navigation` — `navigateTo(path)`/`onNavigate`, `reload()`/`onReload`.
+  - `Lifecycle` — `viewMount(viewName)`/`onViewMount`, `viewUnmount(viewName)`/`onViewUnmount`, plus generic `beforeRender`/`afterRender`/`beforeDestroy`/`afterDestroy`.
+{{else}}Typed facade — each `on*` subscriber returns a closure you call directly to unsubscribe (`const off = Lifecycle.onAfterRender(cb); ...; off();`), no need to keep the original callback reference around for `off()`:
+  - `Lifecycle` — `beforeRender`/`afterRender`/`beforeDestroy`/`afterDestroy`, each with its `on*` subscriber.
+{{/if}}
+{{#if router}}
+- `AppRouter(routes)` — call once in `main.ts` (optional: without it, mount components into any element with `new X(el).render()`; the build then skips the `routes` and `#app` checks, unless `generateSEOFiles` is on; a mount target that isn't found logs a `console.error` in development; testin-nutin's framework tests still mount into `#app`, see "Testing"). Routes support `:param`/`:param?`, per-route guards and lazy views:
+  - Route params (`/users/:id`): in the view, `this.getRouteParam('id')`, `getRouteParams()`, `hasRouteParam(key)`. Values are URL-decoded.
+  - Query params (`?tab=settings`), on every route, `/` included: in the view, `this.getQueryParam('tab')`, `getQueryParams()`, `hasQueryParam(key)`. Values are decoded, and a repeated key keeps its last value. They are kept apart from route params. From anywhere else: `AppRouter`'s `getQueryParams()`/`getQueryParam(key)` and `getCurrentParams()`/`getParam(key)`.
+  - Both are set on the view before its `render()`, so `generateTemplate()` can read them. `onEnter()` runs after the first render.
+  - Guards: `{ view, guards: [(params, query) => …] }`{{#if (eq lang "ts")}} (`Nutin.RouteGuard`){{/if}}, return `true` to allow, `false` to block, or a path to redirect to (or a Promise of one of them). `'/404'` isn't a redirect: the `/404` view renders at the guarded URL, as for a URL that matches no route.
+  - `Navigation.navigateTo(path)` takes a query and a hash (`/search?q=x#results`). A change of path or query re-renders the view, while a back/forward that only changes the `#hash` doesn't (the browser scrolls). To rewrite the URL from `onEnter()` without a navigation, use `NavigationManager.replaceState(path)`: it keeps the current query and hash.
+  - Lazy views: a factory returning `import('./views/x/x.view.js').then((m) => new m.XView())` loads the view on first visit (import it by its own file, not through a barrel{{#if (eq lang "ts")}}; factory type: global `Nutin.ViewFactory`{{/if}}). If the chunk fails to load (often a deploy replaced it), the router does a full page load of the target URL. Keep `/` and `/404` eager.
+  - `/404`: rendered when no route matches. Keep it: without one, an unknown URL loaded directly shows a blank page and an in-app link to one does nothing. `build` warns when `src/app/routes.{{#if (eq lang "js")}}js{{else}}ts{{/if}}` has no `'/404'` key; ignore it only if `appRoutes` gets `/404` from another file (spread in), which the check can't see.
+  - Focus: after each in-app navigation (not the first load or `Navigation.reload()`), focus moves to the view's `<h1>`, else the `<h1>` in `<main>`, else the view element, with `document.title` announced in a polite live region in that last case only (a focused heading is read by screen readers). Give each view an `<h1>`.
+  - `document.title` comes from `View.documentTitle()` if overridden, else `config/seo.json`'s title (with `generateSEOFiles`), the `<viewName>.title` translation, then `viewName`.
+- `registerGlobals({ before?, after? })` — each entry is `{ component, id }` (a bare class, constructed internally); mounts them outside `<main id="app">` (`before`/`after` control placement relative to it), stamping each root element with `id`. `hideGlobals(ids)`/`revealGlobals(ids)` (same module) toggle visibility by those ids from any component or view. Call once in `main.ts`.
+{{/if}}
+- `AppHttpClient` — `get<T>(endpoint, config?)`, `delete<T>(endpoint, config?)`, `post/put/patch<T>(endpoint, data?, config?)`; non-OK responses throw `HttpError` (from core).
+  - `config`{{#if (eq lang "ts")}} (`Nutin.RequestConfig`){{/if}}: `queryParams` (`{ page: 2, tag: ['a', 'b'] }` → `?page=2&tag=a&tag=b`; `null`/`undefined` values are left out; build URLs this way rather than by concatenating a query string), `headers`, `timeout` (ms), `signal`, and `credentials`/`cache`/`referrerPolicy`/`redirect`, passed to `fetch` as-is.
+  - For an API with its own base URL or headers, subclass it: `class ApiClient extends HttpClient` (constructor `(baseUrl, defaultHeaders, { trustedAPIs })`), used through `ApiClient.getInstance(…)`. Relative endpoints resolve against the page origin, or against the base URL, which rejects endpoints leaving it. Build paths from values with ``path`/users/${id}` `` (encoded `/` and `\` in paths are rejected unless the API is in the `trustedAPIs` option).
+  - A followed redirect that ends outside the base URL (or the requested origin) throws. Custom headers (e.g. `X-Api-Key`, unlike `Authorization`) are forwarded on cross-origin redirects: pass `redirect: 'error'` to APIs using them.
+  - FormData/Blob/`URLSearchParams` bodies are sent as-is, and `Content-Type: application/json` is only set for JSON bodies. 204/205 and empty bodies → `undefined`; `application/json` and `+json` responses are parsed.
+  - `addRequestInterceptor((url, options) => …)` / `addResponseInterceptor((response) => …)`: each response interceptor gets its own clone, so reading its body is safe.
+{{#if i18n}}
+- `I18nService` — `translate(key, fallback?)`, `setCurrentLanguage(lang)`, `onLanguageChange(cb)` (returns its unsubscribe function), `getTranslationObject(key)`, `currentLanguage`/`defaultLanguage`/`languages`. The language list comes from `nutin.config.js`'s `i18n` (the first language is the default). `initI18n()` (same module) loads the translations when `i18n` is enabled and does nothing otherwise; `main.ts` awaits it before starting the app. With `i18n: []` (or `false`), prod builds drop the i18n code unless app code references `I18nService`.
+  - Translations live next to the element that uses them, in `<folder>/locales/<lang>.json`, and are keyed by the folder's name: `src/app/components/my-card/locales/en.json`'s `"title"` is `my-card.title` (`data-i18n="my-card.title"`). Two folders with the same name anywhere under `src/app/` fail the build. Lookup order: the current language, the default language, the element's own text, then the key itself.
+  - Links: write root-relative `href`s without the language prefix (`<a href="/docs">`). With i18n on, the current `/<lang>` prefix and a trailing slash are added at render (`/en/docs/`), and `Navigation.navigateTo()` strips them again. External, relative and file links (`/files/guide.pdf`) are left as written.
+{{/if}}
+- `AppPipeRegistry` — `register(name, fn)` / `apply(name, value, args)`; backs `data-pipe`.
+
+## Styling
+
+- Sass is the primary styling system; Tailwind is optional (`nutin.config.js`'s `tailwind` flag). It scans `src/app`, `src/index.html` and the `markdownSources` folders for class names: a class used anywhere else needs an `@source` in `src/styles/tailwind.css`.
+- Naming convention: `.my-element__my-class`.
+- How it's compiled (`tools/builder/core/styles/sass.js`): `src/styles/main.scss` first, then every non-partial `.scss` under `src/app/` compiled **on its own** and appended in directory-walk order. So:
+  - Shared variables, mixins and functions go in a partial in a Sass load path (`builder.sass.paths`, default `src/styles/base/`, e.g. `@use "variables";`). Keep those partials CSS-free: each file that `@use`s one emits its CSS again.
+  - Variables and `%placeholders` declared in a component's `.scss` aren't visible to other components' files, and `@extend` can't reach across them.
+  - Partials (`_name.scss`) under `src/app/` are only compiled where they are `@use`d.
+  - Between equal-specificity rules from different component files, which one wins depends on folder order: don't rely on it.
+
+## Pipes
+
+Built-in pipes (args in `data-pipe="name:arg1,arg2"`). A new app registers none: call `registerPipes()` in {{#> agents-startup-file}}`main.ts`{{/agents-startup-file}} for all of them, or register only the ones used, e.g. `AppPipeRegistry.register('date', datePipe)`. Each one is exported from core as `<name>Pipe` (`datePipe`, `capitalizeAllPipe`…), and the bundle leaves out the ones never registered:
+
+- `currency:currency,locale` (defaults `USD`, the page's language), `date:locale,format,time,pattern` (defaults the page's language, `long`), `number:decimals` (`toFixed`, default `0`). The page's language is `<html lang>` (set by i18n), else `en`; leave the locale empty to keep it (`date:,short`). `date` formats: `long`, `short`, `numeric`, `time`. `numeric` follows the locale's order (`10/28/2026` in `en-US`) unless a pattern gives it, with `YYYY`/`YY`/`MM`/`DD` and any separator (`date:,numeric,false,DD/MM/YYYY`).
+- `uppercase`, `lowercase`, `capitalize`, `capitalizeAll`, `truncate:length,suffix` (defaults `50`, `...`)
+- `default:fallback`, `json`
+
+Add your own with `AppPipeRegistry.register(name, (value, ...args) => string)`; args arrive as strings. An app that never uses `AppPipeRegistry` (nor `registerPipes()`) has no `data-pipe` pass and `data-pipe` is ignored (dev builds warn).
+
+## Configuration
+
+### `nutin.config.js`
+
+Central options/tools config (see the inline comments for details):
+{{#> agents-config}}
+{{/agents-config}}
+- `dockerPorts`, `markdownSources` — options of the `docker`/`markdown` features, only present once added with `nutin-add <feature>`.
+- `builder.{sass.paths, esbuild}` — build pipeline behavior.
+- `testinNutin.{includeFramework, includeTools, includeApp, isolate, jsdomOptions}` — test discovery/environment (`isolate.files`: test files run each in their own worker and jsdom window, e.g. for custom elements; `isolate.loadTimeout`: seconds each may take to load; an array is the files alone).
+
+{{#if seo}}
+### `config/seo.json`
+
+Consumed by builder (production only) to generate static HTML per route. Unused if `nutin.config.js -> generateSEOFiles` is disabled. Dynamic routes (`/blog/:slug`) are written at their real URL from `mockParams` (or `outputPath`). Route guards run first, as an anonymous visitor: a route they block or redirect isn't prerendered nor listed in `sitemap.xml`.
+
+{{/if}}
+## Security
+
+Write every template with the `html` tag (`import { html, raw } from` core): `templateFn = (task) => html\`<li>${task.name}</li>\``. Every `${}` is HTML-escaped, whatever the data's source (input, HTTP, localStorage). Nested `html` results are inserted as-is, and arrays are inserted item by item (no `.join('')`). For lists of markup, use `nutinFor` (below), with events bound to the component's own handlers (`data-event="click:_pick:@dataset:id"`). For items with their own behaviour or state, or that must be kept across renders, use `createCatalogComponents()` (see "Children components"). Unquoted attribute values (`title=${x}`) are quoted automatically. A plain value in tag position (`<input ${x}>`) is filtered like `raw()` there: plain attributes stay, handlers, bindings and script URLs are dropped. Wrap HTML you want rendered in `raw()`: it's parsed in place at render (works inside `<svg>`/`<table>`) and loses Nutin's binding attributes (`data-event`, `data-component`, `data-catalog`, `data-bind`, `data-i18n`, `data-pipe*`). `trustedRaw()` keeps them, for markup you wrote yourself (e.g. compiled Markdown). An untagged template literal escapes nothing, and the build warns about each one containing `${}`.
+
+For if/else in a template, use `nutinIf(condition, branch)` with an optional chained `.nutinElse(branch)` (`import { html, nutinIf } from` core): `${nutinIf(user.isAdmin, () => html\`<div data-component="admin"></div>\`).nutinElse(html\`<p>Read-only</p>\`)}`. A branch is anything a `${}` takes (a plain string, `html`, `raw()`, `trustedRaw()`) or a thunk returning one, and it behaves exactly as if written in place of the call: a plain string is escaped inside `html` but is markup when returned directly from `generateTemplate()`, `raw()` strips bindings and `trustedRaw()` keeps them. Only the branch taken is called, and the untaken one is never rendered, so its children never mount. The condition is a strict `boolean` (`count > 0`, not `count`, which would render `0` with `&&`); a non-boolean warns in development. For else-if, pass a thunk as the else: `.nutinElse(() => nutinIf(b, y).nutinElse(z))`. In a component whose template is a `.html` file, keep the `nutinIf` import in its code file even though the editor reports it as unused: the build merges the template in, and deleting the import fails `tsc` at the `.html` line.
+
+For lists, use `nutinFor(items, (item, index) => template)` with the same optional `.nutinElse(branch)` for the empty state (`import { html, nutinFor } from` core): `${nutinFor(task.tags, (tag) => html\`<li>${tag}</li>\`).nutinElse(html\`<li>No tags</li>\`)}`. `items` is any iterable (array, `Set`, `Map` entries, generator, `NodeList`); `null`/`undefined` are empty, and anything else (an object, a number, a string) warns in development and renders nothing. Each item renders exactly as an element of an array in a `${}` would, also when `nutinFor` is returned directly from `generateTemplate()`: a plain string item is escaped. The items are rebuilt on every render, like the rest of the template. A `render` that returns `undefined` (a forgotten `return`) warns in development.
+
+Every `render()` also sanitizes the template (`SecurityHelper.sanitizeToFragment()`) and inserts the resulting nodes directly — never re-parsed from a string. `trustLevel` (`'strict' | 'normal' | 'trusted'`, default `'normal'`) controls how much is stripped (`<script>`/`<style>`/`<link>`/`<base>`/`<meta>`, inline handlers, `srcdoc`, `javascript:` URLs, `data:` frames and SVG `<animate>`/`<set>` targeting URL attributes from `normal` up; `<iframe>`/`<object>`/`<embed>` and all `data:` URLs under `strict` only). Don't interpolate data into `data-event` args or `style`: use `data-x="${v}"` + `@dataset:x`. URL attributes (`href`, `src`, `action`, …) whose interpolated value makes them a `javascript:` URL get `about:invalid#nutin-blocked` instead, at every trust level. It is a second layer for `raw()` content, not a substitute for `html`.{{#if router}} With `nutin-add docker`, the image's CSP blocks `<style>` elements (`style-src-elem 'self'`), even at `'trusted'`: styles go in stylesheets. An external stylesheet's origin goes in `style-src-elem` (in `style-src` alone, it's blocked). `style="…"` attributes still apply.{{/if}}
+
+## Testing (testin-nutin)
+
+Nutin's own hand-built test runner + jsdom - not Jest. Tests are plain JavaScript (`*.test.js` importing the compiled `#root/dist/...` output){{#if (eq lang "ts")}}, so they aren't type-checked{{/if}}. `describe`/`it` (`test` is an alias of `it`), `beforeAll`/`beforeEach`/`afterEach`/`afterAll` (one of each per suite, no stacking - anywhere inside the `describe` statement, not top-level). `it.todo(name)` lists a pending test; `it.skip`/`describe.skip` skip, `it.only`/`describe.only` run only those tests (any `.only` skips the rest of the run, don't leave one in). All globals — no imports needed in test files.
+
+- Matchers: `toBe`, `toEqual`, `toContain`, `toBeTruthy`/`toBeFalsy`, `toBeDefined`/`toBeUndefined`, `toBeInstanceOf`, `toHaveBeenCalled`/`toHaveBeenCalledWith`, `toBeLessThan`/`toBeGreaterThan`, `toThrow` — each has a `.not` counterpart.
+- `spyOn(obj, 'method')` returns `.calls`/`.callCount`/`.lastCall`, `.andCallFake(fn)`/`.andReturn(v)`, `.restore()` — unlike mocks, calls pass through by default. Core helpers exported as namespaces ({{#if router}}`NavigationManager`, {{/if}}`SecurityHelper`, `TokenHelper`) are read-only modules and can't be spied on: spy on what they call ({{#if router}}e.g. `window.history.replaceState`{{else}}e.g. the DOM method{{/if}}) or check the effect.
+- `tools/testin-nutin/mocks/` has ready-made `MockEventBus`/`MockHttpClient`{{#if i18n}}/`MockI18n`{{/if}}{{#if router}}/`MockRouter`{{/if}}.
+- `useEventBus(bus)` (from `core/index.js`) routes every `subscribe`/`once`/`emit`/`off` made through `AppEventBus` to `bus`, e.g. a `MockEventBus`: components' `listen()`, {{#if router}}the `Navigation`/`Lifecycle` facades, the router, i18n{{else}}the `Lifecycle` facade{{/if}} and app services alike. `useEventBus(null)` restores the real bus. A subscription stays on the bus it was made on: install it before mounting or initializing (`beforeEach`), restore it after destroying (`afterEach`).
+- `useFakeTimers()`/`useRealTimers()`/`advanceTimersByTime(ms)`/`runAllTimers()` for time-dependent code; `flushPromises()` for pending promises.
+- `silenceConsole(method | methods, fn)` runs `fn` with those `console` methods muted (sync or async). Use it in any test that triggers an expected warning/error.
+- `$(selector)`/`$$(selector)` — `document.querySelector`/`querySelectorAll` (as an array).
+- Test discovery/scope controlled by `nutin.config.js`'s `testinNutin.includeApp`/`includeFramework`.
+- Tests run against the built `dist/src/index.html`, and the framework tests (`includeFramework`) mount into its `#app` element. An app without the router that has no `#app` keeps an empty `<div id="app"></div>` in `src/index.html` (not `hidden`: focus tests need it focusable), or sets `includeFramework: false`.
+
+## Nutin
+
+Nutin provides the project tooling, build pipeline and generated structure. Its source code lives in `src/core/`.
+
+Tests are an important source of documentation. They describe expected behavior and should be consulted before modifying existing functionality.
+Before changing existing functionality, inspect the corresponding tests.
+When adding behavior, add or update tests.
+
+When modifying Nutin `core/` files:
+
+1. Explore the alternatives: is modifying Nutin core files the best approach long-term? Always ask for validation.
+2. Check the corresponding Nutin documentation and tests.
+3. Preserve existing conventions.
+4. Inspect existing implementations before creating new abstractions.
+5. Reuse existing utilities/helpers where appropriate.
+6. Do not rewrite generated configuration unnecessarily.
+7. Keep changes focused on the requested feature.
+8. Run tests.
+
+## Documentation
+
+[Nutin Documentation](https://www.nutin.dev/docs)

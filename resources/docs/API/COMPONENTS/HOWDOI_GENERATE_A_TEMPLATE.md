@@ -6,7 +6,7 @@ You can override it when a template needs more than a single expression.
 
 ## When to use it
 
-- The markup branches or is assembled conditionally
+- The template is assembled step by step (several early returns, loops over computed parts)
 - The template needs instance state rather than only the `config` argument a `templateFn` receives.
 
 ## In a `Component`
@@ -47,7 +47,7 @@ export class AvatarComponent extends Component<HTMLDivElement, AvatarConfig> {
 }
 ```
 
-- Attributes that depend on optional flags can be nested `html` fragments. `false` renders nothing, and `raw()` marks a fixed attribute as markup:
+- Attributes that depend on optional flags can be nested `html` fragments. A false `nutinIf` renders nothing, and `raw()` marks a fixed attribute as markup:
 
 ```ts
 protected override generateTemplate(): Nutin.Template {
@@ -55,10 +55,10 @@ protected override generateTemplate(): Nutin.Template {
 
   return html`<input
     type="checkbox"
-    ${id && html`id="${id}"`}
-    ${name && html`name="${name}"`}
-    ${checked && raw('checked')}
-    ${disabled && raw('disabled')}
+    ${nutinIf(Boolean(id), () => html`id="${id}"`)}
+    ${nutinIf(Boolean(name), () => html`name="${name}"`)}
+    ${nutinIf(Boolean(checked), raw('checked'))}
+    ${nutinIf(Boolean(disabled), raw('disabled'))}
   >`;
 }
 ```
@@ -73,4 +73,5 @@ protected override generateTemplate(): Nutin.Template {
 
 - [How do I create a component?](./HOWDOI_CREATE_A_COMPONENT.md)
 - [How do I pass data to a component?](./HOWDOI_PASS_DATA_TO_A_COMPONENT.md)
+- [How do I use conditional and iterative rendering?](./HOWDOI_USE_CONDITIONAL_AND_ITERATIVE_RENDERING.md)
 - [What lifecycle hooks are available?](../LIFECYCLE_HOOKS/WHAT_LIFECYCLE_HOOKS_ARE_AVAILABLE.md)

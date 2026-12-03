@@ -38,6 +38,7 @@ const templateFn = (page: IPage) => html`<article>${trustedRaw(page.html)}</arti
 Where `raw()` sits decides how it's handled:
 
 - Between elements: complete markup, as above. Half an element (an unclosed `<div>`) gets closed by the parser.
+- Returned directly from `generateTemplate()` (or as a `nutinIf` branch returned there): like between elements.
 - Inside a tag (`<input ${raw('checked')}>`): attributes only. Event handlers, `srcdoc`, binding attributes and `javascript:` URLs are dropped.
 - Inside an attribute value: escaped like any other value.
 - Inside `<textarea>` or `<title>`, which only hold text: inserted as text, the way `innerHTML` would put it there. Entities are decoded and tags show as written, and `raw('</textarea>…')` can't close the element.
@@ -119,6 +120,26 @@ It returns `''` for `null`/`undefined` and stringifies other values first. Don't
 - `isScriptUrl(name, value)` — whether `value` makes the URL attribute `name` (`href`, `src`, …) a `javascript:` URL.
 - `stripBindings(markup)` / `stripBindingsFrom(root)` — remove Nutin's binding attributes (`data-event`, `data-component`, `data-bind`, …) from a string, or in place from a DOM tree.
 - `stripClobberingNamesFrom(root)` — removes, in place, the `id`/`name` values that would shadow a `document` or `<form>` property. `stripRawMarkup(markup)` does both steps on a string, like `raw()`.
+
+## Trusted Types
+
+A page whose CSP has `require-trusted-types-for 'script'` blocks every HTML string assigned to `innerHTML` (and the other HTML sinks), unless it comes from a Trusted Types policy. That stops DOM XSS from any code that writes HTML outside `html` templates.
+
+Set `trustedTypes: true` in `nutin.config.js` to make Nutin work on such a page:
+
+- Core parses HTML through one policy, named `nutin`. Each string goes into an inert `<template>` and is sanitized before anything is attached, so the policy lets it through as it is. It's created the first time core parses HTML.
+- The page's CSP has to allow the name: `trusted-types nutin`. With the [Docker feature](../../OPTIONS_AND_FEATURES/HOWDOI_USE_DOCKER_FEATURE.md#trusted-types), nginx's CSP gets both directives.
+- Without `trustedTypes`, none of the policy's code is in the bundle.
+
+The page's other policies need their names in the CSP too: an embedded [widget](../../CLI/HOWDOI_CREATE_A_WIDGET.md)'s (its tag), a library's, your own. List them in an array instead of `true`. It turns Trusted Types on too, and the Docker feature's CSP lists them after `nutin`:
+
+```js
+trustedTypes: ['shop-widget'], // CSP: trusted-types nutin shop-widget;
+```
+
+Policy names use letters, digits and `- # = _ / @ . %`; `nutin` itself and duplicates are refused.
+
+What the CSP then blocks is your code's own HTML strings: `el.innerHTML = …`, libraries that do the same (Alpine's `x-html`, for example), and a `sanitizeTemplate()` string assigned to `innerHTML` (insert `sanitizeToFragment()`'s nodes instead). Browsers without Trusted Types don't enforce it.
 
 ## Token values are raw
 

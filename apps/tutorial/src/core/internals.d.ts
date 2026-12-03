@@ -1,6 +1,5 @@
-// Nutin's public types, all inside the global `Nutin` namespace so they can't collide with
-// lib.dom or other packages' globals (e.g. lib.dom's NavigationEventMap). No import needed:
-// `Nutin.ComponentConfig`, `Nutin.Routes`… The app extends it in src/app/globals.d.ts.
+// Nutin's public types, all inside the global `Nutin` namespace so they can't collide with other packages' globals.
+// No import needed: the app extends it in src/app/globals.d.ts.
 // This file must stay free of top-level import/export, so runtime classes go through import().
 declare namespace Nutin {
   interface RouterEventMap {
@@ -84,7 +83,8 @@ declare namespace Nutin {
   }
 
   interface CatalogConfig extends ComponentOptions {
-    items: CatalogItemConfig[];
+    // An array: Array.from() a Set, a Map's values or another iterable. null/undefined are empty.
+    items?: readonly unknown[] | null;
     elementName: string;
     elementTag?: keyof HTMLElementTagNameMap;
     selector: string;
@@ -208,3 +208,18 @@ declare namespace Nutin {
 // Set by the builder's esbuild `define` so prod bundles can drop i18n code when it's
 // disabled; undefined in tests and tsc output, which fall back to CONFIG.i18n.
 declare var __NUTIN_I18N__: boolean | undefined;
+
+// Same, for `generateSEOFiles`: lets prod bundles without it drop the seo.json title lookup.
+declare var __NUTIN_SEO__: boolean | undefined;
+
+// Set by the builder's esbuild `define` (tools/builder/core/prod-bundle/bundle-options.js): the
+// runtime JSON files' content-hashed URLs, as JSON, `{}` in dev. Undefined in tests and tsc output.
+declare var __NUTIN_DATA_FILES__: string | undefined;
+
+// Set by the builder's esbuild `define` for the client bundle only.
+// Undefined in tests, tsc output and the SSR bundle, which keep the diagnostics.
+declare var __NUTIN_PROD__: boolean | undefined;
+
+// Set by the builder's esbuild `define` for the client bundle only: the Trusted Types policy's name
+// with nutin.config.js "trustedTypes", false otherwise. Undefined in tests, tsc output and the SSR bundle.
+declare var __NUTIN_TRUSTED_TYPES__: string | false | undefined;

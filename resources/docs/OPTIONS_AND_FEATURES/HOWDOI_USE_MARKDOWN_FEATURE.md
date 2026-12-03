@@ -157,11 +157,11 @@ export class DocsView extends MarkdownView {
 A component subclass can pass its own template as the constructor's third argument, built from the exported helpers (`renderNavSection`, `renderNavGroup`, `renderNavLink`, `renderToc`, `renderLandingSection`, ...):
 
 ```ts
-import { html } from '../../../core/index.js';
+import { html, nutinFor } from '../../../core/index.js';
 import { IMarkdownNavConfig, MarkdownNavComponent, renderNavSection } from '../../markdown/components/markdown-nav/markdown-nav.component.js';
 
 const templateFn = (config: IMarkdownNavConfig) => html`
-  <nav class="docs-nav">${config.sections.map((section) => renderNavSection(section, config))}</nav>
+  <nav class="docs-nav">${nutinFor(config.sections, (section) => renderNavSection(section, config))}</nav>
 `;
 
 export class DocsNavComponent extends MarkdownNavComponent {

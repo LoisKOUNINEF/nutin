@@ -1,0 +1,22 @@
+<div class="home-configurator">
+  <div class="home-configurator__header">
+    <h2 data-i18n="home.snippet-create"></h2>
+    <button type="button" class="home-configurator__toggle" aria-expanded="false" aria-controls="home-configurator-region" data-event="click:_toggle" data-toggle>${t('customize')}</button>
+  </div>
+  <p class="home-configurator__note" role="status" data-note></p>
+  <div class="home-configurator__defaults" data-defaults>
+    <div class="home__snippet">
+      <span data-component="snippet-create"></span>
+    </div>
+    <h2 data-i18n="home.snippet-run"></h2>
+    <div class="home__snippet">
+      <span data-component="snippet-run"></span>
+    </div>
+  </div>
+  <div id="home-configurator-region" class="home-configurator__region" role="region" aria-label="${t('region')}" hidden data-region>
+    <div class="home-configurator__loading" hidden data-loading>
+      <a11y-spinner label="${t('loading')}"></a11y-spinner>
+    </div>
+    <div class="home-configurator__slot" hidden data-slot></div>
+  </div>
+</div>

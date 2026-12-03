@@ -1,3 +1,8 @@
+---
+description: "Nutin's first app tutorial."
+ogImage: /assets/images/og-covers/og-cover-tutorial.jpg
+---
+
 # 5. Add your first interaction
 
 ## Let the service create tasks
@@ -45,7 +50,7 @@ const templateFn = () => html`__TEMPLATE_PLACEHOLDER__`;
 
 export class NewTaskComponent extends Component {
     /* ... */
-    private _newTask(): void {
+    protected _newTask(): void {
         taskService.createTask();
     }
 }

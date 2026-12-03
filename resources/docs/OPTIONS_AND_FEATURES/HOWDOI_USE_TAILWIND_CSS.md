@@ -30,3 +30,7 @@ Or you can install them manually as devDependencies
 @import "tailwindcss/theme.css" layer(theme);
 @import "tailwindcss/utilities.css" layer(utilities);
 ```
+
+## In a widget
+
+A widget project's `tailwind.css` is set up for a page someone else owns: prefixed utilities (`tw:flex`), theme values inlined, no preflight, no `layer()`. Its output is scoped to the widget's elements like the rest of its styles, and Tailwind's `animate-*` keyframes are refused (they're document-wide). See [How do I create a widget?](../CLI/HOWDOI_CREATE_A_WIDGET.md#tailwind-css)

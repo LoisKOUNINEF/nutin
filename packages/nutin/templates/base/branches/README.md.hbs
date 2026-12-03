@@ -1,0 +1,18 @@
+# {{projectName}} - Built with [Nutin](https://nutin.dev)
+
+## Development
+
+Requires Node.js 24 or later.
+
+{{#> readme-development}}
+{{/readme-development}}
+
+## Build
+
+- `{{packageManager}} run build`: build the application
+- `{{packageManager}} run build:prod`: build the application for production
+{{#if (eq lang "ts")}}
+- `{{packageManager}} run typecheck`: type-check the application without building it
+{{/if}}
+{{#> readme-build}}
+{{/readme-build}}
