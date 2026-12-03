@@ -22,7 +22,7 @@ map $uri $permissions_policy {
 }
 
 map $uri $csp_policy {
-    default "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; font-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none';";
+    default "default-src 'self'; script-src 'self' https://widgets.nutin.dev/configurator/; style-src 'self' 'unsafe-inline'; style-src-elem 'self'; img-src 'self' data: https:; font-src 'self'; connect-src 'self' https://widgets.nutin.dev/configurator/; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none';__TRUSTED_TYPES_PLACEHOLDER__";
 }
 
 # ---------------------------
@@ -42,9 +42,9 @@ server {
     __PORTS_PLACEHOLDER__
     server_name _;
 
-    # Sitting behind Traefik (TLS-terminating, internal-port load balancing):
-    # keep nginx's own automatic redirects (e.g. missing-trailing-slash on
-    # locale directories) relative so they never leak this internal port.
+    # Keep nginx's own automatic redirects (e.g. the missing-trailing-slash 301 on a
+    # prerendered route directory) relative, so they never leak this container's
+    # internal port/scheme when served behind a reverse proxy or a remapped port.
     absolute_redirect off;
 
     # ---------------------------
@@ -64,76 +64,58 @@ server {
     # SPA routing: serve index.html for unknown paths
     location / {
         try_files $uri $uri/ /index.html;
-        
-        # Security headers
-        add_header X-Frame-Options $frame_options always;
-        add_header X-Content-Type-Options $content_type_options always;
-        add_header X-XSS-Protection $xss_protection always;
-        add_header Referrer-Policy $referrer_policy always;
-        add_header Permissions-Policy $permissions_policy always;
-        add_header Content-Security-Policy $csp_policy always;
+
+        # Every file that keeps its name and no other location matches (.json, .xml, .txt, .map...):
+        # revalidated on each use (304 while its ETag matches),
+        # so neither a browser nor a CDN guesses a lifetime from Last-Modified and keeps a stale
+        # copy for hours after a deploy. The SPA shell itself gets the .html location's headers.
+        add_header Cache-Control "no-cache" always;
+
+        # Security headers: a location's own add_header drops its parent's, so each one includes them.
+        include /etc/nginx/nutin/security.conf;
     }
 
     # ---------------------------
     # STATIC ASSETS CACHING
     # ---------------------------
 
-    # Immutable cache for the files whose name holds a content hash: esbuild's chunks
-    # (^~: no regex location is tried for them), and bundle.<hash>.js / main.<hash>.css
-    # (hash-files.js). A changed file gets a new name. A regex with {} must be quoted.
+    # Immutable cache for the files whose name holds a content hash: esbuild's chunks,
+    # bundle.<hash>.js / main.<hash>.css and the copies of the locales and markdown manifests the app fetches:
+    # /locales/ and /generated/<name>.<hash>.json (hash-data-files.js).
+    # A changed file gets a new name. Only those exact paths: a public/ file whose name merely looks hashed
+    # (report.20241231.json) is revalidated like any other. A regex with {} must be quoted.
+    # One Cache-Control header: `expires` would add a second one.
     location ^~ /chunks/ {
-        expires 1y;
-        add_header Cache-Control "public, immutable" always;
-        
-        # Security headers
-        add_header X-Frame-Options $frame_options always;
-        add_header X-Content-Type-Options $content_type_options always;
-        add_header X-XSS-Protection $xss_protection always;
-        add_header Referrer-Policy $referrer_policy always;
-        add_header Permissions-Policy $permissions_policy always;
-        add_header Content-Security-Policy $csp_policy always;
+        add_header Cache-Control "public, max-age=31536000, immutable" always;
+
+        # Security headers: a location's own add_header drops its parent's, so each one includes them.
+        include /etc/nginx/nutin/security.conf;
     }
 
-    location ~* "\.[0-9a-f]{8}\.(js|css)$" {
-        expires 1y;
-        add_header Cache-Control "public, immutable" always;
-        
-        # Security headers
-        add_header X-Frame-Options $frame_options always;
-        add_header X-Content-Type-Options $content_type_options always;
-        add_header X-XSS-Protection $xss_protection always;
-        add_header Referrer-Policy $referrer_policy always;
-        add_header Permissions-Policy $permissions_policy always;
-        add_header Content-Security-Policy $csp_policy always;
+    location ~ "^/((bundle|main)\.[0-9a-f]{8}\.(js|css)|(locales|generated)/[^/]+\.[0-9a-f]{8}\.json)$" {
+        add_header Cache-Control "public, max-age=31536000, immutable" always;
+
+        # Security headers: a location's own add_header drops its parent's, so each one includes them.
+        include /etc/nginx/nutin/security.conf;
     }
 
     # Every other static file keeps its name (public/, src/assets/): cached, but revalidated
     # on each use (304 while its ETag matches), so a replaced file shows after a deploy.
     location ~* \.(js|css|png|jpg|jpeg|gif|webp|avif|ico|svg|woff|woff2|ttf|otf|eot)$ {
         add_header Cache-Control "no-cache" always;
-        
-        # Security headers
-        add_header X-Frame-Options $frame_options always;
-        add_header X-Content-Type-Options $content_type_options always;
-        add_header X-XSS-Protection $xss_protection always;
-        add_header Referrer-Policy $referrer_policy always;
-        add_header Permissions-Policy $permissions_policy always;
-        add_header Content-Security-Policy $csp_policy always;
+
+        # Security headers: a location's own add_header drops its parent's, so each one includes them.
+        include /etc/nginx/nutin/security.conf;
     }
 
-    # No caching for HTML files (SPA shell)
+    # HTML (the SPA shell and the prerendered pages): revalidated on every load, so a deploy
+    # shows at once, while an unchanged page is a 304 and can still be restored from the
+    # back/forward cache (which `no-store` would rule out).
     location ~* \.html$ {
-        expires -1;
-        add_header Cache-Control "no-cache, no-store, must-revalidate" always;
-        add_header Pragma "no-cache" always;
-        
-        # Security headers
-        add_header X-Frame-Options $frame_options always;
-        add_header X-Content-Type-Options $content_type_options always;
-        add_header X-XSS-Protection $xss_protection always;
-        add_header Referrer-Policy $referrer_policy always;
-        add_header Permissions-Policy $permissions_policy always;
-        add_header Content-Security-Policy $csp_policy always;
+        add_header Cache-Control "no-cache" always;
+
+        # Security headers: a location's own add_header drops its parent's, so each one includes them.
+        include /etc/nginx/nutin/security.conf;
     }
 
     # ---------------------------
@@ -142,8 +124,12 @@ server {
     # Exact match: it must win over the i18n unprefixed-path redirect (a regex location).
     location = /health {
         access_log off;
-        add_header Content-Type text/plain always;
+        # The type of `return`'s body. add_header would send a second Content-Type,
+        # after nginx's own application/octet-stream.
+        default_type text/plain;
         add_header Cache-Control "no-store" always;
+        # A location with its own add_header: the security headers too, as every other response.
+        include /etc/nginx/nutin/security.conf;
         return 200 "healthy\n";
     }
     
@@ -152,25 +138,18 @@ server {
     # --------------------------
     error_page 404 /404.html;
 
-    # A route directory that exists on disk but has no index.html of its own
-    # (e.g. a resource section's bare parent route, which only ever gets
-    # per-slug subdirectories prerendered) makes try_files' $uri/ candidate
-    # match the directory and stop there, returning 403 instead of falling
-    # through to the SPA shell. Serve the shell for that case too.
+    # A route directory that exists on disk but has no index.html of its own (e.g. a
+    # parent route whose only prerendered pages are its children) makes try_files'
+    # $uri/ candidate match the directory and stop there, returning 403 instead of
+    # falling through to the SPA shell. Serve the shell for that case too.
     error_page 403 = /index.html;
 
     location = /404.html {
         internal;
         try_files /404.html =404;
-        expires -1;
-        add_header Cache-Control "no-cache, no-store, must-revalidate" always;
-        
-        # Security headers
-        add_header X-Frame-Options $frame_options always;
-        add_header X-Content-Type-Options $content_type_options always;
-        add_header X-XSS-Protection $xss_protection always;
-        add_header Referrer-Policy $referrer_policy always;
-        add_header Permissions-Policy $permissions_policy always;
-        add_header Content-Security-Policy $csp_policy always;
+        add_header Cache-Control "no-cache" always;
+
+        # Security headers: a location's own add_header drops its parent's, so each one includes them.
+        include /etc/nginx/nutin/security.conf;
     }
 }

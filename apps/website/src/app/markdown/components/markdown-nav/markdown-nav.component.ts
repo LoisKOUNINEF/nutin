@@ -1,4 +1,4 @@
-import { Component, Navigation, html, raw, SafeHtml } from '../../../../core/index.js';
+import { Component, Navigation, html, nutinFor, nutinIf, raw, SafeHtml } from '../../../../core/index.js';
 import { IMarkdownGroup, IMarkdownSection, MarkdownManifest } from '../../markdown-manifest.js';
 import { markdownText } from '../../markdown-i18n.js';
 
@@ -29,19 +29,18 @@ export function renderNavLink(slug: string, config: IMarkdownNavConfig): SafeHtm
 }
 
 export function renderNavGroup(group: IMarkdownGroup, config: IMarkdownNavConfig): SafeHtml {
-  const title = group.title ? html`<span class="markdown-nav__group-title">${group.title}</span>` : '';
   return html`
     <li class="markdown-nav__group">
-      ${title}
-      <ul class="markdown-nav__pages">${group.pages.map((slug) => renderNavLink(slug, config))}</ul>
+      ${nutinIf(!!group.title, () => html`<span class="markdown-nav__group-title">${group.title}</span>`)}
+      <ul class="markdown-nav__pages">${nutinFor(group.pages, (slug) => renderNavLink(slug, config))}</ul>
     </li>
   `;
 }
 
 export function renderNavSection(section: IMarkdownSection, config: IMarkdownNavConfig): SafeHtml {
   const items = section.groups
-    ? section.groups.map((group) => renderNavGroup(group, config))
-    : (section.pages ?? []).map((slug) => renderNavLink(slug, config));
+    ? nutinFor(section.groups, (group) => renderNavGroup(group, config))
+    : nutinFor(section.pages, (slug) => renderNavLink(slug, config));
 
   return html`
     <li class="markdown-nav__section">
@@ -54,7 +53,7 @@ export function renderNavSection(section: IMarkdownSection, config: IMarkdownNav
 export const markdownNavTemplate = (_config: IMarkdownNavConfig) => html`
   <nav class="markdown-nav" aria-label="${markdownText('pages', 'Pages')}">
     <ul class="markdown-nav__sections">
-      ${_config.sections.map((section) => renderNavSection(section, _config))}
+      ${nutinFor(_config.sections, (section) => renderNavSection(section, _config))}
     </ul>
   </nav>
 `;

@@ -1,0 +1,81 @@
+@use "variables" as *;
+
+.nutin-configurator__root {
+  // The form's layout follows the widget's own width, not the viewport's: host columns vary.
+  container-type: inline-size;
+  // The reset clears color-scheme: native controls follow the host's theme through this one.
+  color-scheme: var(--nutin-configurator-color-scheme, light);
+  display: grid;
+  gap: 16px;
+  padding: 16px;
+  border: 1px solid $border;
+  border-radius: $radius;
+  background: $surface;
+}
+
+// A class's display (flex, grid) would beat the browser's [hidden] rule.
+.nutin-configurator__root [hidden] {
+  display: none !important;
+}
+
+.nutin-configurator__label {
+  font-weight: 600;
+}
+
+.nutin-configurator__hint {
+  display: block;
+  margin: 0;
+  font-size: 0.875em;
+  color: $muted;
+}
+
+.nutin-configurator__problem {
+  margin: 0;
+  font-size: 0.875em;
+  color: $error;
+}
+
+.nutin-configurator__problem:empty {
+  display: none;
+}
+
+.nutin-configurator__link {
+  color: $accent;
+  font-size: 0.875em;
+}
+
+// Inline code, and the output's blocks (.nutin-configurator__pre).
+.nutin-configurator__code,
+.nutin-configurator__pre {
+  font-family: $mono;
+  font-size: 0.875em;
+}
+
+// Every focusable part: inputs, selects, checkboxes, summaries, buttons, links, code blocks.
+.nutin-configurator__root :focus-visible {
+  outline: 2px solid $accent;
+  outline-offset: 2px;
+}
+
+// Shared by the output's Copy buttons and the form's Reset buttons.
+.nutin-configurator__button {
+  padding: 4px 12px;
+  border: 1px solid $border;
+  border-radius: 6px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: 0.875em;
+  cursor: pointer;
+}
+
+.nutin-configurator__button:hover {
+  border-color: $accent;
+}
+
+// A Reset with nothing to reset.
+.nutin-configurator__button:disabled {
+  border-color: $border;
+  cursor: not-allowed;
+  opacity: 0.6;
+}

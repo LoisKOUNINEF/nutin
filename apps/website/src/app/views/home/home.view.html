@@ -7,8 +7,8 @@
       ></h1>
       <span 
         class="home__version"
-        data-event="click:navigateTo:changelog"
-      ><span class="home__version-live">●</span> v3.1.3</span>
+        data-event="click:_navigateTo:changelog"
+      ><span class="home__version-live">●</span> v3.2.0</span>
     </div>
     <div class="home__header">
       <p class="home__catchphrase-container">
@@ -22,41 +22,14 @@
         <h2 data-i18n="home.start"></h2>
       </div>
       <div class="home__snippet-container">
-        <h2 data-i18n="home.snippet-create"></h2>
-        <div class="home__snippet">
-          <span data-component="snippet-create"></span>
-        </div>
-        <h2 data-i18n="home.snippet-run"></h2>
-        <div class="home__snippet">
-          <span data-component="snippet-run"></span>
-        </div>
+        <div class="home__configurator" data-component="home-configurator"></div>
       </div>
     </div>
     <div>
       <div class="home__section-header">
         <h2 data-i18n="home.build"></h2>
       </div>
-      <div class="home__snippet-container">
-        <h2 data-i18n="home.snippet-generate"></h2>
-        <div class="home__snippet">
-          <span data-component="snippet-generate"></span>
-        </div>
-        <h2 data-i18n="home.snippet-hello"></h2>
-        <div class="home__snippet">
-          <span data-component="snippet-hello"></span>
-        </div>
-        <h2 data-i18n="home.snippet-register"></h2>
-        <div class="home__snippet">
-          <span data-component="snippet-register-ts"></span>
-        </div>
-        <div class="home__snippet">
-          <span data-component="snippet-register-html"></span>
-        </div>
-        <h2 data-i18n="home.snippet-see"></h2>
-        <div class="home__snippet">
-          <span data-component="snippet-see"></span>
-        </div>
-      </div>
+      <div data-component="home-build"></div>
     </div>
     <div>
       <div class="home__section-header">

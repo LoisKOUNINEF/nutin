@@ -2,8 +2,8 @@ import * as NavigationManager from '#root/dist/src/core/services/router/helpers/
 import { I18nService } from '#root/dist/src/core/services/index.js';
 import { CONFIG } from '#root/dist/src/core/config.js';
 
-// Past the announcer's delay.
-const afterAnnounceDelay = () => new Promise((resolve) => setTimeout(resolve, 150));
+// The announcer's delay, run on fake timers.
+const ANNOUNCE_DELAY = 100;
 
 // A view element inside a <main>, both in the document.
 function mountView(html) {
@@ -21,6 +21,7 @@ function cleanupFocusView() {
 
 describe('NavigationManager', () => {
   afterEach(() => {
+    useRealTimers();
     cleanupFocusView();
   });
 
@@ -471,7 +472,8 @@ describe('NavigationManager', () => {
     const { view, element } = mountView('<h1 style="color: red">Title</h1>');
     const h1 = element.querySelector('h1');
     NavigationManager.focusView(view);
-    expect(h1.style.outline).toBe('none');
+    // jsdom 31 expands the shorthand (outline reads "medium", outlineStyle "none"); jsdom 30 doesn't.
+    expect(h1.style.outlineStyle || h1.style.outline).toBe('none');
 
     h1.blur();
     expect(h1.hasAttribute('tabindex')).toBe(false);
@@ -496,7 +498,8 @@ describe('NavigationManager', () => {
     expect(document.activeElement).toBe(h1);
   });
 
-  it('focuses the view itself and announces document.title when there is no h1', async () => {
+  it('focuses the view itself and announces document.title when there is no h1', () => {
+    useFakeTimers();
     const { view, element } = mountView('<p>no heading</p>');
     document.title = 'Probe page';
     NavigationManager.focusView(view);
@@ -506,20 +509,147 @@ describe('NavigationManager', () => {
     const region = document.querySelector('[data-nutin-announcer]');
     expect(region.getAttribute('role')).toBe('status');
     expect(region.getAttribute('aria-live')).toBe('polite');
-    await afterAnnounceDelay();
+    // Visually hidden (jsdom drops clip-path: Chrome checks it).
+    expect(region.style.position).toBe('absolute');
+    expect(region.style.width).toBe('1px');
+    expect(region.style.height).toBe('1px');
+    expect(region.style.overflow).toBe('hidden');
+    expect(region.style.whiteSpace).toBe('nowrap');
+    advanceTimersByTime(ANNOUNCE_DELAY - 1);
+    expect(region.textContent).toBe('');
+    advanceTimersByTime(1);
     expect(region.textContent).toBe('Probe page');
   });
 
-  it('reuses one announcer, emptying it first so the same title is announced again', async () => {
+  it('reuses one announcer, emptying it first so the same title is announced again', () => {
+    useFakeTimers();
     const { view } = mountView('<p>no heading</p>');
     document.title = 'Same';
     NavigationManager.focusView(view);
-    await afterAnnounceDelay();
+    advanceTimersByTime(ANNOUNCE_DELAY);
     NavigationManager.focusView(view);
     const regions = document.querySelectorAll('[data-nutin-announcer]');
     expect(regions.length).toBe(1);
     expect(regions[0].textContent).toBe('');
-    await afterAnnounceDelay();
+    advanceTimersByTime(ANNOUNCE_DELAY);
     expect(regions[0].textContent).toBe('Same');
+  });
+  it('isModuleLoadError recognizes each browser\'s failed import() of the app\'s own chunks and nothing else', () => {
+    const origin = window.location.origin;
+    expect(NavigationManager.isModuleLoadError(new TypeError(`Failed to fetch dynamically imported module: ${origin}/chunks/x-AB12.js`))).toBe(true);
+    expect(NavigationManager.isModuleLoadError(new TypeError(`error loading dynamically imported module: ${origin}/chunks/x-AB12.js.`))).toBe(true);
+    // Safari doesn't name the module: assumed to be one of the app's chunks.
+    expect(NavigationManager.isModuleLoadError(new TypeError('Importing a module script failed.'))).toBe(true);
+    // A third-party module (ad blocker, CSP, CDN outage), or a same-origin file outside chunks/: not the app's to reload.
+    expect(NavigationManager.isModuleLoadError(new TypeError('Failed to fetch dynamically imported module: https://cdn.example.com/widget.js'))).toBe(false);
+    expect(NavigationManager.isModuleLoadError(new TypeError('Failed to fetch dynamically imported module: https://cdn.example.com/chunks/x.js'))).toBe(false);
+    expect(NavigationManager.isModuleLoadError(new TypeError(`Failed to fetch dynamically imported module: ${origin}/vendor/x.js`))).toBe(false);
+    expect(NavigationManager.isModuleLoadError(new TypeError('x is not a function'))).toBe(false);
+    expect(NavigationManager.isModuleLoadError(new Error('Failed to fetch dynamically imported module'))).toBe(false);
+    expect(NavigationManager.isModuleLoadError('Importing a module script failed.')).toBe(false);
+    expect(NavigationManager.isModuleLoadError(undefined)).toBe(false);
+  });
+
+  it('reloadOnce reloads a URL once within its window, and never offline', async () => {
+    // The full page load (location.assign) is a no-op in jsdom: the sessionStorage record written
+    // right before it shows it was attempted.
+    sessionStorage.clear();
+    const record = () => JSON.parse(sessionStorage.getItem('nutin:failed-load') ?? 'null');
+    try {
+      await silenceConsole('error', async () => {
+        Object.defineProperty(navigator, 'onLine', { configurable: true, value: false });
+        NavigationManager.reloadOnce('/a', new Error('x'), 'a module');
+        expect(record()).toBe(null);
+        delete navigator.onLine;
+
+        NavigationManager.reloadOnce('/a', new Error('x'), 'a module');
+        const first = record();
+        expect(first.url).toBe('/a');
+
+        NavigationManager.reloadOnce('/a', new Error('x'), 'a module');
+        expect(record().at).toBe(first.at);
+
+        NavigationManager.reloadOnce('/b', new Error('x'), 'a module');
+        expect(record().url).toBe('/b');
+      });
+    } finally {
+      delete navigator.onLine;
+      sessionStorage.clear();
+    }
+  });
+
+  it('reloadOnce with oncePerSession doesn\'t reload the same URL again, however late', async () => {
+    sessionStorage.clear();
+    const record = () => JSON.parse(sessionStorage.getItem('nutin:failed-load') ?? 'null');
+    let time = 0;
+    const now = spyOn(Date, 'now').andCallFake(() => time);
+    try {
+      await silenceConsole('error', async () => {
+        NavigationManager.reloadOnce('/a', new Error('x'), 'a module', true);
+        expect(record()).toEqual({ url: '/a', at: 0 });
+
+        // Well past the lazy-route window: still no second reload of the same URL.
+        time = 60_000;
+        NavigationManager.reloadOnce('/a', new Error('x'), 'a module', true);
+        expect(record()).toEqual({ url: '/a', at: 0 });
+
+        NavigationManager.reloadOnce('/b', new Error('x'), 'a module', true);
+        expect(record()).toEqual({ url: '/b', at: 60_000 });
+      });
+    } finally {
+      now.restore();
+      sessionStorage.clear();
+    }
+  });
+
+  it('reloadOnce never reloads when sessionStorage throws or doesn\'t keep its record', () => {
+    // jsdom reports the full page load (location.assign to another URL) as a "Not implemented:
+    // navigation" console error: counting those counts the reloads.
+    const errors = spyOn(console, 'error').andCallFake(() => {});
+    const reloads = () => errors.calls.filter((args) => String(args[0]).includes('Not implemented: navigation')).length;
+    const storage = Object.getPrototypeOf(sessionStorage);
+    sessionStorage.clear();
+    let setItem;
+    try {
+      NavigationManager.reloadOnce('/reloads', new Error('x'), 'the view');
+      expect(reloads()).toBe(1);
+
+      setItem = spyOn(storage, 'setItem').andCallFake(() => {});
+      NavigationManager.reloadOnce('/dropped', new Error('x'), 'the view');
+      NavigationManager.reloadOnce('/dropped-module', new Error('x'), 'a module', true);
+      setItem.andCallFake(() => { throw new Error('QuotaExceededError'); });
+      NavigationManager.reloadOnce('/throws', new Error('x'), 'the view');
+      NavigationManager.reloadOnce('/throws-module', new Error('x'), 'a module', true);
+
+      expect(reloads()).toBe(1);
+    } finally {
+      setItem?.restore();
+      errors.restore();
+      sessionStorage.clear();
+    }
+  });
+
+  it('setNoIndex adds one robots noindex tag, and removes only its own', () => {
+    const own = () => document.head.querySelectorAll('meta[data-nutin-noindex]');
+    const authorTag = document.createElement('meta');
+    authorTag.setAttribute('name', 'robots');
+    authorTag.setAttribute('content', 'noarchive');
+    document.head.appendChild(authorTag);
+    try {
+      NavigationManager.setNoIndex(true);
+      NavigationManager.setNoIndex(true);
+
+      expect(own().length).toBe(1);
+      expect(own()[0].getAttribute('name')).toBe('robots');
+      expect(own()[0].getAttribute('content')).toBe('noindex');
+
+      NavigationManager.setNoIndex(false);
+
+      expect(own().length).toBe(0);
+      expect(authorTag.isConnected).toBe(true);
+    } finally {
+      authorTag.remove();
+      NavigationManager.setNoIndex(false);
+    }
   });
 });

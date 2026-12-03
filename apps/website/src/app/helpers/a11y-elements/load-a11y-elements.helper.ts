@@ -37,3 +37,9 @@ export function loadA11yCardLink(): Promise<unknown> {
 export function loadConfirmDialog(): Promise<typeof import('a11y-elements/overlays/modal')> {
   return import('a11y-elements/overlays/modal');
 }
+
+// The home page's loading state for the configurator (called from HomeView's onEnter, like
+// loadA11yCardLink()): defined before any click.
+export function loadA11ySpinner(): Promise<unknown> {
+  return import('a11y-elements/components/spinner');
+}

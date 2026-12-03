@@ -1,0 +1,36 @@
+@use "variables" as *;
+
+.nutin-configurator__sizes-body {
+  display: grid;
+  gap: 8px;
+  overflow-x: auto;
+}
+
+.nutin-configurator__table {
+  border-collapse: collapse;
+  font-size: 0.875em;
+  font-variant-numeric: tabular-nums;
+  max-width: 80ch;
+}
+
+.nutin-configurator__table th,
+.nutin-configurator__table td {
+  padding: 4px 4px 4px 0;
+  border-bottom: 1px solid $border;
+  text-align: right;
+  white-space: nowrap;
+}
+
+.nutin-configurator__table th[scope="row"] {
+  text-align: left;
+  font-weight: 400;
+}
+
+.nutin-configurator__brotli {
+  font-weight: 600;
+}
+
+.nutin-configurator__sizes-line {
+  margin: 0;
+  font-size: 0.875em;
+}

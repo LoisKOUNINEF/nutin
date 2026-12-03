@@ -1,3 +1,8 @@
+---
+description: "Nutin's first app tutorial."
+ogImage: /assets/images/og-covers/og-cover-tutorial.jpg
+---
+
 # 6. Make tasks disappear
 
 ## Let the service delete tasks
@@ -32,7 +37,7 @@ export interface ITaskActionConfig {
 const templateFn = (config: ITaskActionConfig) => html`__TEMPLATE_PLACEHOLDER__`;
 
 export class TaskActionComponent extends Component {
-    private _callback: () => void;
+    protected _callback: () => void;
 
     constructor(
         mountTarget: HTMLElement,

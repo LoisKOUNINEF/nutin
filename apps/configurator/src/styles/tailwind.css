@@ -1,0 +1,11 @@
+/* Compiled under the widget's tags (tools/builder/core/styles/tailwind.js), like the SCSS.
+   - No preflight: Tailwind's base styles target the host page's html and body.
+   - theme(inline): theme values go into the utilities. Its variables would sit on :root, outside the elements.
+   - prefix(tw): utilities are tw:flex, tw:p-2…, so the host page's own classes never match them.
+   - No layer(): a layered rule loses to the widget's reset, which isn't layered.
+   Tailwind's animate-* keyframes (spin, ping…) are document-wide: the build refuses them.
+   Define your own in @theme instead, named after the widget.
+   Only the app's own files are scanned for class names: add an @source for any other folder. */
+@import "tailwindcss/theme.css" prefix(tw) theme(inline);
+@import "tailwindcss/utilities.css" source(none) prefix(tw);
+@source "../app";

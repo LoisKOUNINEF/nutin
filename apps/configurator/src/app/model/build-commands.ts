@@ -1,0 +1,83 @@
+import { NEXT_STEPS, OPT_IN_PACKAGES } from './cli-options.js';
+import { activeFeatures, compatibleFeatures, hasProblems, problemsOf } from './configurator-state.js';
+import type { ConfiguratorState } from './configurator-state.js';
+import { buildConfigSnippet } from './config-snippet.js';
+
+const CLI = 'npx @nutin/cli';
+
+// The creation command: every choice the CLI would otherwise prompt for is given (-p, --surface),
+// so it never waits for an answer.
+export function createCommand(state: ConfiguratorState): string {
+  const flags = [`-p ${state.packageManager}`];
+  if (state.lang === 'js') flags.push('--js-only');
+  if (state.type !== 'webapp') flags.push(`--type ${state.type}`);
+  if (state.type === 'extension') flags.push(`--surface ${state.surface}`);
+  return `${CLI} ${state.name} ${flags.join(' ')}`;
+}
+
+// `nutin add` lines. One feature per call, or `all` when every feature the type takes is picked.
+// A fresh project's files are uncommitted, which `nutin add` refuses: the commit comes first,
+// and keeps its undo command working.
+function featureCommands(state: ConfiguratorState): string[] {
+  const picked = activeFeatures(state);
+  if (picked.length === 0) return [];
+  const available = compatibleFeatures(state.type);
+  const adds = picked.length === available.length && available.length > 1
+    ? [`${CLI} add all`]
+    : picked.map((feature) => `${CLI} add ${feature}`);
+  return ['git add -A && git commit -m "Initial commit"', ...adds];
+}
+
+// "a", "a and b", "a, b and c".
+function listOf(names: readonly string[]): string {
+  return names.length < 2 ? names.join('') : `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}`;
+}
+
+// Markdown and Tailwind need packages the project doesn't install at creation: the first build asks for them.
+function installNote(state: ConfiguratorState): string[] {
+  const packages = [
+    ...(activeFeatures(state).includes('markdown') ? OPT_IN_PACKAGES.markdown : []),
+    ...(state.tailwind ? OPT_IN_PACKAGES.tailwind : []),
+  ];
+  if (packages.length === 0) return [];
+  return [`# The first build asks to install ${listOf(packages)}:\n# answer yes, or run "${state.packageManager} run build -- -y".`];
+}
+
+// The type's next steps: commands as they are, explanations as shell comments.
+function nextSteps(state: ConfiguratorState): string[] {
+  return NEXT_STEPS[state.type](state.packageManager).map((step) => ('command' in step ? step.command : `# ${step.note}`));
+}
+
+// The commands in three steps, like the website's "First steps": create the project, add its features
+// (from inside it, so the `cd` goes with them), then run it (the `cd` comes here when there's no feature
+// to add). The nutin.config.js changes show between features and run.
+export interface ProjectCommands {
+  create: string[];
+  // Empty when no feature is picked.
+  features: string[];
+  run: string[];
+}
+
+// The commands for a state without problems (see projectOutputOf()).
+export function buildCommands(state: ConfiguratorState): ProjectCommands {
+  const cd = `cd ${state.name}`;
+  const adds = featureCommands(state);
+  return {
+    create: [createCommand(state)],
+    features: adds.length > 0 ? [cd, ...adds] : [],
+    run: [...(adds.length > 0 ? [] : [cd]), ...installNote(state), ...nextSteps(state)],
+  };
+}
+
+export interface ProjectOutput {
+  commands: ProjectCommands;
+  // The nutin.config.js changes, or null when every key keeps its generated value.
+  configSnippet: string | null;
+}
+
+// What the output shows, computed once per state. Null while a field has a problem: the name would go
+// unchecked into shell lines, and the strings unescaped into the snippet's JavaScript.
+export function projectOutputOf(state: ConfiguratorState): ProjectOutput | null {
+  if (hasProblems(problemsOf(state))) return null;
+  return { commands: buildCommands(state), configSnippet: buildConfigSnippet(state) };
+}

@@ -13,6 +13,7 @@ Nutin is deliberately pragmatic and focused, with no runtime dependencies.
 - **[NPM package](packages/nutin/README.md)** — Nutin CLI, generator and templates
 - **[Website](apps/website/README.md)** — Nutin's [website](https://nutin.dev/), built with Nutin
 - **[Tutorial app](apps/tutorial)** — Working example of the application built in the tutorial - See [Tutorial](resources/tutorial/TUTORIAL.md)
+- **[Configurator](apps/configurator/README.md)** — The project configurator on the website's home page: a Nutin widget (`--type widget`) embedded cross-origin
 
 ## 📄 Docs
 

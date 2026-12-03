@@ -2,6 +2,7 @@ import { DEFAULT_LANGUAGE, LANGUAGES } from './languages.js';
 import { AppEventBus } from '../event-bus/event-bus.js';
 import { Service } from '../../base-classes/service/service.js';
 import { CONFIG } from '../../config.js';
+import { fetchDataFile } from '../data-files/data-files.js';
 
 export class I18n extends Service<I18n> {
   private readonly _DEFAULT_LANGUAGE: Nutin.Language = DEFAULT_LANGUAGE;
@@ -9,7 +10,6 @@ export class I18n extends Service<I18n> {
   private _currentLanguage: Nutin.Language = this._DEFAULT_LANGUAGE;
   private _translations: Nutin.Translations = {};
   private _defaultTranslations: Nutin.Translations = {};
-  private readonly _localStorageKey = 'nutin-fav-lang';
 
   constructor() {
     super();
@@ -29,13 +29,8 @@ export class I18n extends Service<I18n> {
     return this._LANGUAGES;
   }
 
-  public get localStorageKey(): string {
-    return this._localStorageKey;
-  }
-
   public async setCurrentLanguage(lang: Nutin.Language): Promise<void> {
     this._currentLanguage = lang;
-    this.savePreferences();
     await this.loadTranslations(lang);
     AppEventBus.emit('language-changed', { lang });
   }
@@ -48,7 +43,7 @@ export class I18n extends Service<I18n> {
 
   public async loadTranslations(lang: Nutin.Language): Promise<void> {
     try {
-      const response = await fetch(`/locales/${lang}.json`);
+      const response = await fetchDataFile(`/locales/${lang}.json`);
       
       if (!response.ok) throw new Error(`HTTP ${response.status}`);
       
@@ -59,10 +54,9 @@ export class I18n extends Service<I18n> {
         await this.loadDefaultTranslations();
       }
       
-      document.documentElement.lang = lang;   
-      this.savePreferences();
+      document.documentElement.lang = lang;
     } catch (error) {
-      console.error('Translation load error:', error);
+      console.error(`[i18n] Failed to load the "${lang}" translations.`, error);
     }
   }
 
@@ -107,7 +101,6 @@ export class I18n extends Service<I18n> {
   // Also forgets the saved language preference.
   public resetTranslations(): void {
     this.clearTranslations();
-    this.removePreferences();
   }
 
   // Teardown keeps the saved preference: it belongs to the user, not to this instance.
@@ -124,8 +117,6 @@ export class I18n extends Service<I18n> {
   private getPreferredLanguage(): Nutin.Language {
     const urlLocale = this.getLocaleFromUrl();
     if (urlLocale) return urlLocale;
-    const stored = this.getPreferences();
-    if (stored && this._LANGUAGES.includes(stored as Nutin.Language)) return stored as Nutin.Language;
     const browserLang = navigator.language.split('-')[0] as Nutin.Language;
     return this._LANGUAGES.includes(browserLang) ? browserLang : this._DEFAULT_LANGUAGE;
   }
@@ -139,13 +130,13 @@ export class I18n extends Service<I18n> {
 
   private async loadDefaultTranslations(): Promise<void> {
     try {
-      const response = await fetch(`/locales/${this._DEFAULT_LANGUAGE}.json`);
+      const response = await fetchDataFile(`/locales/${this._DEFAULT_LANGUAGE}.json`);
       
       if (!response.ok) throw new Error(`HTTP ${response.status}`);
       
       this._defaultTranslations = await response.json();
     } catch (error) {
-      console.error('Default translation load error:', error);
+      console.error(`[i18n] Failed to load the "${this._DEFAULT_LANGUAGE}" (default language) translations.`, error);
     }
   }
 
@@ -159,28 +150,6 @@ export class I18n extends Service<I18n> {
       if (!value) break;
     }
     return value;
-  }
-
-  // Storage access throws (SecurityError) when the browser blocks site data, e.g. in a
-  // sandboxed iframe: the preference is then simply not kept, rather than breaking the app.
-  private savePreferences(): void {
-    try {
-      localStorage.setItem(this._localStorageKey, this._currentLanguage);
-    } catch {}
-  }
-
-  private getPreferences(): string | null {
-    try {
-      return localStorage.getItem(this._localStorageKey);
-    } catch {
-      return null;
-    }
-  }
-
-  private removePreferences(): void {
-    try {
-      localStorage.removeItem(this._localStorageKey);
-    } catch {}
   }
 }
 

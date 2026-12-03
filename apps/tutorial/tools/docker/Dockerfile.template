@@ -19,6 +19,7 @@ RUN apk add --no-cache nginx nginx-mod-http-brotli
 
 RUN rm -f /etc/nginx/http.d/default.conf
 COPY --from=builder /usr/src/app/apps/tutorial/tools/docker/nginx.conf /etc/nginx/http.d/default.conf
+COPY --from=builder /usr/src/app/apps/tutorial/tools/docker/security.conf /etc/nginx/nutin/security.conf
 COPY --from=builder /usr/src/app/apps/tutorial/dist/src /usr/share/nginx/html
 
 EXPOSE ${PORT}

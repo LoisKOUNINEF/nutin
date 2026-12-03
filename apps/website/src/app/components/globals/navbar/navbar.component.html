@@ -1,6 +1,12 @@
 <nav class="navbar">
   <section class="navbar__header">
-    <a href="/" data-event="click:_navigateTo:@attr:href"><img src="/assets/images/logo-trans.avif" alt="nutin's logo. A frame opened on the top left through which a plant grows."></a>
+    <a href="/" data-event="click:_navigateTo:@attr:href">
+      <picture>
+        <source srcset="/assets/images/logo-trans.avif" type="image/avif">
+        <source srcset="/assets/images/logo-trans.webp" type="image/webp">
+        <img src="/assets/images/logo-trans.png" alt="nutin's logo. A frame opened on the top left through which a plant grows.">
+      </picture>
+    </a>
   </section>
   <section class="navbar__resources">
     <div>
@@ -18,6 +24,7 @@
       <a11y-dropdown id="navbar-guides-dropdown" anchor="navbar-guides-anchor">
         <a href="/guides/a11y-elements" role="menuitem">${translate('guides-a11y-elements')}</a>
         <a href="/guides/alpinejs" role="menuitem">${translate('guides-alpinejs')}</a>
+        <a href="/guides/widgets" role="menuitem">${translate('guides-widgets')}</a>
         <a href="/guides/jest-vitest" role="menuitem">${translate('guides-jest-vitest')}</a>
       </a11y-dropdown>
     </div>

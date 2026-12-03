@@ -1,3 +1,8 @@
+---
+description: "Nutin's first app tutorial."
+ogImage: /assets/images/og-covers/og-cover-tutorial.jpg
+---
+
 # 7. Make tasks editable
 
 ## Let the service update tasks
@@ -37,7 +42,7 @@ export class TaskInputsComponent extends Component {
     this._task = config;
   }
 
-  private _editTask(field: keyof ITask, value: string): void { 
+  protected _editTask(field: keyof ITask, value: string): void { 
     this._task = { ...this._task, [field]: value };
     taskService.updateTask(this._task);
   }

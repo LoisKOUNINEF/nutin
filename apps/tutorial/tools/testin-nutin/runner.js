@@ -2,7 +2,8 @@ import path from 'path';
 import {
   registerTestGlobals, getTestFiles, runQueuedTests, setCurrentTestFile, print,
   startCoverage, stopCoverage, buildCoverageReport, printCoverageReport, maybeWriteUncoveredReport,
-  writeSummaryReport, setupJsdom, teardownJsdom, findChangedSinceBuild,
+  writeSummaryReport, setupJsdom, teardownJsdom, findChangedSinceBuild, formatError, hasOnlyTests,
+  startIsolatedFiles,
 } from './core/index.js';
 import config from '#root/nutin.config.js';
 
@@ -38,17 +39,56 @@ let testFiles = origins.flatMap(
 
 if (fileFilters.length) {
   testFiles = testFiles.filter(file => fileFilters.some(f => file.includes(f)));
+  // A typo in a filter would otherwise pass with 0 tests.
+  if (testFiles.length === 0) {
+    print.boldError(`\nNo test file matches ${fileFilters.map((f) => `"${f}"`).join(', ')}.`);
+    process.exit(1);
+  }
+}
+
+// testinNutin.isolate: these files each run in their own worker and jsdom window,
+// each with loadTimeout seconds to import its file (see core/queue/run-isolated.js).
+// An array is the files alone, with the default loadTimeout.
+const isolateConfig = config.testinNutin.isolate ?? {};
+const isolate = Array.isArray(isolateConfig) ? { files: isolateConfig } : isolateConfig;
+const isolateError = findIsolateError(isolate);
+if (isolateError) {
+  print.boldError(`\nnutin.config.js testinNutin.isolate ${isolateError}`);
+  process.exit(1);
+}
+const isolatePatterns = isolate.files ?? [];
+const isolateLoadTimeout = isolate.loadTimeout === undefined ? undefined : isolate.loadTimeout * 1000;
+const isIsolated = (file) => isolatePatterns.some(pattern => file.includes(pattern));
+const isolatedFiles = testFiles.filter(isIsolated);
+const inProcessFiles = testFiles.filter(file => !isIsolated(file));
+
+// What's wrong with testinNutin.isolate (once an array is read as its files), or null.
+function findIsolateError(isolate) {
+  if (typeof isolate !== 'object') {
+    return 'must be an array of path substrings, or an object: { loadTimeout: 30, files: [...] }.';
+  }
+
+  const { files, loadTimeout } = isolate;
+  if (files !== undefined && !Array.isArray(files)) {
+    return 'files must be an array of path substrings.';
+  }
+
+  const isValidTimeout = typeof loadTimeout === 'number' && loadTimeout > 0;
+  if (loadTimeout !== undefined && !isValidTimeout) {
+    return 'loadTimeout must be a number of seconds above 0.';
+  }
+
+  return null;
 }
 
 async function loadTestFile(file) {
-  setupJsdom();
   setCurrentTestFile(file);
   await import(file);
-  teardownJsdom();
 }
 
-async function runCoverage(testResults) {
-  let scopedResults = await stopCoverage(coverageDirs);
+async function runCoverage(testResults, isolatedCoverage) {
+  // The same file may have run in the main thread and in workers: buildCoverageReport merges them.
+  let scopedResults = [...await stopCoverage(coverageDirs), ...isolatedCoverage];
   if (fileFilters.length) {
     scopedResults = scopedResults.filter(({ filePath }) => fileFilters.some(f => filePath.includes(f)));
   }
@@ -79,29 +119,48 @@ async function runTests() {
     print.boldWarn(`⚠ ${changedSinceBuild} changed after the last successful build: these tests run against the old build in dist/. Rebuild ("npm run build"), or use "npm run testin-nutin".\n`);
   }
 
-  if (verboseEnabled) print.head('Test suites :');
+  if (verboseEnabled) print.head('Test suites:');
 
   if (coverageEnabled) await startCoverage();
 
+  // Started first, so that the workers load jsdom while the files below are imported.
+  const isolated = startIsolatedFiles(isolatedFiles, { coverageDirs: coverageEnabled ? coverageDirs : null, loadTimeout: isolateLoadTimeout });
+
+  // One DOM for importing every file (module-level code may use it); each suite
+  // then runs in a fresh one (see executeQueue).
   let loadFailures = 0;
-  for (const file of testFiles) {
+  const reportLoadFailure = (file, trace) => {
+    loadFailures++;
+    print.boldError(`✗ ${file} failed to load:`);
+    print.grayError(trace);
+  };
+  setupJsdom();
+  for (const file of inProcessFiles) {
     try {
       await loadTestFile(file);
     } catch (error) {
-      loadFailures++;
-      print.boldError(`✗ ${file} failed to load:`);
-      print.grayError(error.stack);
+      reportLoadFailure(file, formatError(error));
     }
   }
+  teardownJsdom();
 
-  const testResults = await runQueuedTests();
+  const isolatedLoads = await isolated.loaded;
+  isolatedLoads
+    .filter(({ loadError }) => loadError)
+    .forEach(({ file, loadError }) => reportLoadFailure(file, loadError));
+
+  // A .only anywhere in the run skips every test not marked .only.
+  const onlyActive = hasOnlyTests() || isolatedLoads.some(({ hasOnly }) => hasOnly);
+  // The workers run their tests while the in-process ones run.
+  const isolatedRuns = isolated.run(onlyActive);
+  const testResults = await runQueuedTests({ onlyActive, extraRuns: isolatedRuns });
 
   if (loadFailures > 0) {
     print.boldError(`✗ ${loadFailures} test file(s) failed to load — see errors above.\n`);
   }
   if (testResults.failed > 0 || loadFailures > 0) process.exitCode = 1;
 
-  if (coverageEnabled) await runCoverage(testResults);
+  if (coverageEnabled) await runCoverage(testResults, (await isolatedRuns).flatMap(run => run.coverage));
 }
 
 runTests().catch((err) => {

@@ -1,0 +1,11 @@
+// The widget's theme, for every component stylesheet (@use "variables" as *): the public variables
+// the host page sets on the element or an ancestor, each with its fallback.
+// (The reset already reads --nutin-configurator-font and --nutin-configurator-color itself.)
+$surface: var(--nutin-configurator-surface, #ffffff);
+$border: var(--nutin-configurator-border, #d0d7de);
+$accent: var(--nutin-configurator-accent, #2563eb);
+$muted: var(--nutin-configurator-muted, #57606a);
+$error: var(--nutin-configurator-error, #cf222e);
+$code-bg: var(--nutin-configurator-code-bg, #f6f8fa);
+$radius: var(--nutin-configurator-radius, 8px);
+$mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;

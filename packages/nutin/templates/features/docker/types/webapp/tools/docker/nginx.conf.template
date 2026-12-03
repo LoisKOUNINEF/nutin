@@ -1,0 +1,155 @@
+# ---------------------------
+# HEADER VARIABLES (outside server block)
+# ---------------------------
+map $uri $frame_options {
+    default "SAMEORIGIN";
+}
+
+map $uri $content_type_options {
+    default "nosniff";
+}
+
+map $uri $xss_protection {
+    default "0";
+}
+
+map $uri $referrer_policy {
+    default "strict-origin-when-cross-origin";
+}
+
+map $uri $permissions_policy {
+    default "geolocation=(), microphone=(), camera=()";
+}
+
+map $uri $csp_policy {
+    default "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; style-src-elem 'self'; img-src 'self' data: https:; font-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none';__TRUSTED_TYPES_PLACEHOLDER__";
+}
+
+# ---------------------------
+# COMPRESSION (applies globally)
+# ---------------------------
+gzip on;
+gzip_static on;
+gzip_proxied any;
+
+brotli on;
+brotli_static on;
+
+server {
+    # ---------------------------
+    # LISTEN PORTS
+    # ---------------------------
+    __PORTS_PLACEHOLDER__
+    server_name _;
+
+    # Keep nginx's own automatic redirects (e.g. the missing-trailing-slash 301 on a
+    # prerendered route directory) relative, so they never leak this container's
+    # internal port/scheme when served behind a reverse proxy or a remapped port.
+    absolute_redirect off;
+
+    # ---------------------------
+    # ROOT + ROUTING
+    # ---------------------------
+    root /usr/share/nginx/html;
+    index index.html;
+
+    # Hide nginx version
+    server_tokens off;
+
+    # With i18n enabled, redirects "/" and unprefixed paths ("/docs") to the default
+    # language, so every served URL matches a page's canonical/og:url instead of
+    # returning a duplicate SPA shell (filled in by validate-docker).
+    __ROOT_REDIRECT_PLACEHOLDER__
+
+    # SPA routing: serve index.html for unknown paths
+    location / {
+        try_files $uri $uri/ /index.html;
+
+        # Every file that keeps its name and no other location matches (.json, .xml, .txt, .map...):
+        # revalidated on each use (304 while its ETag matches),
+        # so neither a browser nor a CDN guesses a lifetime from Last-Modified and keeps a stale
+        # copy for hours after a deploy. The SPA shell itself gets the .html location's headers.
+        add_header Cache-Control "no-cache" always;
+
+        # Security headers: a location's own add_header drops its parent's, so each one includes them.
+        include /etc/nginx/nutin/security.conf;
+    }
+
+    # ---------------------------
+    # STATIC ASSETS CACHING
+    # ---------------------------
+
+    # Immutable cache for the files whose name holds a content hash: esbuild's chunks,
+    # bundle.<hash>.js / main.<hash>.css and the copies of the locales and markdown manifests the app fetches:
+    # /locales/ and /generated/<name>.<hash>.json (hash-data-files.js).
+    # A changed file gets a new name. Only those exact paths: a public/ file whose name merely looks hashed
+    # (report.20241231.json) is revalidated like any other. A regex with {} must be quoted.
+    # One Cache-Control header: `expires` would add a second one.
+    location ^~ /chunks/ {
+        add_header Cache-Control "public, max-age=31536000, immutable" always;
+
+        # Security headers: a location's own add_header drops its parent's, so each one includes them.
+        include /etc/nginx/nutin/security.conf;
+    }
+
+    location ~ "^/((bundle|main)\.[0-9a-f]{8}\.(js|css)|(locales|generated)/[^/]+\.[0-9a-f]{8}\.json)$" {
+        add_header Cache-Control "public, max-age=31536000, immutable" always;
+
+        # Security headers: a location's own add_header drops its parent's, so each one includes them.
+        include /etc/nginx/nutin/security.conf;
+    }
+
+    # Every other static file keeps its name (public/, src/assets/): cached, but revalidated
+    # on each use (304 while its ETag matches), so a replaced file shows after a deploy.
+    location ~* \.(js|css|png|jpg|jpeg|gif|webp|avif|ico|svg|woff|woff2|ttf|otf|eot)$ {
+        add_header Cache-Control "no-cache" always;
+
+        # Security headers: a location's own add_header drops its parent's, so each one includes them.
+        include /etc/nginx/nutin/security.conf;
+    }
+
+    # HTML (the SPA shell and the prerendered pages): revalidated on every load, so a deploy
+    # shows at once, while an unchanged page is a 304 and can still be restored from the
+    # back/forward cache (which `no-store` would rule out).
+    location ~* \.html$ {
+        add_header Cache-Control "no-cache" always;
+
+        # Security headers: a location's own add_header drops its parent's, so each one includes them.
+        include /etc/nginx/nutin/security.conf;
+    }
+
+    # ---------------------------
+    # HEALTH ENDPOINT
+    # ---------------------------
+    # Exact match: it must win over the i18n unprefixed-path redirect (a regex location).
+    location = /health {
+        access_log off;
+        # The type of `return`'s body. add_header would send a second Content-Type,
+        # after nginx's own application/octet-stream.
+        default_type text/plain;
+        add_header Cache-Control "no-store" always;
+        # A location with its own add_header: the security headers too, as every other response.
+        include /etc/nginx/nutin/security.conf;
+        return 200 "healthy\n";
+    }
+    
+    # ---------------------------
+    # ERROR PAGE 404 (rare but possible for SPAs)
+    # --------------------------
+    error_page 404 /404.html;
+
+    # A route directory that exists on disk but has no index.html of its own (e.g. a
+    # parent route whose only prerendered pages are its children) makes try_files'
+    # $uri/ candidate match the directory and stop there, returning 403 instead of
+    # falling through to the SPA shell. Serve the shell for that case too.
+    error_page 403 = /index.html;
+
+    location = /404.html {
+        internal;
+        try_files /404.html =404;
+        add_header Cache-Control "no-cache" always;
+
+        # Security headers: a location's own add_header drops its parent's, so each one includes them.
+        include /etc/nginx/nutin/security.conf;
+    }
+}

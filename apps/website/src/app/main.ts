@@ -1,4 +1,4 @@
-import { AppRouter, initI18n, registerPipes, registerGlobals } from '../core/index.js';
+import { AppRouter, initI18n, registerGlobals } from '../core/index.js';
 import { NavbarComponent } from './components/globals/navbar/navbar.component.js';
 import { FooterComponent } from './components/globals/footer/footer.component.js';
 import { appRoutes } from './routes.js';
@@ -6,7 +6,11 @@ import { loadA11yDropdown } from './helpers/a11y-elements/load-a11y-elements.hel
 
 class App {
   constructor() {
-    registerPipes();
+    // Built-in data-pipe pipes (date, currency, uppercase…):
+    // Import registerPipes from core and call it here to register all pipes,
+    // or import AppPipeRegistry and register only the ones you use with AppPipeRegistry.register().
+    // See https://www.nutin.dev/docs/api/what-pipes-are-available
+    // registerPipes();
     AppRouter(appRoutes);
 
     registerGlobals({

@@ -1,0 +1,18 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <!-- The demo page: a host page, as another site would embed the widget. Only widget.js ships. -->
+    <title>{{projectName}} demo</title>
+    <!-- No favicon: host pages have their own. An empty icon, so the browser doesn't ask for /favicon.ico. -->
+    <link rel="icon" href="data:," />
+  </head>
+  <body>
+    <{{widgetTag}} name="Ada"></{{widgetTag}}>
+    <script>
+      // The host page's side: DOM events out of the element.
+      document.querySelector('{{widgetTag}}').addEventListener('greet', (event) => console.log('greet', event.detail));
+    </script>
+  </body>
+</html>

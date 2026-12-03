@@ -1,0 +1,22 @@
+import { WidgetComponent, html } from '../../../core/index.js';
+
+// The attributes the host page sets: <{{widgetTag}} name="Ada">. Each type parses its value:
+// 'string', 'number', 'boolean' (present and not "false") or 'json'. A missing one is undefined.
+export const greetAttributes = { name: 'string' } as const;
+type GreetConfig = Nutin.WidgetConfig<typeof greetAttributes>;
+
+const templateFn = (config: GreetConfig) => html`__TEMPLATE_PLACEHOLDER__`;
+
+// The root of each <{{widgetTag}}>, mounted inside it. When the host changes an attribute,
+// onConfigChanged() takes the new config and re-renders (override it to patch instead).
+export class GreetComponent extends WidgetComponent<GreetConfig> {
+  constructor(mountTarget: HTMLElement, config: GreetConfig) {
+    super({ templateFn, mountTarget, config });
+  }
+
+  // DOM events out: the host page listens on the element (element.addEventListener('greet', ...)).
+  // composed: true lets it out of a shadow root (widget.encapsulation: 'shadow').
+  protected _greet(): void {
+    this.element.dispatchEvent(new CustomEvent('greet', { bubbles: true, composed: true, detail: { name: this.config.name ?? 'world' } }));
+  }
+}

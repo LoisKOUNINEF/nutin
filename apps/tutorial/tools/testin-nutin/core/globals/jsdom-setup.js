@@ -5,10 +5,15 @@ import { print } from '../../../utils/index.js';
 import config from '#root/nutin.config.js';
 
 let currentDom = null;
+let initialDocument = null;
 const nativeGlobalKeys = new Set(Object.getOwnPropertyNames(global));
+// Node's own, put back by teardownJsdom().
+const nodeEvents = { Event: global.Event, CustomEvent: global.CustomEvent };
 
 export function setupJsdom(htmlPath = 'dist/src/index.html') {
-  const html = fs.readFileSync(path.resolve(process.cwd(), htmlPath), 'utf8');
+  let html = fs.readFileSync(path.resolve(process.cwd(), htmlPath), 'utf8');
+  // Tests mount into #app: added when index.html has none (a widget's demo page, a router-less app's own page).
+  if (!/\sid=["']app["']/.test(html)) html = html.replace(/<\/body>/i, '<main id="app"></main></body>');
 
   const {
     runScripts,
@@ -25,18 +30,28 @@ export function setupJsdom(htmlPath = 'dist/src/index.html') {
   });
 
   currentDom = dom;
+  initialDocument = {
+    head: dom.window.document.head.innerHTML,
+    body: dom.window.document.body.innerHTML,
+  };
 
   global.window = dom.window;
   global.document = dom.window.document;
 
   // DOM globals — re-synced every call so classes like HTMLInputElement always
   // match the current jsdom realm, not whichever realm happened to run first.
-  // Real Node globals (console, setTimeout, fetch, Event, ...) are left untouched.
+  // Real Node globals (console, setTimeout, fetch, ...) are left untouched, but for Event and
+  // CustomEvent below.
   Object.getOwnPropertyNames(dom.window)
     .filter(prop => !nativeGlobalKeys.has(prop))
     .forEach(prop => {
       global[prop] = dom.window[prop];
   });
+
+  // jsdom's: an element only dispatches its own realm's events, so `el.dispatchEvent(new CustomEvent(...))`
+  // in app code would throw with Node's.
+  global.Event = dom.window.Event;
+  global.CustomEvent = dom.window.CustomEvent;
 
   global.localStorage = dom.window.localStorage;
 
@@ -89,10 +104,12 @@ export function teardownJsdom() {
   }
 
   currentDom = null;
+  initialDocument = null;
 
   delete global.window;
   delete global.document;
   delete global.localStorage;
+  Object.assign(global, nodeEvents);
 }
 
 export function resetDom() {
@@ -100,6 +117,19 @@ export function resetDom() {
 
   document.body.innerHTML = '';
   document.head.innerHTML = '<meta charset="UTF-8">';
+
+  if (global.localStorage) {
+    localStorage.clear();
+  }
+}
+
+// Puts back the document as setupJsdom() loaded it (index.html, with its #app), in the same window:
+// suites of an isolated file share one (see executeQueue's windowPerSuite).
+export function restoreDocument() {
+  if (!global.document || !initialDocument) return;
+
+  document.head.innerHTML = initialDocument.head;
+  document.body.innerHTML = initialDocument.body;
 
   if (global.localStorage) {
     localStorage.clear();

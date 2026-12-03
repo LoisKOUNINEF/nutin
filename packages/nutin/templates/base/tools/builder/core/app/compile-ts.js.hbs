@@ -1,11 +1,11 @@
 import fs from 'fs';
 import path from 'path';
-import { captureCommand, errorExit } from "../../../utils/index.js";
+import { captureCommand, errorExit, UserError } from "../../../utils/index.js";
 import { builderConfig } from '../../builder.config.js';
 import { PATHS } from './paths.js';
 import { readTemplateMap } from '../html-templates/merge-templates.js';
 import { remapTscOutput } from './ts-errors.js';
-import { injectHandlerRefs, stripHandlerRefs } from './handler-refs.js';
+import { injectHandlerRefs, stripHandlerRefs, stripEmittedHandlerRefs } from './handler-refs.js';
 
 // Runs after the .html templates are merged (process-html-templates), on dist-build's copies,
 // so templates are type-checked like the rest of the code. A tsconfig generated there extends
@@ -18,13 +18,16 @@ async function compileTS() {
   // Prod bundles straight from the merged .ts (see prod-bundle/esbuild.js). tsc only type-checks there. 
   // Dev emits each .js next to its .ts, for the dev bundle and testin-nutin.
   const args = ['--project', BUILD_TSCONFIG, '--pretty', 'false'];
-  if (builderConfig.isProd || builderConfig.typecheckOnly) args.push('--noEmit');
+  const emits = !builderConfig.isProd && !builderConfig.typecheckOnly;
+  if (!emits) args.push('--noEmit');
 
   // data-event handlers are type-checked through references injected for tsc only,
-  // then removed from the .ts copies the prod bundle is built from (see handler-refs.js).
+  // then removed from the .ts copies the prod bundle is built from,
+  // and from the .js tsc emitted for dev (see handler-refs.js).
   const handlerRefs = await injectHandlerRefs();
   const { code, output } = await captureCommand('tsc', args);
   await stripHandlerRefs(handlerRefs);
+  if (emits) await stripEmittedHandlerRefs(handlerRefs);
   const report = remapTscOutput(output, {
     cwd: process.cwd(),
     tempDir: PATHS.temp,
@@ -34,7 +37,8 @@ async function compileTS() {
 
   // On stdout, where tsc itself writes its diagnostics.
   if (report) console.log(report);
-  if (code !== 0) throw new Error(`tsc exited with code ${code}`);
+  // tsc's report is above: the summary only (a UserError has no stack to show).
+  if (code !== 0) throw new UserError(`Type errors: see the report above (tsc exited with code ${code}).`);
 }
 
 function writeBuildTsconfig() {

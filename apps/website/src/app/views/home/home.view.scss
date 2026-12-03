@@ -154,51 +154,18 @@
     }
 }
 
+// A flex item of the mobile container's centred column: it would shrink to its content, and the
+// configurator widget (an inline-size container) gives it none.
+.home__configurator {
+    align-self: stretch;
+}
+
 .home__snippet {
     font-size: map.get($font-sizes, 'large');
     padding: map.get($spacings, 'large') 0;
     min-width: 100%;
     // Overrides for prism-tomorrow's dark-theme token colours
-    .token.comment {
-        color: var(--disabled-text);
-    }
-    .token.punctuation,
-    .token.operator {
-        color: var(--text-muted);
-    }
-    .token.entity,
-    .token.url,
-    .token.attr-value,
-    .token.string,
-    .token.char,
-    .token.regex,
-    .token.variable,
-    .token.inserted {
-        color: var(--text);
-    }
-    .token.tag,
-    .token.namespace,
-    .token.deleted,
-    .token.class-name {
-        color: var(--error);
-    }
-    .token.attr-name,
-    .token.constant,
-    .token.property,
-    .token.symbol,
-    .token.function,
-    .token.function-name,
-    .token.boolean,
-    .token.number {
-        color: var(--info);
-    } 
-    .token.keyword,
-    .token.atrule,
-    .token.builtin,
-    .token.selector,
-    .token.important {
-        color: var(--warning);
-    }
+    @include mixins.prism-tokens;
 
     // Bash snippets stay plain text (comments excepted)
     .language-bash .token:not(.comment) {

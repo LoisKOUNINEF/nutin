@@ -1,0 +1,49 @@
+# The project configurator widget (apps/configurator), on the shared widgets host:
+# https://widgets.nutin.dev/configurator/widget.js. Each widget gets its own path prefix on that host,
+# stripped before nginx (which serves widget.js and its files at its root, plus /health).
+# No www redirect: widgets.nutin.dev has no www host.
+services:
+  ${APP_LOWER}-${STACK_NAME}:
+    image: ghcr.io/${IMAGE_LOWER}:image-placeholder
+    networks:
+      - traefik-public
+      - default
+    environment:
+      NODE_ENV: "production"
+      PORT: "${CLIENT_PORT}"
+    healthcheck:
+      # Inside the container (busybox wget, IPv4-only nginx): 127.0.0.1, not localhost.
+      test: ["CMD", "wget", "--no-verbose", "--tries=1", "--spider", "http://127.0.0.1:${CLIENT_PORT}/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+      start_period: 30s
+    deploy:
+      replicas: 1
+      update_config:
+        parallelism: 1
+        order: stop-first
+      restart_policy:
+        condition: on-failure
+        delay: 5s
+        max_attempts: 3
+        window: 120s
+      labels:
+        - "traefik.enable=true"
+        - "traefik.http.routers.${APP_LOWER}-${STACK_NAME}.rule=Host(`${DOMAIN_NAME}`) && PathPrefix(`/configurator`)"
+        - "traefik.http.routers.${APP_LOWER}-${STACK_NAME}.entrypoints=websecure"
+        - "traefik.http.routers.${APP_LOWER}-${STACK_NAME}.tls.certresolver=letsencrypt"
+        - "traefik.http.routers.${APP_LOWER}-${STACK_NAME}.service=${APP_LOWER}-${STACK_NAME}"
+        - "traefik.http.middlewares.hsts-header.headers.stsSeconds=31536000"
+        - "traefik.http.middlewares.hsts-header.headers.stsIncludeSubdomains=true"
+        - "traefik.http.middlewares.hsts-header.headers.stsPreload=true"
+        # /configurator/widget.js → /widget.js
+        - "traefik.http.middlewares.${APP_LOWER}-${STACK_NAME}-strip.stripprefix.prefixes=/configurator"
+        - "traefik.http.routers.${APP_LOWER}-${STACK_NAME}.middlewares=hsts-header@swarm,${APP_LOWER}-${STACK_NAME}-strip@swarm"
+        - "traefik.http.services.${APP_LOWER}-${STACK_NAME}.loadbalancer.server.port=${CLIENT_PORT}"
+
+networks:
+  traefik-public:
+    external: true
+  default:
+    driver: overlay

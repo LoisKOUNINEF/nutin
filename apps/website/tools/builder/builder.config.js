@@ -1,21 +1,42 @@
 import process from 'process';
 import nutinConfig from '../../nutin.config.js';
-import { errorExit } from '../utils/index.js';
+import { errorExit, UserError } from '../utils/index.js';
+import { NATIVE_CLASS_FEATURES, trustedTypesPolicies } from './core/prod-bundle/bundle-options.js';
 // Validates "i18n" on load (an invalid value stops the build there).
 import { I18N_ENABLED, LANGUAGES, DEFAULT_LANGUAGE, I18N_LISTS_NO_LANGUAGE } from '../utils/languages.js';
 
 function validateConfig(config) {
   if (!config || typeof config !== 'object') {
-    errorExit(new Error('nutin.config.js must export a default object.'), 'builder.config');
+    errorExit(new UserError('nutin.config.js must export a default object.'), 'builder.config');
   }
   if (!config.builder || typeof config.builder !== 'object') {
-    errorExit(new Error('nutin.config.js is missing the required "builder" object.'), 'builder.config');
+    errorExit(new UserError('nutin.config.js is missing the required "builder" object.'), 'builder.config');
   }
   if (!Array.isArray(config.builder.sass?.paths)) {
-    errorExit(new Error('nutin.config.js is missing "builder.sass.paths" (expected an array).'), 'builder.config');
+    errorExit(new UserError('nutin.config.js is missing "builder.sass.paths" (expected an array).'), 'builder.config');
   }
   if (!config.builder.esbuild || typeof config.builder.esbuild !== 'object') {
-    errorExit(new Error('nutin.config.js is missing the required "builder.esbuild" object.'), 'builder.config');
+    errorExit(new UserError('nutin.config.js is missing the required "builder.esbuild" object.'), 'builder.config');
+  }
+  validateLowerClassFeatures(config.builder.esbuild.lowerClassFeatures);
+  try {
+    trustedTypesPolicies(config.trustedTypes);
+  } catch (error) {
+    errorExit(error, 'builder.config');
+  }
+}
+
+// Optional, not in the generated nutin.config.js: the class features to lower for the target
+// (see NATIVE_CLASS_FEATURES).
+function validateLowerClassFeatures(lowered) {
+  if (lowered === undefined) return;
+  const valid = `expected an array of: ${NATIVE_CLASS_FEATURES.join(', ')}`;
+  if (!Array.isArray(lowered)) {
+    errorExit(new UserError(`nutin.config.js "builder.esbuild.lowerClassFeatures" must be an array (${valid}).`), 'builder.config');
+  }
+  const unknown = lowered.find((feature) => !NATIVE_CLASS_FEATURES.includes(feature));
+  if (unknown !== undefined) {
+    errorExit(new UserError(`nutin.config.js "builder.esbuild.lowerClassFeatures" has an unknown feature ${JSON.stringify(unknown)} (${valid}).`), 'builder.config');
   }
 }
 
@@ -38,8 +59,14 @@ const wellKnownNonSEORoutes = [
   '/504',
 ]
 
+// lowerClassFeatures is Nutin's, not an esbuild option: esbuild would reject it in every build
+// that spreads builderConfig.esbuild (client, SSR, extension worker).
+const { lowerClassFeatures = [], ...esbuildOptions } = nutinConfig.builder.esbuild;
+
 export const builderConfig = {
   ...nutinConfig.builder,
+  esbuild: esbuildOptions,
+  lowerClassFeatures,
   isProd: process.env.NODE_ENV === 'production',
   typecheckOnly: process.env.NUTIN_TYPECHECK === '1',
   // "i18n" resolved (see utils/languages.js): `i18n: []` is off, though an empty array is truthy.
@@ -49,6 +76,8 @@ export const builderConfig = {
   i18nListsNoLanguage: I18N_LISTS_NO_LANGUAGE,
   markdownSources: nutinConfig.markdownSources,
   tailwind: nutinConfig.tailwind,
+  // true, or an array of the page's other policy names: core's policy is on either way.
+  trustedTypes: nutinConfig.trustedTypes === true || Array.isArray(nutinConfig.trustedTypes),
   generateSEO: nutinConfig.generateSEOFiles,
   WELL_KNOWN_NON_SEO_ROUTES: wellKnownNonSEORoutes,
 };
