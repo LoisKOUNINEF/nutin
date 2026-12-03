@@ -93,7 +93,7 @@
     </label>
 
     <div class="nutin-configurator__field" data-types="webapp">
-      <label class="nutin-configurator__label" for="${config.uid}-i18n">Languages</label>
+      <label class="nutin-configurator__label" for="${config.uid}-i18n">i18n</label>
       <input class="nutin-configurator__input" id="${config.uid}-i18n" type="text" data-field="i18n" value="${config.state.i18n.join(', ')}" placeholder="en, fr" autocomplete="off" autocapitalize="none" spellcheck="false" aria-describedby="${config.uid}-i18n-hint ${config.uid}-i18n-problem">
       <p class="nutin-configurator__hint" id="${config.uid}-i18n-hint">The default language first. Empty: i18n off.</p>
       <p class="nutin-configurator__problem" id="${config.uid}-i18n-problem" data-problem="i18n"></p>

@@ -124,7 +124,14 @@ describe('ConfiguratorFormComponent', () => {
     try {
       field('i18n').value = 'en, fr  fr';
       input(field('i18n'));
+      expect(last().i18n).toEqual(['en', 'fr', 'fr']);
+      expect(root.querySelector('[data-problem="i18n"]').textContent).toBe('Listed more than once: fr.');
+      expect(field('i18n').getAttribute('aria-invalid')).toBe('true');
+      field('i18n').value = 'en, fr';
+      input(field('i18n'));
       expect(last().i18n).toEqual(['en', 'fr']);
+      expect(root.querySelector('[data-problem="i18n"]').textContent).toBe('');
+      expect(field('i18n').hasAttribute('aria-invalid')).toBe(false);
       field('i18n').value = 'en, f!';
       input(field('i18n'));
       expect(root.querySelector('[data-problem="i18n"]').textContent).toBe('Not a language code: f!.');

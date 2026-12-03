@@ -35,7 +35,7 @@ export function sectionChoices(state: ConfiguratorState, section: Section): stri
   if (offered.includes('trustedTypes') && state.trustedTypes !== defaultTrustedTypes(state.type)) {
     choices.push(state.trustedTypes ? 'Trusted Types' : 'Trusted Types off');
   }
-  if (offered.includes('i18n') && state.i18n.length) choices.push(`Languages: ${state.i18n.join(', ')}`);
+  if (offered.includes('i18n') && state.i18n.length) choices.push(`i18n: ${state.i18n.join(', ')}`);
   if (offered.includes('encapsulation') && state.encapsulation === 'shadow') choices.push('Shadow DOM');
   if (offered.includes('globalName') && state.globalName) choices.push(`Global: ${state.globalName}`);
   if (offered.includes('browsers') && state.browsers.length !== EXTENSION_BROWSERS.length) {

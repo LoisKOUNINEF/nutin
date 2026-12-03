@@ -94,8 +94,9 @@ export function withType(state: ConfiguratorState, type: ProjectType): Configura
 }
 
 // "en, fr" or "en fr" → ['en', 'fr'], without empties and duplicates.
+// Duplicates are kept: problemsOf() reports them, as the build refuses them (tools/utils/languages.js).
 export function parseLanguages(text: string): string[] {
-  return [...new Set(text.split(/[\s,]+/).filter(Boolean))];
+  return text.split(/[\s,]+/).filter(Boolean);
 }
 
 // What stops the outputs, per field: only the options the type offers (buildOptionsOf()).
@@ -106,7 +107,10 @@ export function problemsOf(state: ConfiguratorState): Problems {
   if (name) problems.name = name;
   if (options.includes('i18n')) {
     const bad = state.i18n.filter((code) => !LANGUAGE_CODE_PATTERN.test(code));
+    // Exact matches, as the build compares them: "fr" and "FR" are two codes.
+    const repeated = [...new Set(state.i18n.filter((code, index) => state.i18n.indexOf(code) !== index))];
     if (bad.length) problems.i18n = `Not a language code: ${bad.join(', ')}.`;
+    else if (repeated.length) problems.i18n = `Listed more than once: ${repeated.join(', ')}.`;
   }
   if (options.includes('globalName') && state.globalName !== false && !GLOBAL_NAME_PATTERN.test(state.globalName)) {
     problems.globalName = 'Use a JavaScript identifier, like "NutinConfigurator".';

@@ -35,6 +35,10 @@ describe('configurator-state', () => {
 
   it('language codes, global name and browsers are checked only for the type that uses them', () => {
     expect(problemsOf(state({ i18n: ['en', 'fr!'] })).i18n).toBe('Not a language code: fr!.');
+    expect(problemsOf(state({ i18n: ['en', 'fr', 'fr', 'de', 'de', 'de'] })).i18n).toBe('Listed more than once: fr, de.');
+    expect(problemsOf(state({ i18n: ['fr', 'FR'] }))).toEqual({});
+    expect(problemsOf(state({ i18n: ['fr', 'fr', 'x!'] })).i18n).toBe('Not a language code: x!.');
+    expect(problemsOf(withType(state({ i18n: ['fr', 'fr'] }), 'widget'))).toEqual({});
     expect(problemsOf(withType(state({ i18n: ['fr!'] }), 'widget'))).toEqual({});
     expect(problemsOf({ ...withType(defaultState(), 'widget'), globalName: '1x' }).globalName).toContain('JavaScript identifier');
     expect(problemsOf({ ...withType(defaultState(), 'widget'), globalName: 'Shop_1' })).toEqual({});
@@ -62,8 +66,8 @@ describe('configurator-state', () => {
     expect(sameState({ ...defaultState(), globalName: 'false' }, defaultState())).toBe(false);
   });
 
-  it('parseLanguages splits on commas and spaces, without empties or duplicates', () => {
-    expect(parseLanguages('en, fr  de,,en')).toEqual(['en', 'fr', 'de']);
+  it('parseLanguages splits on commas and spaces, without empties, and keeps duplicates for problemsOf()', () => {
+    expect(parseLanguages('en, fr  de,,en')).toEqual(['en', 'fr', 'de', 'en']);
     expect(parseLanguages('  ')).toEqual([]);
   });
 
