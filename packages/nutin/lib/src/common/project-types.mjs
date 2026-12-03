@@ -90,6 +90,11 @@ export const PROJECT_TYPES = {
 export const DEFAULT_TYPE = 'webapp';
 export const OFFERED_TYPES = Object.keys(PROJECT_TYPES).filter((type) => PROJECT_TYPES[type].offered);
 
+// One of PROJECT_TYPES' own keys (not 'toString' or another Object.prototype name).
+export function isProjectType(type) {
+  return typeof type === 'string' && Object.hasOwn(PROJECT_TYPES, type);
+}
+
 // The type a project meta (or the create-app preferences) describes.
 export function projectTypeOf({ type, extension } = {}) {
   if (type) return type;
@@ -113,10 +118,10 @@ export function typeMetaOf(meta) {
 // projectName: the package's name (a widget's tag comes from it when nothing recorded one).
 export function buildTypeContext(source = {}, projectName = '') {
   const type = projectTypeOf(source);
-  const definition = PROJECT_TYPES[type];
-  if (!definition) {
+  if (!isProjectType(type)) {
     throw new UserError(`Unknown project type "${type}".`, { hint: `Set "type" in ${META_FILE_NAME} to one of: ${Object.keys(PROJECT_TYPES).join(', ')}.` });
   }
+  const definition = PROJECT_TYPES[type];
   return {
     type,
     extension: false,

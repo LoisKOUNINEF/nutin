@@ -1,6 +1,9 @@
 import path from 'path';
 import * as fsExtra from 'fs-extra';
-import { DEFAULT_TYPE, PROJECT_TYPES, projectTypeOf, isWidgetTag } from './project-types.mjs';
+import { DEFAULT_TYPE, PROJECT_TYPES, projectTypeOf, isWidgetTag, isProjectType, typeName } from './project-types.mjs';
+import { META_FILE_NAME } from './package-data.mjs';
+import { EXTENSION_SURFACES } from './extension.mjs';
+import { UserError } from '../utils/errors.mjs';
 
 const fs = fsExtra.default;
 
@@ -51,4 +54,57 @@ export async function detectType(projectPath) {
     return { type: 'extension', extension: manifest.includes('default_popup') ? 'popup' : 'side-panel' };
   }
   return { type: DEFAULT_TYPE, extension: false };
+}
+
+// The type a project's meta records, checked against its files (detectType()), and an extension's
+// surface against its manifest (checkSurface()): nutin-update and nutin-add render templates and pick
+// features by them, so a hand-edited value that isn't valid, or isn't this project's, is refused
+// rather than used or replaced.
+export async function metaTypeOf(projectPath, meta) {
+  const valid = Object.keys(PROJECT_TYPES).join(', ');
+  if (meta.type !== undefined && !isProjectType(meta.type)) {
+    throw new UserError(`"type" in ${META_FILE_NAME} isn't a project type (got ${JSON.stringify(meta.type)}).`, {
+      hint: `Set it to one of: ${valid}.`,
+    });
+  }
+  const type = projectTypeOf(meta);
+  const detected = (await detectType(projectPath)).type;
+  if (type !== detected) {
+    throw new UserError(`${META_FILE_NAME} records a ${typeName(type)} project ("type": "${type}"), but this is a ${typeName(detected)} project.`, {
+      hint: `Set "type" to "${detected}" in ${META_FILE_NAME}.`,
+    });
+  }
+  if (type === 'extension') await checkSurface(projectPath, meta.extension);
+  return type;
+}
+
+// The surfaces src/extension/manifest.json declares: side-panel (`side_panel`), popup (`action.default_popup`).
+// [] when it can't be read: nothing to check against.
+async function manifestSurfaces(projectPath) {
+  try {
+    const manifest = await fs.readJSON(path.join(projectPath, 'src', 'extension', 'manifest.json'));
+    return [manifest?.side_panel && 'side-panel', manifest?.action?.default_popup && 'popup'].filter(Boolean);
+  } catch {
+    return [];
+  }
+}
+
+// An extension meta's `extension`: its surface, the default one when it's unset (as buildTypeContext()
+// reads it). Refused when it isn't a surface, or the manifest declares only the other one: a manifest that
+// declares both (a side panel with an action popup), or neither, can't tell.
+async function checkSurface(projectPath, surface) {
+  if (surface && !EXTENSION_SURFACES.includes(surface)) {
+    throw new UserError(`"extension" in ${META_FILE_NAME} isn't an extension surface (got ${JSON.stringify(surface)}).`, {
+      hint: `Set it to one of: ${EXTENSION_SURFACES.join(', ')}.`,
+    });
+  }
+  const recorded = surface || EXTENSION_SURFACES[0];
+  const declared = await manifestSurfaces(projectPath);
+  if (declared.length === 1 && declared[0] !== recorded) {
+    throw new UserError(
+      `${META_FILE_NAME} records a ${recorded} extension (${surface ? `"extension": "${surface}"` : 'no "extension": the default'}), ` +
+      `but src/extension/manifest.json declares a ${declared[0]}.`,
+      { hint: `Set "extension" to "${declared[0]}" in ${META_FILE_NAME}.` },
+    );
+  }
 }

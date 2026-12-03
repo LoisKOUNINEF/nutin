@@ -18,6 +18,8 @@ test('buildTypeContext: capability flags, and the extension surface (or false)',
   assert.deepEqual(buildTypeContext({ type: 'widget' }, 'shop'), { type: 'widget', extension: false, widget: true, router: false, i18n: false, seo: false, dev: true, widgetTag: 'shop-widget', reservedElementNames: RESERVED_ELEMENT_NAMES });
   // A hand-edited meta: a UserError (no stack trace), with the valid types.
   assert.throws(() => buildTypeContext({ type: 'nope' }), (error) => error.name === 'UserError' && /Unknown project type "nope"/.test(error.message) && /webapp, extension, widget/.test(error.hint));
+  // Object.prototype names aren't types.
+  assert.throws(() => buildTypeContext({ type: 'constructor' }), (error) => error.name === 'UserError' && /Unknown project type "constructor"/.test(error.message));
 });
 
 test('incompatibilityOf: per type', () => {

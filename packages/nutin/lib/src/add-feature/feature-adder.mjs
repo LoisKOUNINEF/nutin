@@ -10,8 +10,8 @@ import { FeatureContextBuilder } from './feature-context-builder.mjs';
 import { updatePackageJson } from './package-json-updater.mjs';
 import { updateNutinConfig } from './nutin-config-updater.mjs';
 import { patchBaseTemplates } from './base-template-patcher.mjs';
-import { projectTypeOf, typeName, incompatibilityOf } from '../common/project-types.mjs';
-import { detectType } from '../common/project-detection.mjs';
+import { typeName, incompatibilityOf } from '../common/project-types.mjs';
+import { detectType, metaTypeOf } from '../common/project-detection.mjs';
 import { runScriptCommand } from '../common/package-json-helper.mjs';
 import { UserError, isDebug } from '../utils/errors.mjs';
 import { getWorkingTreeStatus, printUndoHint, dirtyTreeError, noGitWarning } from '../common/git.mjs';
@@ -63,9 +63,9 @@ export class FeatureAdder {
   }
 
   // Without .nutin-meta.json (rebuilt later, when the context is built), from the project's files:
-  // nothing is written before the git check.
+  // nothing is written before the git check. With one, its type, checked against the files (metaTypeOf()).
   async projectType(projectPath, meta) {
-    return meta ? projectTypeOf(meta) : (await detectType(projectPath)).type;
+    return meta ? metaTypeOf(projectPath, meta) : (await detectType(projectPath)).type;
   }
 
   isAlreadyEnabled(meta, feature) {

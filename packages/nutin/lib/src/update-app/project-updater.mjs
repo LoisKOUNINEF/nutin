@@ -9,7 +9,7 @@ import { typeMetaOf } from '../common/project-types.mjs';
 import { fetchOldTemplates } from './fetch-old-templates.mjs';
 import { parseVersion, compareVersions, assertValidVersion } from './version-compare.mjs';
 import { bootstrapProjectMeta } from '../common/meta-bootstrap-prompt.mjs';
-import { withWidgetTag } from '../common/project-detection.mjs';
+import { withWidgetTag, metaTypeOf } from '../common/project-detection.mjs';
 import { printUpdateSummary } from './update-summary-printer.mjs';
 import { writeUpdateReport, REPORT_FILE_NAME } from './conflict-report-writer.mjs';
 import { mergeFile, hasConflictMarkers, CONFLICT_MARKER } from './three-way-merge.mjs';
@@ -71,7 +71,11 @@ export class ProjectUpdater {
   }
 
   async resolveMeta(projectPath, writer) {
-    const meta = (await readProjectMeta(projectPath, writer)) ?? (await bootstrapProjectMeta(projectPath, writer));
+    const recorded = await readProjectMeta(projectPath, writer);
+    // A hand-edited type would diff and merge every file against another type's templates.
+    // A bootstrapped meta's type is the detected one.
+    if (recorded) await metaTypeOf(projectPath, recorded);
+    const meta = recorded ?? (await bootstrapProjectMeta(projectPath, writer));
     assertValidVersion(meta.version);
     // A widget's tag, when its meta is from before nutin recorded it: written back with the update.
     return withWidgetTag(projectPath, meta);

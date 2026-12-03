@@ -9,11 +9,13 @@ test('projectType: from the meta, or from the project\'s files when there is non
   const tmp = await fs.mkdtemp(path.join(os.tmpdir(), 'nutin-type-'));
   try {
     const adder = new FeatureAdder();
-    assert.equal(await adder.projectType(tmp, { type: 'extension' }), 'extension');
     assert.equal(await adder.projectType(tmp, { extension: false }), 'webapp');
     assert.equal(await adder.projectType(tmp, null), 'webapp');
+    // A hand-edited type that isn't this project's (see metaTypeOf()).
+    await assert.rejects(adder.projectType(tmp, { type: 'extension' }), /records a browser extension project/);
     await fs.mkdir(path.join(tmp, 'src', 'extension'), { recursive: true });
     await fs.writeFile(path.join(tmp, 'src', 'extension', 'manifest.json'), '{ "action": { "default_popup": "index.html" } }');
+    assert.equal(await adder.projectType(tmp, { type: 'extension', extension: 'popup' }), 'extension');
     assert.equal(await adder.projectType(tmp, null), 'extension');
     assert.deepEqual(await fs.readdir(tmp), ['src']);
   } finally {

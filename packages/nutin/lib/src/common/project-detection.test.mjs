@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
-import { detectLang, detectType, detectWidgetTag, withWidgetTag } from './project-detection.mjs';
+import { detectLang, detectType, detectWidgetTag, withWidgetTag, metaTypeOf } from './project-detection.mjs';
 
 const WIDGETS = `import { defineWidgets } from '../core/index.js';
 // The custom elements this widget defines.
@@ -65,6 +65,58 @@ test('withWidgetTag: only a widget meta without one gets the tag read from src/a
   await withProject({}, async (dir) => {
     assert.deepEqual(await withWidgetTag(dir, { type: 'widget' }), { type: 'widget' });
   });
+});
+
+test('metaTypeOf: the meta\'s type, refused when it isn\'t a type or isn\'t this project\'s', async () => {
+  const isUserError = (message, hint) => (error) => error.name === 'UserError' && message.test(error.message) && hint.test(error.hint);
+  await withProject({}, async (dir) => {
+    assert.equal(await metaTypeOf(dir, { type: 'webapp' }), 'webapp');
+    // A meta from before `type`.
+    assert.equal(await metaTypeOf(dir, { extension: false }), 'webapp');
+    for (const type of ['nope', '', 'toString', null, 3]) {
+      await assert.rejects(metaTypeOf(dir, { type }), isUserError(/"type" in \.nutin-meta\.json isn't a project type/, /webapp, extension, widget/));
+    }
+    await assert.rejects(metaTypeOf(dir, { type: 'widget' }), isUserError(/records a widget project \("type": "widget"\), but this is a web app project/, /Set "type" to "webapp"/));
+    await assert.rejects(metaTypeOf(dir, { extension: 'popup' }), isUserError(/but this is a web app project/, /"webapp"/));
+  });
+  await withProject({ 'src/core/widget/widget.ts': '' }, async (dir) => {
+    assert.equal(await metaTypeOf(dir, { type: 'widget' }), 'widget');
+    await assert.rejects(metaTypeOf(dir, { type: 'webapp' }), isUserError(/but this is a widget project/, /Set "type" to "widget"/));
+  });
+  await withProject({ 'src/extension/manifest.json': '{}' }, async (dir) => {
+    assert.equal(await metaTypeOf(dir, { type: 'extension' }), 'extension');
+    assert.equal(await metaTypeOf(dir, { extension: 'side-panel' }), 'extension');
+    await assert.rejects(metaTypeOf(dir, { type: 'widget' }), isUserError(/but this is a browser extension project/, /"extension"/));
+  });
+});
+
+test('metaTypeOf: an extension\'s surface, refused when it isn\'t one or the manifest declares only the other', async () => {
+  const isUserError = (message, hint) => (error) => error.name === 'UserError' && message.test(error.message) && hint.test(error.hint);
+  const SIDE_PANEL = '{ "action": {}, "side_panel": { "default_path": "index.html" } }';
+  const POPUP = '{ "action": { "default_popup": "index.html" } }';
+  await withProject({ 'src/extension/manifest.json': SIDE_PANEL }, async (dir) => {
+    assert.equal(await metaTypeOf(dir, { type: 'extension', extension: 'side-panel' }), 'extension');
+    // Unset: the default surface, as the template context reads it.
+    assert.equal(await metaTypeOf(dir, { type: 'extension', extension: false }), 'extension');
+    await assert.rejects(metaTypeOf(dir, { type: 'extension', extension: 'popup' }), isUserError(/records a popup extension \("extension": "popup"\), but src\/extension\/manifest\.json declares a side-panel/, /Set "extension" to "side-panel"/));
+    // A meta from before `type`.
+    await assert.rejects(metaTypeOf(dir, { extension: 'popup' }), isUserError(/declares a side-panel/, /"side-panel"/));
+    for (const extension of ['panel', true, 3, 'toString']) {
+      await assert.rejects(metaTypeOf(dir, { type: 'extension', extension }), isUserError(/"extension" in \.nutin-meta\.json isn't an extension surface/, /side-panel, popup/));
+    }
+  });
+  await withProject({ 'src/extension/manifest.json': POPUP }, async (dir) => {
+    assert.equal(await metaTypeOf(dir, { type: 'extension', extension: 'popup' }), 'extension');
+    await assert.rejects(metaTypeOf(dir, { type: 'extension', extension: 'side-panel' }), isUserError(/declares a popup/, /Set "extension" to "popup"/));
+    await assert.rejects(metaTypeOf(dir, { type: 'extension', extension: false }), isUserError(/records a side-panel extension \(no "extension": the default\)/, /"popup"/));
+  });
+  // Both surfaces, neither, or a manifest that isn't JSON: nothing to tell them apart, the meta's is kept.
+  for (const manifest of ['{ "action": { "default_popup": "index.html" }, "side_panel": {} }', '{}', '{ not json']) {
+    await withProject({ 'src/extension/manifest.json': manifest }, async (dir) => {
+      assert.equal(await metaTypeOf(dir, { type: 'extension', extension: 'popup' }), 'extension');
+      assert.equal(await metaTypeOf(dir, { type: 'extension', extension: 'side-panel' }), 'extension');
+    });
+  }
 });
 
 test('detectLang: the type\'s entry file, .js without a .ts one', async () => {
