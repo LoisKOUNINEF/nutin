@@ -34,15 +34,14 @@ describe('SizeReportBodyComponent', () => {
     }
   });
 
-  it('ready: the table (Brotli first, widget.js\'s in bold) and this page\'s transfer', () => {
-    const { root, cleanup } = mount({ status: 'ready', report: REPORT, transfer: { kind: 'network', transferred: 13500, encoded: 13204, decoded: 46009 } });
+  it('ready: the table (Brotli first, widget.js\'s in bold)', () => {
+    const { root, cleanup } = mount({ status: 'ready', report: REPORT });
     try {
       const cells = [...root.querySelectorAll('tbody tr')].map((row) => [...row.children].map((cell) => cell.textContent));
       expect([...root.querySelectorAll('thead th')].map((cell) => cell.textContent)).toEqual(['Brotli', 'gzip', 'Minified']);
       expect(cells[0]).toEqual(['widget.js', '13,204 B', '14,561 B', '46,009 B']);
       expect(cells[2]).toEqual(['CSS', '840 B', '948 B', '4,123 B']);
       expect([...root.querySelectorAll('.nutin-configurator__brotli')].map((cell) => cell.textContent)).toEqual(['13,204 B']);
-      expect(root.textContent).toContain('13,500 B transferred');
     } finally {
       cleanup();
     }

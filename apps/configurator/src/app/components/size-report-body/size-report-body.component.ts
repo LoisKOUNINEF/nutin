@@ -1,11 +1,10 @@
 import { Component, html, nutinFor, nutinIf } from '../../../core/index.js';
-import { formatBytes, transferText } from '../../model/sizes.js';
-import type { Sizes, SizesReport, Transfer } from '../../model/sizes.js';
+import { formatBytes } from '../../model/sizes.js';
+import type { Sizes, SizesReport } from '../../model/sizes.js';
 
 export interface SizeReportBodyConfig {
   status: 'idle' | 'loading' | 'ready' | 'failed';
   report?: SizesReport;
-  transfer?: Transfer;
 }
 
 interface Row {

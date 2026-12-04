@@ -1,5 +1,4 @@
 import { Component, assetUrl, html } from '../../../core/index.js';
-import { transferOf } from '../../model/sizes.js';
 import type { SizesReport } from '../../model/sizes.js';
 import { TYPE_LABELS } from '../../model/labels.js';
 import { SizeReportBodyComponent } from '../size-report-body/size-report-body.component.js';
@@ -12,8 +11,8 @@ export interface SizeReportConfig {
 
 const templateFn = (config: SizeReportConfig) => html`__TEMPLATE_PLACEHOLDER__`;
 
-// "What is this widget?": how it's built and integrated into the page, then widget.js's sizes, as built (widget-sizes.json, next to widget.js) and as
-// this page transferred it (Resource Timing). Loaded the first time the panel opens, so the report
+// "What is this widget?": how it's built and integrated into the page, then widget.js's sizes, as built
+// (widget-sizes.json, next to widget.js). Loaded the first time the panel opens, so the report
 // isn't part of the widget's load. The <details> stays put (its open state, the summary's focus):
 // only the body re-renders.
 export class SizeReportComponent extends Component<HTMLElement, SizeReportConfig> {
@@ -40,8 +39,7 @@ export class SizeReportComponent extends Component<HTMLElement, SizeReportConfig
       const response = await fetch(assetUrl('widget-sizes.json'));
       if (!response.ok) throw new Error(`widget-sizes.json: HTTP ${response.status}`);
       const report = await response.json() as SizesReport;
-      const entry = performance.getEntriesByName(assetUrl('widget.js'), 'resource')[0] as PerformanceResourceTiming | undefined;
-      this.#body!.show({ status: 'ready', report, transfer: transferOf(entry) });
+      this.#body!.show({ status: 'ready', report });
     } catch {
       // Opening the panel again retries.
       this.#requested = false;

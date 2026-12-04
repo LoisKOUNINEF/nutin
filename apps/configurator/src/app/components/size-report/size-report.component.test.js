@@ -21,17 +21,15 @@ function mount() {
   return { root, open, cleanup: () => { report.destroy(); target.remove(); } };
 }
 
-// fetch and Resource Timing for one test.
-async function withPage({ response, entries = [] }, run) {
+// fetch for one test.
+async function withPage({ response }, run) {
   const calls = [];
   const savedFetch = globalThis.fetch;
   globalThis.fetch = async (url) => { calls.push(String(url)); return response(); };
-  const entriesSpy = spyOn(performance, 'getEntriesByName').andCallFake(() => entries);
   try {
     await run(calls);
   } finally {
     globalThis.fetch = savedFetch;
-    entriesSpy.restore();
   }
 }
 
@@ -39,16 +37,12 @@ describe('SizeReportComponent', () => {
   it('loads the report only when opened, once, next to widget.js', async () => {
     const { root, open, cleanup } = mount();
     try {
-      await withPage({
-        response: () => new Response(JSON.stringify(REPORT), { status: 200 }),
-        entries: [{ requestStart: 315.3, transferSize: 0, encodedBodySize: 13204, decodedBodySize: 46009 }],
-      }, async (calls) => {
+      await withPage({ response: () => new Response(JSON.stringify(REPORT), { status: 200 }) }, async (calls) => {
         expect(calls).toEqual([]);
         await open();
         expect(calls.length).toBe(1);
         expect(calls[0].endsWith('/widget-sizes.json')).toBe(true);
         expect(root.querySelector('tbody tr').textContent).toContain('46,009 B');
-        expect(root.textContent).toContain('From the browser\'s cache');
         await open(false);
         await open();
         expect(calls.length).toBe(1);
@@ -67,18 +61,6 @@ describe('SizeReportComponent', () => {
         await open(false);
         await open();
         expect(calls.length).toBe(2);
-      });
-    } finally {
-      cleanup();
-    }
-  });
-
-  it('without a Resource Timing entry, the transfer reads "not recorded"', async () => {
-    const { root, open, cleanup } = mount();
-    try {
-      await withPage({ response: () => new Response(JSON.stringify(REPORT), { status: 200 }) }, async () => {
-        await open();
-        expect(root.textContent).toContain('Not recorded by this page.');
       });
     } finally {
       cleanup();
