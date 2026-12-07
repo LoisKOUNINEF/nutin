@@ -8,9 +8,9 @@ export default {
   generateSEOFiles: false, // Generate per-route HTML, robots.txt and sitemap.xml; configure SEO data in config/seo.json
 {{/if}}
 {{#if widget}}
-  trustedTypes: true,      // Parse HTML through a Trusted Types policy named "{{widgetTag}}": a host page whose CSP has `require-trusted-types-for 'script'` lists it in `trusted-types`
+  trustedTypes: true,      // Parse HTML through a Trusted Types policy named "{{widgetTag}}": a host page whose CSP has `require-trusted-types-for 'script'`
 {{else}}
-  trustedTypes: false,     // Parse HTML through a Trusted Types policy named "nutin", for a CSP with `require-trusted-types-for 'script'`. An array also turns it on, and adds the page's other policies to the Docker CSP (`['shop-widget']`: an embedded widget's tag)
+  trustedTypes: false,     // Parse HTML through a Trusted Types policy named "nutin", for a CSP with `require-trusted-types-for 'script'`. An array also turns it on, and adds the page's other policies to the Docker CSP
 {{/if}}
 {{#if widget}}
 
@@ -18,7 +18,7 @@ export default {
   widget: {
     globalName: false,     // A global for host pages that mount from script: window.<name>.mount(tag, element, config). false: none
     reset: true,           // Stop the host page's inherited styles on each element; false lets the host's fonts and styles apply
-    encapsulation: 'light', // 'shadow' renders each element in a shadow root: the host page's styles can't reach in
+    encapsulation: 'light', // 'light' | 'shadow' | ['light', 'shadow']. 'shadow' renders each element in a shadow root.
     budget: false,         // validate:widget fails above it, in bytes: any of { min, gzip, brotli }, for the JS only; include: ['css', 'assets'] counts more. false: no limit
   },
 {{/if}}

@@ -69,7 +69,8 @@ server {
     # widget.js keeps its name, and host pages load it on each of their page views: a short cache,
     # so a deploy shows within 5 minutes with no request on the host page's critical path in between,
     # then a stale copy while it revalidates. Versioned URLs (/v1/widget.js) can be cached for longer at a CDN.
-    location = /widget.js {
+    # widget.shadow.js too: a widget built in both modes ("widget.encapsulation") ships it next to widget.js.
+    location ~ ^/widget(\.shadow)?\.js$ {
         add_header Cache-Control "public, max-age=300, stale-while-revalidate=86400" always;
 
         include /etc/nginx/nutin/security.conf;

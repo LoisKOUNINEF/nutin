@@ -1,7 +1,7 @@
 import fs from 'fs';
 import path from 'path';
 import esbuild from 'esbuild';
-import { errorExit } from '../../../utils/index.js';
+import { errorExit, print } from '../../../utils/index.js';
 import { PATHS } from '../app/paths.js';
 import { builderConfig } from '../../builder.config.js';
 import { sharedDefine, DEV_OVERRIDES } from '../prod-bundle/bundle-options.js';
@@ -19,6 +19,11 @@ async function buildExtension() {
   const source = JSON.parse(fs.readFileSync(path.join(SOURCE, 'manifest.json'), 'utf-8'));
   const { version } = JSON.parse(fs.readFileSync(path.resolve('package.json'), 'utf-8'));
   const { browsers, geckoId } = builderConfig.extension;
+
+  // Browsers only read _locales/ at the extension's root, where public/ goes: src/assets/ ships under assets/.
+  if (fs.existsSync(path.join(PATHS.tempSource, 'assets', '_locales'))) {
+    print.warn('src/assets/_locales/ is ignored by browsers: move it to public/_locales/');
+  }
 
   for (const browser of browsers) {
     const output = path.join(PATHS.temp, browser);

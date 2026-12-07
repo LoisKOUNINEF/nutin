@@ -25,8 +25,10 @@ function validateExtension() {
     }
     const manifest = JSON.parse(fs.readFileSync(path.join(DIST, browser, 'manifest.json'), 'utf-8'));
     const entries = listEntries(archive);
+    const { messages, error } = readMessages(path.join(DIST, browser), manifest.default_locale);
     const errors = [
-      ...checkManifest(manifest, entries, { browser, geckoId: config.extension.geckoId }),
+      ...(error ? [error] : []),
+      ...checkManifest(manifest, entries, { browser, geckoId: config.extension.geckoId, messages }),
       ...checkContents(entries),
       ...checkVersions(manifest, pkg.version, tag),
     ];
@@ -34,6 +36,18 @@ function validateExtension() {
     else print.boldSuccess(`${path.basename(archive)}: manifest, contents and versions OK (${entries.length} files)`);
   }
   if (failures.length) throw new ExtensionError(failures.join('\n'));
+}
+
+// The default locale's messages.json, for checkManifest(): none when the manifest has no
+// default_locale or the file is missing (checkManifest() reports that).
+function readMessages(dir, locale) {
+  const file = path.join(dir, '_locales', locale ?? '', 'messages.json');
+  if (!locale || !fs.existsSync(file)) return {};
+  try {
+    return { messages: JSON.parse(fs.readFileSync(file, 'utf-8')) };
+  } catch (err) {
+    return { error: `_locales/${locale}/messages.json isn't valid JSON: ${err.message}` };
+  }
 }
 
 function listEntries(archive) {

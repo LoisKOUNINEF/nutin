@@ -9,6 +9,7 @@ describe('widget-budget', () => {
     expect(budgetLabel(['css'], true)).toBe('widget.js');
     expect(budgetLabel(['assets'], true)).toBe('widget.js without its CSS + assets/');
     expect(budgetLabel(['css', 'assets'], false)).toBe('widget.js + assets/');
+    expect(budgetLabel([], true, 'widget.shadow.js')).toBe('widget.shadow.js without its CSS');
   });
 
   it('sizes: minified, gzip and brotli bytes', () => {

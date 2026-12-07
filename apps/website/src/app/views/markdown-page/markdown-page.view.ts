@@ -19,13 +19,15 @@ const withoutNav = html`
   </div>
 `;
 
+const viewsWithoutNav = ['articles', 'a11y-elements', 'guides'];
+
 // Every Markdown folder's view (markdownRoutes() "view" option in routes.ts): the docs nav
 // with its mobile drawer, and Prism-highlighted code blocks.
 export class MarkdownPageView extends MarkdownView {
   constructor(id: string) {
     super({
       id,
-      template: id === 'articles' ? withoutNav : withNav,
+      template: viewsWithoutNav.includes(id) ? withoutNav : withNav,
       navComponent: DocsNavComponent,
       onContentRendered: (element) => PrismHighlighter.highlight(element),
     });

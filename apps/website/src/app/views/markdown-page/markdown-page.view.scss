@@ -183,6 +183,26 @@
             color: color-mix(in srgb, var(--primary), transparent 20%);
         }
     }
+
+    // Collapsible blocks (e.g. the a11y-elements reference's CSS-variable tables).
+    details {
+        margin-bottom: map.get($spacings, 'medium');
+        border: 1px solid var(--border);
+        border-radius: map.get($border-radius, 'medium');
+        padding: map.get($spacings, 'small') map.get($spacings, 'medium');
+        &[open] > summary {
+            margin-bottom: map.get($spacings, 'small');
+        }
+    }
+
+    summary {
+        cursor: pointer;
+        font-weight: 600;
+        &:focus-visible {
+            outline: 2px solid var(--primary);
+            outline-offset: 2px;
+        }
+    }
 }
 
 .markdown-toc {

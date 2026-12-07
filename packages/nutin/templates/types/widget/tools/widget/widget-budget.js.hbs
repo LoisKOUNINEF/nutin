@@ -39,9 +39,9 @@ export function budgetSizes({ widgetJs, css, assets = [] }, include = []) {
 }
 
 // What the budget counts, for its messages: "widget.js without its CSS", "widget.js + assets/"...
-// split: whether the CSS was told apart in widget.js (see budgetSizes()).
-export function budgetLabel(include = [], split = true) {
-  const js = include.includes('css') || !split ? 'widget.js' : 'widget.js without its CSS';
+// split: whether the CSS was told apart in the bundle (see budgetSizes()); file: the bundle's name.
+export function budgetLabel(include = [], split = true, file = 'widget.js') {
+  const js = include.includes('css') || !split ? file : `${file} without its CSS`;
   return include.includes('assets') ? `${js} + assets/` : js;
 }
 

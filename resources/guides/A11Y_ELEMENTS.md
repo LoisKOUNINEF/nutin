@@ -9,6 +9,8 @@ This guide describes how to use [a11y-elements](https://nutin.dev/en/a11y-elemen
 
 a11y-elements is a set of framework-agnostic accessibility Custom Elements. They are Light DOM only, and bring behavior rather than a themed UI kit: you style real markup with your own CSS.
 
+For every element's attributes, properties, events and CSS variables, see the [a11y-elements documentation](https://nutin.dev/en/a11y-elements/docs).
+
 ## Install from npm
 
 ```bash

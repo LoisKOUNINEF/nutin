@@ -73,6 +73,7 @@ export default {
 | `seo` | `true` | With `generateSEOFiles`, prerender every page and list it in `sitemap.xml`. Set `false` to keep this folder's pages client-side only |
 | `ogImage` | - | Default `og:image` of the folder's SEO pages. A page's frontmatter `ogImage` takes precedence |
 | `landing` | `false` | Show an index of the folder on its bare route instead of its first page: `true`, or `{ title, description }`. See [Landing pages](#landing-pages) |
+| `sidebars` | `{ pages: true, toc: true }` | The folder's pages navigation (`pages`) and "On this page" table of contents (`toc`). Set either to `false` to hide it, e.g. `sidebars: { toc: false }`; the page takes the freed width |
 
 Adding a folder is all it takes: `markdownRoutes()` creates its route (`/<routePrefix>/:slug?`, or `/<routePrefix>/:section?/:slug?` with `sectionInPath`), and every folder is watched by the dev server.
 
@@ -137,7 +138,7 @@ The feature's files are yours to edit, but changes to them show up as conflicts 
 | `MarkdownView` option | Description |
 | --- | --- |
 | `id` | The folder's `routePrefix` |
-| `template` | Your own layout: `data-component="markdown-content"` is where the page (or the landing) goes, `data-component="markdown-nav"` the nav. Leave the nav out for pages without one |
+| `template` | Your own layout: `data-component="markdown-content"` is where the page (or the landing) goes, `data-component="markdown-nav"` the nav. Leave the nav out for pages without one. The folder's `sidebars` still apply: with `pages: false` the nav doesn't mount, so leave its placeholder out (in development, a leftover one logs a warning); with `toc: false` the content has no table of contents |
 | `viewName` | Defaults to `id` |
 | `navComponent`, `contentComponent`, `landingComponent` | Your own component class for that part, usually a subclass of `MarkdownNavComponent`, `MarkdownContentComponent` or `MarkdownLandingComponent` |
 | `onContentRendered(element, page)` | Called after a page's content is rendered, e.g. to highlight its code blocks |
@@ -170,6 +171,8 @@ export class DocsNavComponent extends MarkdownNavComponent {
   }
 }
 ```
+
+A content template of your own that calls `renderToc()` checks the folder's `sidebars.toc` itself, as the default one does: `${nutinIf(config.toc !== false, () => renderToc(page.headings))}`.
 
 `MarkdownView`'s getters and helpers (`manifest`, `section`, `slug`, `page`, `navSections`, `pageHref()`, `isLanding`) are protected, so a subclass can use them, e.g. in its own `onEnter()`.
 

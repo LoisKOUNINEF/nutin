@@ -38,6 +38,12 @@ export function loadConfirmDialog(): Promise<typeof import('a11y-elements/overla
   return import('a11y-elements/overlays/modal');
 }
 
+// announce() for the elements demo: the shared core module, already in the chunks
+// loadA11yElements() fetched.
+export function loadAnnounce(): Promise<typeof import('a11y-elements/core')> {
+  return import('a11y-elements/core');
+}
+
 // The home page's loading state for the configurator (called from HomeView's onEnter, like
 // loadA11yCardLink()): defined before any click.
 export function loadA11ySpinner(): Promise<unknown> {

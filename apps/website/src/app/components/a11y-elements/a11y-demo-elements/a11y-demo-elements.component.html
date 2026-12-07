@@ -30,7 +30,7 @@
     <div class="a11y-demo__stage a11y-demo__stage--cards">
       <a11y-card-link describe>
         <div class="a11y-demo__card">
-          <h3><a href="/a11y-elements/overlays" data-event="click:_navigateTo:@attr:href">${translate('card-link-overlays-title')}</a></h3>
+          <h3><a href="/a11y-elements/demo/overlays" data-event="click:_navigateTo:@attr:href">${translate('card-link-overlays-title')}</a></h3>
           <p data-card-description>${translate('card-link-overlays-desc')}</p>
         </div>
       </a11y-card-link>
@@ -132,6 +132,23 @@
   </section>
 
   <section class="a11y-demo__section">
+    <h2><code>&lt;a11y-live-region&gt;</code> &amp; <code>announce()</code></h2>
+    <p data-i18n="a11y-demo-elements.live-region-desc"></p>
+    <div class="a11y-demo__stage a11y-demo__stage--column">
+      <p>${translate('live-region-cart')} <a11y-live-region id="a11y-demo-live-region" class="a11y-demo__live-region"></a11y-live-region></p>
+      <p>
+        <button type="button" class="a11y-demo__button" data-event="click:addToCart" data-i18n="a11y-demo-elements.live-region-add"></button>
+        <button type="button" class="a11y-demo__button" data-event="click:repeatCart" data-i18n="a11y-demo-elements.live-region-repeat"></button>
+      </p>
+      <p data-i18n="a11y-demo-elements.announce-desc"></p>
+      <p>
+        <button type="button" class="a11y-demo__button" data-event="click:announceCopied" data-i18n="a11y-demo-elements.announce-copy"></button>
+        <button type="button" class="a11y-demo__button" data-event="click:announceConnectionLost" data-i18n="a11y-demo-elements.announce-offline"></button>
+      </p>
+    </div>
+  </section>
+
+  <section class="a11y-demo__section">
     <h2><code>&lt;a11y-picture&gt;</code></h2>
     <p data-i18n="a11y-demo-elements.picture-desc"></p>
     <div class="a11y-demo__stage">
@@ -173,6 +190,58 @@
         <label><input type="radio" name="a11y-demo-plan" value="pro"> ${translate('radio-group-pro')}</label>
         <label><input type="radio" name="a11y-demo-plan" value="team" disabled> ${translate('radio-group-team')}</label>
       </a11y-radio-group>
+    </div>
+  </section>
+
+  <section class="a11y-demo__section">
+    <h2><code>&lt;a11y-reorder&gt;</code></h2>
+    <p data-i18n="a11y-demo-elements.reorder-desc"></p>
+    <div class="a11y-demo__stage a11y-demo__stage--column">
+      <a11y-reorder id="a11y-demo-reorder" class="a11y-demo__reorder" label="${translate('reorder-label')}">
+        <ul>
+        <li data-reorder-item="cheese" class="a11y-demo__reorder-item">
+          <button type="button" class="a11y-demo__reorder-handle" data-reorder-handle>⋮⋮</button>
+          <span data-reorder-label>${translate('checkbox-group-cheese')}</span>
+          <span class="a11y-demo__reorder-moves">
+            <button type="button" data-reorder-move="first">⤒</button>
+            <button type="button" data-reorder-move="up">↑</button>
+            <button type="button" data-reorder-move="down">↓</button>
+            <button type="button" data-reorder-move="last">⤓</button>
+          </span>
+        </li>
+        <li data-reorder-item="mushrooms" class="a11y-demo__reorder-item">
+          <button type="button" class="a11y-demo__reorder-handle" data-reorder-handle>⋮⋮</button>
+          <span data-reorder-label>${translate('checkbox-group-mushrooms')}</span>
+          <span class="a11y-demo__reorder-moves">
+            <button type="button" data-reorder-move="first">⤒</button>
+            <button type="button" data-reorder-move="up">↑</button>
+            <button type="button" data-reorder-move="down">↓</button>
+            <button type="button" data-reorder-move="last">⤓</button>
+          </span>
+        </li>
+        <li data-reorder-item="olives" class="a11y-demo__reorder-item">
+          <button type="button" class="a11y-demo__reorder-handle" data-reorder-handle>⋮⋮</button>
+          <span data-reorder-label>${translate('checkbox-group-olives')}</span>
+          <span class="a11y-demo__reorder-moves">
+            <button type="button" data-reorder-move="first">⤒</button>
+            <button type="button" data-reorder-move="up">↑</button>
+            <button type="button" data-reorder-move="down">↓</button>
+            <button type="button" data-reorder-move="last">⤓</button>
+          </span>
+        </li>
+        <li data-reorder-item="anchovies" class="a11y-demo__reorder-item">
+          <button type="button" class="a11y-demo__reorder-handle" data-reorder-handle>⋮⋮</button>
+          <span data-reorder-label>${translate('reorder-anchovies')}</span>
+          <span class="a11y-demo__reorder-moves">
+            <button type="button" data-reorder-move="first">⤒</button>
+            <button type="button" data-reorder-move="up">↑</button>
+            <button type="button" data-reorder-move="down">↓</button>
+            <button type="button" data-reorder-move="last">⤓</button>
+          </span>
+        </li>
+        </ul>
+      </a11y-reorder>
+      <p><span data-i18n="a11y-demo-elements.reorder-saved"></span> <strong id="a11y-demo-reorder-order">cheese, mushrooms, olives, anchovies</strong></p>
     </div>
   </section>
 
@@ -262,6 +331,78 @@
         <a11y-counter></a11y-counter>
         <a11y-error></a11y-error>
       </a11y-textarea>
+    </div>
+  </section>
+
+  <section class="a11y-demo__section">
+    <h2><code>&lt;a11y-tree&gt;</code></h2>
+    <p data-i18n="a11y-demo-elements.tree-desc"></p>
+    <div class="a11y-demo__stage a11y-demo__trees">
+      <div class="a11y-demo__tree">
+        <h3 class="a11y-demo__subheading" data-i18n="a11y-demo-elements.tree-files-title"></h3>
+        <a11y-tree id="a11y-demo-tree-files" label="${translate('tree-files-label')}" selection="single">
+          <ul>
+            <li data-tree-item="src" data-tree-expanded><span data-tree-label><span data-tree-toggle></span>src/</span>
+              <ul data-tree-group>
+                <li data-tree-item="src/app"><span data-tree-label><span data-tree-toggle></span>app/</span>
+                  <ul data-tree-group>
+                    <li data-tree-item="src/app/components"><span data-tree-label>components/</span></li>
+                    <li data-tree-item="src/app/views"><span data-tree-label>views/</span></li>
+                    <li data-tree-item="src/app/main.ts"><span data-tree-label>main.ts</span></li>
+                    <li data-tree-item="src/app/routes.ts"><span data-tree-label>routes.ts</span></li>
+                  </ul>
+                </li>
+                <li data-tree-item="src/assets" data-tree-parent><span data-tree-label><span data-tree-toggle></span>assets/</span>
+                  <ul data-tree-group>
+                    <li data-tree-item="src/assets/images" data-tree-parent><span data-tree-label><span data-tree-toggle></span>images/</span>
+                      <ul data-tree-group>
+                        <li data-tree-item="src/assets/images"><span data-tree-label>favicon.ico</span></li>
+                      </ul>
+                    </li>
+                  </ul>
+                </li>
+                <li data-tree-item="src/styles"><span data-tree-label><span data-tree-toggle></span>styles/</span>
+                  <ul data-tree-group>
+                    <li data-tree-item="src/styles/main.scss"><span data-tree-label>main.scss</span></li>
+                  </ul>
+                </li>
+              </ul>
+            </li>
+          </ul>
+        </a11y-tree>
+        <p>
+          <button type="button" class="a11y-demo__button" data-event="click:expandFiles" data-i18n="a11y-demo-elements.tree-expand"></button>
+          <button type="button" class="a11y-demo__button" data-event="click:collapseFiles" data-i18n="a11y-demo-elements.tree-collapse"></button>
+        </p>
+        <p id="a11y-demo-tree-files-status" role="status"></p>
+      </div>
+      <div class="a11y-demo__tree">
+        <h3 class="a11y-demo__subheading" data-i18n="a11y-demo-elements.tree-toppings-title"></h3>
+        <a11y-tree id="a11y-demo-tree-toppings" label="${translate('tree-toppings-label')}" selection="multiple">
+          <ul>
+            <li data-tree-item="cheese" data-tree-expanded><span data-tree-label><span data-tree-toggle></span>${translate('tree-cheese')}</span>
+              <ul data-tree-group>
+                <li data-tree-item="mozzarella" data-tree-selected><span data-tree-label>${translate('tree-mozzarella')}</span></li>
+                <li data-tree-item="parmesan"><span data-tree-label>${translate('tree-parmesan')}</span></li>
+              </ul>
+            </li>
+            <li data-tree-item="vegetables"><span data-tree-label><span data-tree-toggle></span>${translate('tree-vegetables')}</span>
+              <ul data-tree-group>
+                <li data-tree-item="mushrooms"><span data-tree-label>${translate('checkbox-group-mushrooms')}</span></li>
+                <li data-tree-item="olives"><span data-tree-label>${translate('checkbox-group-olives')}</span></li>
+                <li data-tree-item="peppers"><span data-tree-label>${translate('tree-peppers')}</span></li>
+              </ul>
+            </li>
+            <li data-tree-item="fish"><span data-tree-label><span data-tree-toggle></span>${translate('tree-fish')}</span>
+              <ul data-tree-group>
+                <li data-tree-item="anchovies"><span data-tree-label>${translate('reorder-anchovies')}</span></li>
+                <li data-tree-item="tuna"><span data-tree-label>${translate('tree-tuna')}</span></li>
+              </ul>
+            </li>
+          </ul>
+        </a11y-tree>
+        <p><span data-i18n="a11y-demo-elements.tree-selected"></span> <strong id="a11y-demo-tree-toppings-status" role="status">mozzarella</strong></p>
+      </div>
     </div>
   </section>
 

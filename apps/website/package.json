@@ -1,6 +1,6 @@
 {
   "name": "website",
-  "version": "2.2.0",
+  "version": "2.2.1",
   "private": true,
   "type": "module",
   "imports": {
@@ -28,6 +28,6 @@
     "major": "npm version major -m 'CI/CD: Bump version to %s'"
   },
   "dependencies": {
-    "a11y-elements": "^1.1.0"
+    "a11y-elements": "^1.2.0"
   }
 }

@@ -110,7 +110,7 @@ RUN apk add --no-cache nginx nginx-mod-http-brotli
 - Includes an optional container healthcheck
 - Exposes ports for reverse proxies
 
-In a [widget](../CLI/HOWDOI_CREATE_A_WIDGET.md) project, the image serves `widget.js` and its assets only: the demo page isn't copied. See [Widget servers](#widget-servers).
+In a [widget](../CLI/HOWDOI_CREATE_A_WIDGET.md) project, the image serves `widget.js` (and `widget.shadow.js`, built in both modes) and its assets only: the demo page isn't copied. See [Widget servers](#widget-servers).
 
 If the [Markdown feature](./HOWDOI_USE_MARKDOWN_FEATURE.md) is added, every folder listed in `markdownSources.sourceFolders` is copied into the build stage. These folders must be inside the project: `docker:build` fails with a clear error otherwise.
 
@@ -171,7 +171,7 @@ brotli_static on; # serves .br files if present
 
 - **Files only.** No SPA fallback and no page: anything else is a plain-text 404, so a mistyped `widget.js` URL fails clearly instead of returning HTML.
 - **CORS** on every response (`tools/docker/cors.conf`, included like `security.conf`): `Access-Control-Allow-Origin: *`, and `Cross-Origin-Resource-Policy: cross-origin` for host pages that set `Cross-Origin-Embedder-Policy`. Fonts always need it, and a `<script crossorigin integrity>` too.
-- **`widget.js` keeps its name**, so it's cached for 5 minutes (`public, max-age=300, stale-while-revalidate=86400`): a deploy shows within 5 minutes, with no request on the host page's critical path in between. Serve versioned URLs (`/v1/widget.js`) from a CDN to cache it for longer; `validate:widget --url <url> --sri` prints an integrity hash for those.
+- **`widget.js` keeps its name** (as does `widget.shadow.js`, for a widget built in both modes), so it's cached for 5 minutes (`public, max-age=300, stale-while-revalidate=86400`): a deploy shows within 5 minutes, with no request on the host page's critical path in between. Serve versioned URLs (`/v1/widget.js`) from a CDN to cache it for longer; `validate:widget --url <url> --sri` prints an integrity hash for those.
 
 ### Headers
 

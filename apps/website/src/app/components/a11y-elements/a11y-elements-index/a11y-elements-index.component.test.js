@@ -14,18 +14,19 @@ describe('A11yElementsIndexComponent', () => {
     setupJsdom();
   });
 
-  it('renders one link card per demo page', () => {
+  it('renders one link card per demo page, plus the docs', () => {
     const component = mount();
     const cards = Array.from(component.element.querySelectorAll('.home-extras .card.pillar-card.card-link'));
     expect(cards.map((card) => card.querySelector('.card-title a').getAttribute('href'))).toEqual([
-      '/a11y-elements/elements',
-      '/a11y-elements/overlays',
+      '/a11y-elements/demo/elements',
+      '/a11y-elements/demo/overlays',
+      '/a11y-elements/docs',
     ]);
     expect(cards.every((card) => card.tagName === 'A11Y-CARD-LINK')).toBe(true);
     component.destroy();
   });
 
-  it('routes each card to its demo page', () => {
+  it('routes each card to its page', () => {
     const navigateSpy = spyOn(Navigation, 'navigateTo').andCallFake(() => {});
     const component = mount();
     try {
@@ -33,7 +34,7 @@ describe('A11yElementsIndexComponent', () => {
     } finally {
       navigateSpy.restore();
     }
-    expect(navigateSpy.calls).toEqual([['/a11y-elements/elements'], ['/a11y-elements/overlays']]);
+    expect(navigateSpy.calls).toEqual([['/a11y-elements/demo/elements'], ['/a11y-elements/demo/overlays'], ['/a11y-elements/docs']]);
     component.destroy();
   });
 });
