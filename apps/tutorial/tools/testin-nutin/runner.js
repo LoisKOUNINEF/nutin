@@ -6,6 +6,7 @@ import {
   startIsolatedFiles,
 } from './core/index.js';
 import config from '#root/nutin.config.js';
+import { acquireBuildLock } from '../utils/build-lock.js';
 
 const args = process.argv.slice(2);
 const coverageEnabled = args.includes('--coverage') || Boolean(config.testinNutin.coverage?.enabled);
@@ -114,7 +115,13 @@ async function runCoverage(testResults, isolatedCoverage) {
 
 async function runTests() {
   // Only the app and framework tests run against dist/: the tools tests run from source.
-  const changedSinceBuild = (config.testinNutin.includeApp || config.testinNutin.includeFramework) && findChangedSinceBuild();
+  const readsDist = config.testinNutin.includeApp || config.testinNutin.includeFramework;
+  // Held until the run exits: a build (the dev watcher's, after an edit) replaces dist/ as it
+  // finishes, which would pull index.html and modules out from under the tests. A build
+  // already running finishes first; one starting now waits for the tests.
+  if (readsDist) await acquireBuildLock({ holder: 'tests' });
+
+  const changedSinceBuild = readsDist && findChangedSinceBuild();
   if (changedSinceBuild) {
     print.boldWarn(`⚠ ${changedSinceBuild} changed after the last successful build: these tests run against the old build in dist/. Rebuild ("npm run build"), or use "npm run testin-nutin".\n`);
   }
