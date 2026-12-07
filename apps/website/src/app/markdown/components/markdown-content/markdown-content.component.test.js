@@ -1,5 +1,11 @@
 import { MarkdownContentComponent } from '#root/dist/src/app/markdown/components/markdown-content/markdown-content.component.js';
 
+const PAGE = {
+  slug: 'a', title: 'A', description: '', section: 'index', group: null, order: 0, source: 'a.md',
+  html: '<h1 id="a">A</h1><h2 id="one">One</h2><h2 id="two">Two</h2>',
+  headings: [{ depth: 2, text: 'One', id: 'one' }, { depth: 2, text: 'Two', id: 'two' }],
+};
+
 function mount(config) {
   const target = document.createElement('div');
   document.body.appendChild(target);
@@ -26,15 +32,16 @@ describe('MarkdownContentComponent', () => {
   });
 
   it('renders the page with its table of contents', () => {
-    const component = mount({
-      page: {
-        slug: 'a', title: 'A', description: '', section: 'index', group: null, order: 0, source: 'a.md',
-        html: '<h1 id="a">A</h1><h2 id="one">One</h2><h2 id="two">Two</h2>',
-        headings: [{ depth: 2, text: 'One', id: 'one' }, { depth: 2, text: 'Two', id: 'two' }],
-      },
-    });
+    const component = mount({ page: PAGE });
     expect(component.element.querySelector('.markdown-content__body h2#one')).toBeTruthy();
     expect([...component.element.querySelectorAll('.markdown-toc a')].map((a) => a.getAttribute('href'))).toEqual(['#one', '#two']);
+    component.destroy();
+  });
+
+  it('renders the page without a table of contents with "toc: false"', () => {
+    const component = mount({ page: PAGE, toc: false });
+    expect(component.element.querySelector('.markdown-content__body h2#one')).toBeTruthy();
+    expect(component.element.querySelector('.markdown-toc')).toBe(null);
     component.destroy();
   });
 });

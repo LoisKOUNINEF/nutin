@@ -1,5 +1,6 @@
 import { MarkdownPageView } from '#root/dist/src/app/views/markdown-page/markdown-page.view.js';
 import { MarkdownManifest } from '#root/dist/src/app/markdown/markdown-manifest.js';
+import { MarkdownManifestsService } from '#root/dist/src/app/markdown/markdown-manifests.service.js';
 import { PrismHighlighter } from '#root/dist/src/app/helpers/prism/prism-highlighter.js';
 
 const DATA = {
@@ -7,12 +8,13 @@ const DATA = {
   pages: { a: { slug: 'a', section: 'api', title: 'Page A', description: '', group: null, order: 0, source: 'a.md', headings: [], html: '<h1>Page A</h1><pre><code>x</code></pre>' } },
 };
 
-// A fresh manifest per test: the service's own manifests are shared singletons.
+// A fresh manifest per test: the service's own manifests are shared singletons. It keeps the
+// folder's "sidebars" from nutin.config.js.
 async function viewOf(id) {
   const originalFetch = global.fetch;
   global.fetch = () => Promise.resolve({ ok: true, status: 200, json: () => Promise.resolve(DATA) });
   try {
-    const manifest = new MarkdownManifest({ id, sectionInPath: false }, () => null);
+    const manifest = new MarkdownManifest({ id, sectionInPath: false, sidebars: MarkdownManifestsService.get(id).sidebars }, () => null);
     await manifest.load();
     const view = new MarkdownPageView(id);
     view.manifest = manifest;
@@ -50,11 +52,17 @@ describe('MarkdownPageView', () => {
     expect(highlightSpy.lastCall[0].classList.contains('markdown-content')).toBe(true);
   });
 
-  it('renders articles without a nav', async () => {
-    view = await viewOf('articles');
-    view.render();
-    expect(view.getElement().querySelector('.markdown-nav__container')).toBe(null);
-    expect(view.getElement().querySelector('.markdown-content__body h1').textContent).toBe('Page A');
+  it('renders the folders with "sidebars.pages: false" without a nav', async () => {
+    for (const id of ['articles', 'guides', 'a11y-elements']) {
+      view = await viewOf(id);
+      view.render();
+      expect(view.getElement().querySelector('.markdown-nav__container')).toBe(null);
+      expect(view.getElement().querySelector('[data-component="markdown-nav"]')).toBe(null);
+      expect(view.getElement().querySelector('.markdown-view__section')).toBeTruthy();
+      expect(view.getElement().querySelector('.markdown-content__body h1').textContent).toBe('Page A');
+      view.destroy();
+    }
+    view = null;
   });
 
   it('loads the nav drawer element on enter', async () => {

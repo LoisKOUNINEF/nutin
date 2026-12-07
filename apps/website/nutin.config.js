@@ -18,8 +18,8 @@ export default {
       },
       { folder: '../../resources/changelog', routePrefix: 'changelog', hubFiles: ['CHANGELOG.md'] },
       { folder: '../../resources/tutorial', routePrefix: 'tutorial', hubFiles: ['TUTORIAL.md'] },
-      { folder: '../../resources/articles', routePrefix: 'articles', hubFiles: ['ARTICLES.md'] },
-      { folder: '../../resources/guides', routePrefix: 'guides', hubFiles: ['GUIDES.md'], landing: { title: 'Guides' } },
+      { folder: '../../resources/articles', routePrefix: 'articles', hubFiles: ['ARTICLES.md'], sidebars: { pages: false } },
+      { folder: '../../resources/guides', routePrefix: 'guides', hubFiles: ['GUIDES.md'], landing: { title: 'Guides' }, sidebars: { pages: false } },
       // The a11y-elements reference: the hub links to the installed package's README (the npm
       // tarball, at the version package-lock pins), so the page can't drift. README → /a11y-elements/docs.
       {
@@ -28,6 +28,7 @@ export default {
         hubFiles: ['A11Y_ELEMENTS.md'],
         prefixReplacements: [['README', 'docs']],
         ogImage: '/assets/images/og-covers/og-cover-guides-a11y.jpg',
+        sidebars: { pages: false },
       },
     ],
   },

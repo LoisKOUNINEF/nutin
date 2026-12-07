@@ -88,6 +88,13 @@ export function normalizeSource(entry, root) {
     fail(`"ogImage" for "${options.folder}" must be an image path, e.g. "/assets/images/og.jpg"`);
   }
 
+  // Read at runtime only (src/app/markdown/markdown-sources.ts): checked here so a typo fails the build.
+  if (options.sidebars !== undefined) {
+    const valid = options.sidebars !== null && typeof options.sidebars === 'object' && !Array.isArray(options.sidebars)
+      && Object.entries(options.sidebars).every(([key, value]) => ['pages', 'toc'].includes(key) && typeof value === 'boolean');
+    if (!valid) fail(`"sidebars" for "${options.folder}" must be { pages?: true|false, toc?: true|false }`);
+  }
+
   let landing = null;
   if (options.landing === true) {
     landing = {};

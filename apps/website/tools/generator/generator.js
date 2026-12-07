@@ -27,7 +27,7 @@ const creators = {
     try {
       file({ name, targetPath, templateFn: componentTemplate, suffix: suffix });
       file({ name, targetPath, templateFn: htmlTemplate, suffix: suffix, extension: 'html' });
-      file({ name, targetPath, templateFn: scssTemplate, suffix: suffix, extension: 'scss' });
+      generateStylesheet({ name, targetPath, templateFn: scssTemplate, suffix: suffix });
       await generateLocales({ targetPath, name, isView: false });
       await generateTest({ name, targetPath, suffix });
     } catch (err) {
@@ -41,7 +41,7 @@ const creators = {
     try {
       file({ name, targetPath, templateFn: viewTemplate, suffix: suffix });
       file({ name, targetPath, templateFn: htmlTemplate, suffix: suffix, extension: 'html' });
-      file({ name, targetPath, templateFn: scssTemplate, suffix: suffix, extension: 'scss' });
+      generateStylesheet({ name, targetPath, templateFn: scssTemplate, suffix: suffix });
       await generateLocales({ targetPath, name, isView: true });
       await generateTest({ name, targetPath, suffix });
     } catch (err) {
@@ -102,6 +102,11 @@ function file(options) {
 
 async function generateTest({ targetPath, name, suffix }) {
   if (nutinConfig.testinNutin.includeApp) file({ targetPath, name, templateFn: testTemplate, extension: 'test.js', suffix: suffix });
+}
+
+// With Tailwind (nutin.config.js "tailwind"), styles are utilities in the template: no stylesheet.
+function generateStylesheet(options) {
+  if (!nutinConfig.tailwind) file({ ...options, extension: 'scss' });
 }
 
 async function generateLocales({ targetPath, name, isView }) {

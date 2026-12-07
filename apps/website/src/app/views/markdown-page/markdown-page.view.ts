@@ -12,14 +12,13 @@ const withNav = html`
   </div>
 `;
 
-// Articles read as standalone pages: no nav, only the content and its table of contents.
+// Folders with "sidebars: { pages: false }" in nutin.config.js (articles, guides, a11y-elements)
+// read as standalone pages: no nav, only the content and its table of contents.
 const withoutNav = html`
   <div class="markdown-view markdown-view__section">
     <div data-component="markdown-content"></div>
   </div>
 `;
-
-const viewsWithoutNav = ['articles', 'a11y-elements', 'guides'];
 
 // Every Markdown folder's view (markdownRoutes() "view" option in routes.ts): the docs nav
 // with its mobile drawer, and Prism-highlighted code blocks.
@@ -27,10 +26,15 @@ export class MarkdownPageView extends MarkdownView {
   constructor(id: string) {
     super({
       id,
-      template: viewsWithoutNav.includes(id) ? withoutNav : withNav,
       navComponent: DocsNavComponent,
       onContentRendered: (element) => PrismHighlighter.highlight(element),
     });
+  }
+
+  // The site's layouts, picked by the folder's "sidebars.pages" (the default one has no
+  // markdown-view__section class).
+  protected override generateTemplate(): Nutin.Template {
+    return this.manifest.sidebars.pages ? withNav : withoutNav;
   }
 
   // The nav drawer's and its floating toggle's chunks are loaded here, client-side only (never during SSR).

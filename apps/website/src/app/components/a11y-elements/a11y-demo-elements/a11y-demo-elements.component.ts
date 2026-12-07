@@ -27,8 +27,12 @@ type DemoTreeElement = HTMLElement & Partial<Pick<TreeElement, 'onToggle' | 'onA
 type DemoLiveRegionElement = HTMLElement & Partial<Pick<LiveRegionElement, 'announce'>>;
 
 // The files tree's lazy folder: its children are only rendered when it first opens.
-const LAZY_FOLDER = 'src/core';
-const LAZY_CHILDREN = ['index.ts', 'base-classes/', 'services/'];
+interface LazyNode {
+  name: string;
+  children?: LazyNode[];
+}
+const LAZY_FOLDER = 'src/assets';
+const LAZY_CHILDREN: LazyNode[] = [{ name: 'images', children: [{ name: 'favicon.ico' }] }];
 
 export class A11yDemoElementsComponent extends Component {
   private focusableClicks = 0;
@@ -86,7 +90,7 @@ export class A11yDemoElementsComponent extends Component {
     if (files) {
       files.onToggle = (item, expanded) => {
         if (expanded && item.dataset.treeItem === LAZY_FOLDER && !item.querySelector('[data-tree-group]')) {
-          item.append(this.lazyGroup());
+          item.append(this.lazyGroup(LAZY_FOLDER, LAZY_CHILDREN));
         }
       };
       files.onActivate = (item) => this.setText('#a11y-demo-tree-files-status', `${translate('tree-activated')} ${item.dataset.treeItem}`);
@@ -97,16 +101,25 @@ export class A11yDemoElementsComponent extends Component {
   }
 
   // Built node by node, not from an HTML string: the site enforces Trusted Types.
-  private lazyGroup(): HTMLUListElement {
+  // Keys extend the parent's (src/assets/images), as in the markup; a folder gets a toggle and its own group.
+  private lazyGroup(parentKey: string, nodes: LazyNode[]): HTMLUListElement {
     const group = document.createElement('ul');
     group.setAttribute('data-tree-group', '');
-    for (const name of LAZY_CHILDREN) {
+    for (const node of nodes) {
+      const key = `${parentKey}/${node.name}`;
       const item = document.createElement('li');
-      item.dataset.treeItem = `${LAZY_FOLDER}/${name}`;
+      item.dataset.treeItem = key;
       const label = document.createElement('span');
       label.setAttribute('data-tree-label', '');
-      label.textContent = name;
-      item.append(label);
+      if (node.children) {
+        const toggle = document.createElement('span');
+        toggle.setAttribute('data-tree-toggle', '');
+        label.append(toggle, `${node.name}/`);
+        item.append(label, this.lazyGroup(key, node.children));
+      } else {
+        label.textContent = node.name;
+        item.append(label);
+      }
       group.append(item);
     }
     return group;
@@ -116,7 +129,8 @@ export class A11yDemoElementsComponent extends Component {
     return this.element.querySelector('#a11y-demo-tree-files');
   }
 
-  // Opens every rendered parent only: core/ stays closed until its children are rendered.
+  // Opens every rendered parent, assets/ included: opening it renders images/, which starts
+  // closed (a11y-tree's rule for children added later), so a second call opens images/ too.
   private expandFiles(): void {
     this.treeElement()?.expandAll?.();
   }

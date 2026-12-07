@@ -102,7 +102,7 @@
   "textarea-desc": "The same field parts around a real <textarea>. An <a11y-counter> shows the length against maxlength, and announces the characters left near the limit.",
   "textarea-label": "Short bio",
   "textarea-missing": "Tell us a bit about yourself",
-  "tree-desc": "Turns your own nested lists into the WAI-ARIA Tree View pattern, with one Tab stop. Up and Down move, Right and Left open and close, * opens every sibling, and typing the start of a label jumps to it. core/ renders its children only when it first opens, so Expand all leaves it closed until then. The second tree allows several selections: Space or a click toggles an item, Shift selects a range and Ctrl/Cmd+A selects every visible item.",
+  "tree-desc": "Turns your own nested lists into the WAI-ARIA Tree View pattern, with one Tab stop. Up and Down move, Right and Left open and close, * opens every sibling, and typing the start of a label jumps to it. assets/ renders its children when it first opens, and they start closed: Expand all opens assets/, and a second Expand all opens images/. The second tree allows several selections: Space or a click toggles an item, Shift selects a range and Ctrl/Cmd+A selects every visible item.",
   "tree-files-title": "Single selection, lazy children",
   "tree-files-label": "Project files",
   "tree-expand": "Expand all",

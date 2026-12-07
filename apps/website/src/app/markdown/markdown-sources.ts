@@ -9,6 +9,8 @@ export type MarkdownSourceEntry = string | {
   seo?: boolean;
   ogImage?: string;
   landing?: boolean | { title?: string; description?: string };
+  // Each defaults to true: false hides the pages navigation / the "On this page" table of contents.
+  sidebars?: { pages?: boolean; toc?: boolean };
 };
 
 declare global {
@@ -37,6 +39,7 @@ export function resolveMarkdownSources(config: IMarkdownSourcesConfig | undefine
     return {
       id: options.routePrefix ?? slugify(folderName),
       sectionInPath: options.sectionInPath === true,
+      sidebars: { pages: options.sidebars?.pages !== false, toc: options.sidebars?.toc !== false },
     };
   });
 }

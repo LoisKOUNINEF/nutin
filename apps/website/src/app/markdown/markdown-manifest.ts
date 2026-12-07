@@ -42,9 +42,16 @@ export interface IMarkdownLanding {
   description: string;
 }
 
+// The folder's "sidebars" in nutin.config.js: the pages navigation and the "On this page" table of contents.
+export interface IMarkdownSidebars {
+  pages: boolean;
+  toc: boolean;
+}
+
 export interface IMarkdownSource {
   id: string;
   sectionInPath: boolean;
+  sidebars?: IMarkdownSidebars;
 }
 
 interface IMarkdownManifestData {
@@ -61,15 +68,17 @@ const EMPTY_MANIFEST: IMarkdownManifestData = { sections: [], pages: {} };
 export class MarkdownManifest {
   public readonly id: string;
   public readonly sectionInPath: boolean;
+  public readonly sidebars: IMarkdownSidebars;
   private readonly getLanguage: () => string | null;
   private readonly _data = new Map<string, IMarkdownManifestData>();
   private readonly _loading = new Map<string, Promise<void>>();
   private readonly _failed = new Set<string>();
 
   // getLanguage: the current language, or null without i18n (overridable for tests).
-  constructor({ id, sectionInPath }: IMarkdownSource, getLanguage: () => string | null = markdownLanguage) {
+  constructor({ id, sectionInPath, sidebars = { pages: true, toc: true } }: IMarkdownSource, getLanguage: () => string | null = markdownLanguage) {
     this.id = id;
     this.sectionInPath = sectionInPath;
+    this.sidebars = sidebars;
     this.getLanguage = getLanguage;
   }
 

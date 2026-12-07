@@ -1,6 +1,5 @@
 import { appRoutes } from '#root/dist/src/app/routes.js';
 import { A11yElementsView } from '#root/dist/src/app/views/a11y-elements/a11y-elements.view.js';
-import { ArticlesIndexView } from '#root/dist/src/app/views/articles-index/articles-index.view.js';
 import { HomeView } from '#root/dist/src/app/views/home/home.view.js';
 import { NotFoundView } from '#root/dist/src/app/views/not-found/not-found.view.js';
 import { MarkdownPageView } from '#root/dist/src/app/views/markdown-page/markdown-page.view.js';
@@ -12,14 +11,13 @@ const EXPECTED = {
   '/tutorial/:slug?': MarkdownPageView,
   '/changelog/:slug?': MarkdownPageView,
   '/articles/:slug?': MarkdownPageView,
-  '/articles-index': ArticlesIndexView,
   '/a11y-elements': A11yElementsView,
   '/a11y-elements/demo/:page?': A11yElementsView,
   '/a11y-elements/:slug?': MarkdownPageView,
   '/404': NotFoundView,
 };
 
-const GUARDED = ['/docs/:section?/:slug?', '/guides/:slug?', '/tutorial/:slug?', '/changelog/:slug?', '/articles/:slug?'];
+const GUARDED = ['/docs/:section?/:slug?', '/guides/:slug?', '/tutorial/:slug?', '/changelog/:slug?'];
 
 const viewFactory = (route) => (typeof route === 'function' ? route : route.view);
 
@@ -79,6 +77,16 @@ describe('appRoutes', () => {
     expect(legacy({ slug: 'overlays' }, {})).toBe('/a11y-elements/demo/overlays');
     expect(legacy({ slug: 'docs' }, {})).toBe(true);
     expect(legacy({}, {})).toBe(true);
+  });
+
+  // The bare /articles would show Why Nutin: only the article pages exist.
+  it('sends the bare /articles to the 404 page before the articles page-exists guard', () => {
+    const { guards } = appRoutes['/articles/:slug?'];
+    expect(guards.length).toBe(2);
+    const [pageOnly] = guards;
+    expect(pageOnly({}, {})).toBe('/404');
+    expect(pageOnly({ slug: '' }, {})).toBe('/404');
+    expect(pageOnly({ slug: 'why-nutin' }, {})).toBe(true);
   });
 
   it('renders articles without the Markdown nav', async () => {

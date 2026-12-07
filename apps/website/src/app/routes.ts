@@ -11,14 +11,22 @@ const a11yDemoExists: Nutin.RouteGuard = ({ page }) => page === 'elements' || pa
 const legacyA11yDemoRedirect: Nutin.RouteGuard = ({ slug }) =>
   slug === 'elements' || slug === 'overlays' ? `/a11y-elements/demo/${slug}` : true;
 
+// The bare /articles would show the first article (Why Nutin): only /articles/<slug> exists.
+const articlePageOnly: Nutin.RouteGuard = ({ slug }) => !!slug || '/404';
+
 // docs, changelog, tutorial, articles, guides, a11y-elements: see nutin.config.js "markdownSources".
 const docsRoutes = markdownRoutes({
   view: (id) => import('./views/markdown-page/markdown-page.view.js').then((m) => new m.MarkdownPageView(id)),
 });
-const a11yDocsRoute = docsRoutes['/a11y-elements/:slug?'];
-if (a11yDocsRoute && typeof a11yDocsRoute !== 'function') {
-  docsRoutes['/a11y-elements/:slug?'] = { ...a11yDocsRoute, guards: [legacyA11yDemoRedirect, ...(a11yDocsRoute.guards ?? [])] };
+// Runs a guard of the site's before a generated Markdown route's own page-exists guard.
+function guardFirst(path: string, guard: Nutin.RouteGuard): void {
+  const route = docsRoutes[path];
+  if (route && typeof route !== 'function') {
+    docsRoutes[path] = { ...route, guards: [guard, ...(route.guards ?? [])] };
+  }
 }
+guardFirst('/a11y-elements/:slug?', legacyA11yDemoRedirect);
+guardFirst('/articles/:slug?', articlePageOnly);
 
 // Home and 404 are in the main bundle; every other view is lazy.
 export const appRoutes: Nutin.Routes = {
@@ -27,6 +35,5 @@ export const appRoutes: Nutin.Routes = {
   '/a11y-elements': a11yElementsView,
   '/a11y-elements/demo/:page?': { view: a11yElementsView, guards: [a11yDemoExists] },
   ...docsRoutes,
-  '/articles-index': () => import('./views/articles-index/articles-index.view.js').then((m) => new m.ArticlesIndexView()),
   '/404': () => new NotFoundView(),
 }

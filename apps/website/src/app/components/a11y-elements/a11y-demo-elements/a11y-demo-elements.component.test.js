@@ -213,17 +213,21 @@ describe('A11yDemoElementsComponent', () => {
   it('renders the lazy folder of the files tree when it first opens, once', () => {
     const component = mount();
     const tree = component.element.querySelector('#a11y-demo-tree-files');
-    const core = tree.querySelector('[data-tree-item="src/core"]');
-    expect(core.querySelector('[data-tree-group]')).toBe(null);
+    const assets = tree.querySelector('[data-tree-item="src/assets"]');
+    expect(assets.querySelector('[data-tree-group]')).toBe(null);
 
-    tree.onToggle(core, false);
-    expect(core.querySelector('[data-tree-group]')).toBe(null);
-    tree.onToggle(core, true);
-    tree.onToggle(core, true);
-    expect(core.querySelectorAll('[data-tree-group]').length).toBe(1);
-    const children = [...core.querySelectorAll('[data-tree-item]')];
-    expect(children.map((item) => item.getAttribute('data-tree-item'))).toEqual(['src/core/index.ts', 'src/core/base-classes/', 'src/core/services/']);
-    expect(children.every((item) => item.querySelector('[data-tree-label]').textContent)).toBe(true);
+    tree.onToggle(assets, false);
+    expect(assets.querySelector('[data-tree-group]')).toBe(null);
+    tree.onToggle(assets, true);
+    tree.onToggle(assets, true);
+    expect(assets.querySelectorAll(':scope > [data-tree-group]').length).toBe(1);
+    const children = [...assets.querySelectorAll('[data-tree-item]')];
+    expect(children.map((item) => item.getAttribute('data-tree-item'))).toEqual(['src/assets/images', 'src/assets/images/favicon.ico']);
+    expect(children.map((item) => item.querySelector('[data-tree-label]').textContent)).toEqual(['images/', 'favicon.ico']);
+    // images/ is a folder: a toggle, and its own group holding favicon.ico.
+    const images = children[0];
+    expect(images.querySelector(':scope > [data-tree-label] > [data-tree-toggle]')).toBeTruthy();
+    expect(images.querySelector(':scope > [data-tree-group] > [data-tree-item="src/assets/images/favicon.ico"]')).toBeTruthy();
 
     tree.onToggle(tree.querySelector('[data-tree-item="src/app"]'), true);
     expect(tree.querySelector('[data-tree-item="src/app"]').querySelectorAll('[data-tree-group]').length).toBe(1);

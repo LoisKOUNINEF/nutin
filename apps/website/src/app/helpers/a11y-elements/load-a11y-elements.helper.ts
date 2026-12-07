@@ -26,8 +26,8 @@ export function loadA11yFloating(): Promise<unknown> {
   return import('a11y-elements/overlays/floating');
 }
 
-// Only <a11y-card-link>, for the home and articles-index link cards. Client-only
-// (called from the views' onEnter), like loadA11yDrawer().
+// Only <a11y-card-link>, for the home link cards. Client-only
+// (called from the home view's onEnter), like loadA11yDrawer().
 export function loadA11yCardLink(): Promise<unknown> {
   return import('a11y-elements/components/card-link');
 }
