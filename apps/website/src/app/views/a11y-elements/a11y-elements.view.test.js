@@ -30,8 +30,8 @@ describe('A11yElementsView', () => {
     view.destroy();
   });
 
-  it('renders the elements demo for page "elements"', () => {
-    const view = renderWith({ page: 'elements' });
+  it('renders the components demo for page "components"', () => {
+    const view = renderWith({ page: 'components' });
     expect(view.element.querySelector('#a11y-demo-progress')).toBeTruthy();
     expect(view.element.querySelector('.a11y-index')).toBeFalsy();
     view.destroy();

@@ -1,13 +1,13 @@
 <div class="a11y-demo">
   <p>
-    <a href="/a11y-elements" class="a11y-demo__back" data-event="click:_navigateTo:@attr:href" data-i18n="a11y-demo-elements.back"></a>
+    <a href="/a11y-elements" class="a11y-demo__back" data-event="click:_navigateTo:@attr:href" data-i18n="a11y-demo-components.back"></a>
   </p>
-  <h1 data-i18n="a11y-demo-elements.title"></h1>
-  <p class="a11y-demo__lead" data-i18n="a11y-demo-elements.lead"></p>
+  <h1 data-i18n="a11y-demo-components.title"></h1>
+  <p class="a11y-demo__lead" data-i18n="a11y-demo-components.lead"></p>
 
   <section class="a11y-demo__section" id="a11y-demo-anchor-section">
     <h2><code>&lt;a11y-anchor&gt;</code></h2>
-    <p data-i18n="a11y-demo-elements.anchor-desc"></p>
+    <p data-i18n="a11y-demo-components.anchor-desc"></p>
     <div class="a11y-demo__stage">
       <a11y-anchor><a href="#a11y-demo-visually-hidden">${translate('anchor-internal')}</a></a11y-anchor>
       <a11y-anchor><a href="https://www.w3.org/WAI/ARIA/apg/" target="_blank">${translate('anchor-external')}</a></a11y-anchor>
@@ -16,7 +16,7 @@
 
   <section class="a11y-demo__section">
     <h2><code>&lt;a11y-avatar&gt;</code></h2>
-    <p data-i18n="a11y-demo-elements.avatar-desc"></p>
+    <p data-i18n="a11y-demo-components.avatar-desc"></p>
     <div class="a11y-demo__stage">
       <a11y-avatar alt="Nutin" src="/assets/images/logo-small-trans.avif" size="3.5rem"></a11y-avatar>
       <a11y-avatar alt="Jane Doe" src="/assets/images/missing-avatar.jpg" initials="JD" size="3.5rem"></a11y-avatar>
@@ -26,7 +26,7 @@
 
   <section class="a11y-demo__section">
     <h2><code>&lt;a11y-card-link&gt;</code></h2>
-    <p data-i18n="a11y-demo-elements.card-link-desc"></p>
+    <p data-i18n="a11y-demo-components.card-link-desc"></p>
     <div class="a11y-demo__stage a11y-demo__stage--cards">
       <a11y-card-link describe>
         <div class="a11y-demo__card">
@@ -49,7 +49,7 @@
 
   <section class="a11y-demo__section">
     <h2><code>&lt;a11y-checkbox&gt;</code></h2>
-    <p data-i18n="a11y-demo-elements.checkbox-desc"></p>
+    <p data-i18n="a11y-demo-components.checkbox-desc"></p>
     <div class="a11y-demo__stage a11y-demo__stage--column">
       <a11y-checkbox label="${translate('checkbox-terms')}">
         <input type="checkbox" name="a11y-demo-terms">
@@ -68,7 +68,7 @@
 
   <section class="a11y-demo__section">
     <h2><code>&lt;a11y-checkbox-group&gt;</code></h2>
-    <p data-i18n="a11y-demo-elements.checkbox-group-desc"></p>
+    <p data-i18n="a11y-demo-components.checkbox-group-desc"></p>
     <div class="a11y-demo__stage">
       <a11y-checkbox-group id="a11y-demo-toppings" legend="${translate('checkbox-group-legend')}" select-all select-all-label="${translate('checkbox-group-select-all')}">
         <label><input type="checkbox" name="a11y-demo-toppings" value="cheese"> ${translate('checkbox-group-cheese')}</label>
@@ -81,7 +81,7 @@
 
   <section class="a11y-demo__section">
     <h2><code>&lt;a11y-file-input&gt;</code></h2>
-    <p data-i18n="a11y-demo-elements.file-input-desc"></p>
+    <p data-i18n="a11y-demo-components.file-input-desc"></p>
     <div class="a11y-demo__stage a11y-demo__stage--column a11y-demo__form">
       <a11y-file-input max-size="2MB" max-files="3" previews browse-label="${translate('file-input-browse')}" drop-label="${translate('file-input-drop')}">
         <a11y-label>${translate('file-input-label')}</a11y-label>
@@ -94,7 +94,7 @@
 
   <section class="a11y-demo__section">
     <h2><code>&lt;a11y-focusable&gt;</code></h2>
-    <p data-i18n="a11y-demo-elements.focusable-desc"></p>
+    <p data-i18n="a11y-demo-components.focusable-desc"></p>
     <div class="a11y-demo__stage">
       <a11y-focusable class="a11y-demo__focusable" data-event="click:countFocusable">${translate('focusable-label')}</a11y-focusable>
       <span>${translate('focusable-count')} <strong id="a11y-demo-focusable-count">0</strong></span>
@@ -103,7 +103,7 @@
 
   <section class="a11y-demo__section">
     <h2><code>&lt;a11y-input&gt;</code></h2>
-    <p data-i18n="a11y-demo-elements.input-desc"></p>
+    <p data-i18n="a11y-demo-components.input-desc"></p>
     <form class="a11y-demo__stage a11y-demo__stage--column a11y-demo__form" data-event="submit:submitDemoForm:@event">
       <a11y-input value-missing-message="${translate('input-email-missing')}" type-mismatch-message="${translate('input-email-type-mismatch')}">
         <a11y-label>${translate('input-email-label')}</a11y-label>
@@ -117,14 +117,14 @@
         <a11y-hint>${translate('input-username-hint')}</a11y-hint>
         <a11y-error></a11y-error>
       </a11y-input>
-      <button type="submit" class="a11y-demo__button" data-i18n="a11y-demo-elements.input-submit"></button>
+      <button type="submit" class="a11y-demo__button" data-i18n="a11y-demo-components.input-submit"></button>
       <p id="a11y-demo-form-status" role="status"></p>
     </form>
   </section>
 
   <section class="a11y-demo__section">
     <h2><code>&lt;a11y-label&gt;</code></h2>
-    <p data-i18n="a11y-demo-elements.label-desc"></p>
+    <p data-i18n="a11y-demo-components.label-desc"></p>
     <div class="a11y-demo__stage a11y-demo__stage--column">
       <a11y-label for="a11y-demo-search">${translate('label-text')}</a11y-label>
       <input id="a11y-demo-search" type="search" name="a11y-demo-search" class="a11y-demo__native-input" placeholder="${translate('label-placeholder')}">
@@ -133,24 +133,24 @@
 
   <section class="a11y-demo__section">
     <h2><code>&lt;a11y-live-region&gt;</code> &amp; <code>announce()</code></h2>
-    <p data-i18n="a11y-demo-elements.live-region-desc"></p>
+    <p data-i18n="a11y-demo-components.live-region-desc"></p>
     <div class="a11y-demo__stage a11y-demo__stage--column">
       <p>${translate('live-region-cart')} <a11y-live-region id="a11y-demo-live-region" class="a11y-demo__live-region"></a11y-live-region></p>
       <p>
-        <button type="button" class="a11y-demo__button" data-event="click:addToCart" data-i18n="a11y-demo-elements.live-region-add"></button>
-        <button type="button" class="a11y-demo__button" data-event="click:repeatCart" data-i18n="a11y-demo-elements.live-region-repeat"></button>
+        <button type="button" class="a11y-demo__button" data-event="click:addToCart" data-i18n="a11y-demo-components.live-region-add"></button>
+        <button type="button" class="a11y-demo__button" data-event="click:repeatCart" data-i18n="a11y-demo-components.live-region-repeat"></button>
       </p>
-      <p data-i18n="a11y-demo-elements.announce-desc"></p>
+      <p data-i18n="a11y-demo-components.announce-desc"></p>
       <p>
-        <button type="button" class="a11y-demo__button" data-event="click:announceCopied" data-i18n="a11y-demo-elements.announce-copy"></button>
-        <button type="button" class="a11y-demo__button" data-event="click:announceConnectionLost" data-i18n="a11y-demo-elements.announce-offline"></button>
+        <button type="button" class="a11y-demo__button" data-event="click:announceCopied" data-i18n="a11y-demo-components.announce-copy"></button>
+        <button type="button" class="a11y-demo__button" data-event="click:announceConnectionLost" data-i18n="a11y-demo-components.announce-offline"></button>
       </p>
     </div>
   </section>
 
   <section class="a11y-demo__section">
     <h2><code>&lt;a11y-picture&gt;</code></h2>
-    <p data-i18n="a11y-demo-elements.picture-desc"></p>
+    <p data-i18n="a11y-demo-components.picture-desc"></p>
     <div class="a11y-demo__stage">
       <a11y-picture class="a11y-demo__picture">
         <picture>
@@ -174,16 +174,16 @@
 
   <section class="a11y-demo__section">
     <h2><code>&lt;a11y-progress&gt;</code></h2>
-    <p data-i18n="a11y-demo-elements.progress-desc"></p>
+    <p data-i18n="a11y-demo-components.progress-desc"></p>
     <div class="a11y-demo__stage a11y-demo__stage--column">
       <a11y-progress id="a11y-demo-progress" value="40" max="100" label="${translate('progress-label')}"></a11y-progress>
-      <button type="button" class="a11y-demo__button" data-event="click:stepProgress" data-i18n="a11y-demo-elements.progress-step"></button>
+      <button type="button" class="a11y-demo__button" data-event="click:stepProgress" data-i18n="a11y-demo-components.progress-step"></button>
     </div>
   </section>
 
   <section class="a11y-demo__section">
     <h2><code>&lt;a11y-radio-group&gt;</code></h2>
-    <p data-i18n="a11y-demo-elements.radio-group-desc"></p>
+    <p data-i18n="a11y-demo-components.radio-group-desc"></p>
     <div class="a11y-demo__stage">
       <a11y-radio-group id="a11y-demo-plan" legend="${translate('radio-group-legend')}">
         <label><input type="radio" name="a11y-demo-plan" value="basic" checked> ${translate('radio-group-basic')}</label>
@@ -195,7 +195,7 @@
 
   <section class="a11y-demo__section">
     <h2><code>&lt;a11y-reorder&gt;</code></h2>
-    <p data-i18n="a11y-demo-elements.reorder-desc"></p>
+    <p data-i18n="a11y-demo-components.reorder-desc"></p>
     <div class="a11y-demo__stage a11y-demo__stage--column">
       <a11y-reorder id="a11y-demo-reorder" class="a11y-demo__reorder" label="${translate('reorder-label')}">
         <ul>
@@ -241,13 +241,13 @@
         </li>
         </ul>
       </a11y-reorder>
-      <p><span data-i18n="a11y-demo-elements.reorder-saved"></span> <strong id="a11y-demo-reorder-order">cheese, mushrooms, olives, anchovies</strong></p>
+      <p><span data-i18n="a11y-demo-components.reorder-saved"></span> <strong id="a11y-demo-reorder-order">cheese, mushrooms, olives, anchovies</strong></p>
     </div>
   </section>
 
   <section class="a11y-demo__section">
     <h2><code>&lt;a11y-select&gt;</code></h2>
-    <p data-i18n="a11y-demo-elements.select-desc"></p>
+    <p data-i18n="a11y-demo-components.select-desc"></p>
     <div class="a11y-demo__stage">
       <a11y-select id="a11y-demo-framework" label="${translate('select-label')}">
         <select name="a11y-demo-framework">
@@ -261,7 +261,7 @@
 
   <section class="a11y-demo__section">
     <h2><code>&lt;a11y-skeleton&gt;</code></h2>
-    <p data-i18n="a11y-demo-elements.skeleton-desc"></p>
+    <p data-i18n="a11y-demo-components.skeleton-desc"></p>
     <div class="a11y-demo__stage a11y-demo__skeletons">
       <a11y-skeleton variant="circle" width="3.5rem" height="3.5rem"></a11y-skeleton>
       <a11y-skeleton variant="text" lines="3"></a11y-skeleton>
@@ -271,7 +271,7 @@
 
   <section class="a11y-demo__section">
     <h2><code>&lt;a11y-spinner&gt;</code></h2>
-    <p data-i18n="a11y-demo-elements.spinner-desc"></p>
+    <p data-i18n="a11y-demo-components.spinner-desc"></p>
     <div class="a11y-demo__stage">
       <a11y-spinner label="${translate('spinner-label')}"></a11y-spinner>
       <a11y-spinner label="${translate('spinner-label')}" size="3rem"></a11y-spinner>
@@ -281,7 +281,7 @@
 
   <section class="a11y-demo__section">
     <h2><code>&lt;a11y-switch&gt;</code></h2>
-    <p data-i18n="a11y-demo-elements.switch-desc"></p>
+    <p data-i18n="a11y-demo-components.switch-desc"></p>
     <div class="a11y-demo__stage a11y-demo__stage--column">
       <a11y-switch id="a11y-demo-notifications" label="${translate('switch-notifications')}">
         <input type="checkbox" name="a11y-demo-notifications" checked>
@@ -294,7 +294,7 @@
 
   <section class="a11y-demo__section">
     <h2><code>&lt;a11y-tabs&gt;</code></h2>
-    <p data-i18n="a11y-demo-elements.tabs-desc"></p>
+    <p data-i18n="a11y-demo-components.tabs-desc"></p>
     <div class="a11y-demo__stage a11y-demo__stage--column">
       <a11y-tabs id="a11y-demo-tabs" class="a11y-demo__tabs" label="${translate('tabs-label')}" selected="overview">
         <div data-tablist>
@@ -323,7 +323,7 @@
 
   <section class="a11y-demo__section">
     <h2><code>&lt;a11y-textarea&gt;</code></h2>
-    <p data-i18n="a11y-demo-elements.textarea-desc"></p>
+    <p data-i18n="a11y-demo-components.textarea-desc"></p>
     <div class="a11y-demo__stage a11y-demo__stage--column a11y-demo__form">
       <a11y-textarea value-missing-message="${translate('textarea-missing')}">
         <a11y-label>${translate('textarea-label')}</a11y-label>
@@ -336,10 +336,10 @@
 
   <section class="a11y-demo__section">
     <h2><code>&lt;a11y-tree&gt;</code></h2>
-    <p data-i18n="a11y-demo-elements.tree-desc"></p>
+    <p data-i18n="a11y-demo-components.tree-desc"></p>
     <div class="a11y-demo__stage a11y-demo__trees">
       <div class="a11y-demo__tree">
-        <h3 class="a11y-demo__subheading" data-i18n="a11y-demo-elements.tree-files-title"></h3>
+        <h3 class="a11y-demo__subheading" data-i18n="a11y-demo-components.tree-files-title"></h3>
         <a11y-tree id="a11y-demo-tree-files" label="${translate('tree-files-label')}" selection="single">
           <ul>
             <li data-tree-item="src" data-tree-expanded><span data-tree-label><span data-tree-toggle></span>src/</span>
@@ -363,13 +363,13 @@
           </ul>
         </a11y-tree>
         <p>
-          <button type="button" class="a11y-demo__button" data-event="click:expandFiles" data-i18n="a11y-demo-elements.tree-expand"></button>
-          <button type="button" class="a11y-demo__button" data-event="click:collapseFiles" data-i18n="a11y-demo-elements.tree-collapse"></button>
+          <button type="button" class="a11y-demo__button" data-event="click:expandFiles" data-i18n="a11y-demo-components.tree-expand"></button>
+          <button type="button" class="a11y-demo__button" data-event="click:collapseFiles" data-i18n="a11y-demo-components.tree-collapse"></button>
         </p>
         <p id="a11y-demo-tree-files-status" role="status"></p>
       </div>
       <div class="a11y-demo__tree">
-        <h3 class="a11y-demo__subheading" data-i18n="a11y-demo-elements.tree-toppings-title"></h3>
+        <h3 class="a11y-demo__subheading" data-i18n="a11y-demo-components.tree-toppings-title"></h3>
         <a11y-tree id="a11y-demo-tree-toppings" label="${translate('tree-toppings-label')}" selection="multiple">
           <ul>
             <li data-tree-item="cheese" data-tree-expanded><span data-tree-label><span data-tree-toggle></span>${translate('tree-cheese')}</span>
@@ -393,14 +393,14 @@
             </li>
           </ul>
         </a11y-tree>
-        <p><span data-i18n="a11y-demo-elements.tree-selected"></span> <strong id="a11y-demo-tree-toppings-status" role="status">mozzarella</strong></p>
+        <p><span data-i18n="a11y-demo-components.tree-selected"></span> <strong id="a11y-demo-tree-toppings-status" role="status">mozzarella</strong></p>
       </div>
     </div>
   </section>
 
   <section class="a11y-demo__section" id="a11y-demo-visually-hidden" tabindex="-1">
     <h2><code>&lt;a11y-visually-hidden&gt;</code></h2>
-    <p data-i18n="a11y-demo-elements.visually-hidden-desc"></p>
+    <p data-i18n="a11y-demo-components.visually-hidden-desc"></p>
     <div class="a11y-demo__stage">
       <button type="button" class="a11y-demo__button">
         <span aria-hidden="true">✕</span>
@@ -410,15 +410,15 @@
   </section>
 
   <section class="a11y-demo__section" id="a11y-demo-values-section">
-    <h2 data-i18n="a11y-demo-elements.values-title"></h2>
-    <p data-i18n="a11y-demo-elements.values-desc"></p>
+    <h2 data-i18n="a11y-demo-components.values-title"></h2>
+    <p data-i18n="a11y-demo-components.values-desc"></p>
     <div class="a11y-demo__stage a11y-demo__stage--column">
       <p>
-        <button type="button" class="a11y-demo__button" data-event="click:readValues" data-i18n="a11y-demo-elements.values-read"></button>
-        <button type="button" class="a11y-demo__button" data-event="click:resetValues" data-i18n="a11y-demo-elements.values-reset"></button>
+        <button type="button" class="a11y-demo__button" data-event="click:readValues" data-i18n="a11y-demo-components.values-read"></button>
+        <button type="button" class="a11y-demo__button" data-event="click:resetValues" data-i18n="a11y-demo-components.values-reset"></button>
       </p>
       <pre id="a11y-demo-values-output" class="a11y-demo__values" role="status"></pre>
-      <p><span data-i18n="a11y-demo-elements.values-last-change"></span> <strong id="a11y-demo-values-change" role="status"></strong></p>
+      <p><span data-i18n="a11y-demo-components.values-last-change"></span> <strong id="a11y-demo-values-change" role="status"></strong></p>
     </div>
   </section>
 </div>

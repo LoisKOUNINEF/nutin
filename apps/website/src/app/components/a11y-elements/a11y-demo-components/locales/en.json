@@ -1,6 +1,6 @@
 {
   "back": "← a11y-elements",
-  "title": "Elements",
+  "title": "Components",
   "lead": "Every accessibility component, live. Each one enhances real markup authored in this page's template.",
   "anchor-desc": "Enhances a real <a href>. New-tab links get rel=\"noopener noreferrer\" and \"(opens in new tab)\" in their accessible name. Same-page links smooth-scroll, move focus to the target, and announce the jump. The fragment still goes into the URL and history; a link whose target doesn't exist is left to the browser.",
   "anchor-internal": "Jump to visually-hidden",

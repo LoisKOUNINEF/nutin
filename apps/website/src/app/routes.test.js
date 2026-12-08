@@ -62,8 +62,9 @@ describe('appRoutes', () => {
 
   it('redirects /a11y-elements/demo without a known page to the index', () => {
     const [guard] = appRoutes['/a11y-elements/demo/:page?'].guards;
-    expect(guard({ page: 'elements' }, {})).toBe(true);
+    expect(guard({ page: 'components' }, {})).toBe(true);
     expect(guard({ page: 'overlays' }, {})).toBe(true);
+    expect(guard({ page: 'elements' }, {})).toBe('/a11y-elements/demo/components');
     expect(guard({}, {})).toBe('/a11y-elements');
     expect(guard({ page: 'bogus' }, {})).toBe('/a11y-elements');
   });
@@ -73,8 +74,9 @@ describe('appRoutes', () => {
     const { guards } = appRoutes['/a11y-elements/:slug?'];
     expect(guards.length).toBe(2);
     const [legacy] = guards;
-    expect(legacy({ slug: 'elements' }, {})).toBe('/a11y-elements/demo/elements');
+    expect(legacy({ slug: 'elements' }, {})).toBe('/a11y-elements/demo/components');
     expect(legacy({ slug: 'overlays' }, {})).toBe('/a11y-elements/demo/overlays');
+    expect(legacy({ slug: 'components' }, {})).toBe(true);
     expect(legacy({ slug: 'docs' }, {})).toBe(true);
     expect(legacy({}, {})).toBe(true);
   });

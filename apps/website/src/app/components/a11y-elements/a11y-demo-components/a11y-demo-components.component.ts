@@ -9,7 +9,7 @@ import { loadAnnounce } from '../../../helpers/a11y-elements/load-a11y-elements.
 // Text rendered inside (or as attributes of) an <a11y-*> element is
 // interpolated here rather than through data-i18n: data-i18n replaces an
 // element's textContent after render, wiping the markup the element builds.
-const translate = (key: string) => I18nService.translate(`a11y-demo-elements.${key}`);
+const translate = (key: string) => I18nService.translate(`a11y-demo-components.${key}`);
 
 const templateFn = () => html`__TEMPLATE_PLACEHOLDER__`;
 
@@ -34,7 +34,7 @@ interface LazyNode {
 const LAZY_FOLDER = 'src/assets';
 const LAZY_CHILDREN: LazyNode[] = [{ name: 'images', children: [{ name: 'favicon.ico' }] }];
 
-export class A11yDemoElementsComponent extends Component {
+export class A11yDemoComponentsComponent extends Component {
   private focusableClicks = 0;
   private cardLinkButtonClicks = 0;
   private cartItems = 0;
