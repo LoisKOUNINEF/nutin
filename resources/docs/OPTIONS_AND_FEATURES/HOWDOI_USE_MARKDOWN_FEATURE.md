@@ -35,7 +35,7 @@ In a non-interactive shell (CI, the `dev` watcher, ...), the build stops instead
 Or you can install them manually as devDependencies
 
 ```bash
-{ name: 'marked', version: '^18.0.14' },
+{ name: 'marked', version: '^18.3.0' },
 { name: 'gray-matter', version: '^4.0.3' }
 ```
 

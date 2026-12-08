@@ -19,8 +19,8 @@ When they're missing, a dev build (`<pm> run build`) in a terminal offers to ins
 Or you can install them manually as devDependencies
 
 ```bash
-{ name: 'tailwindcss', version: '^4.3.0' },
-{ name: '@tailwindcss/cli', version: '^4.3.0' }
+{ name: 'tailwindcss', version: '^4.3.5' },
+{ name: '@tailwindcss/cli', version: '^4.3.5' }
 ```
 
 ## Tailwind import file

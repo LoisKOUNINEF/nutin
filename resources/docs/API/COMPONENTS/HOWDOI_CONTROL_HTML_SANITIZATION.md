@@ -13,7 +13,7 @@ const templateFn = (task: ITask) => html`<li title="${task.name}">${task.name}</
 A task named `<button data-event="click:_remove">x</button>` renders as that text, not as a button.
 
 - Nested `html` results are inserted as-is, so templates can be built from helper functions that return `html`.
-- Arrays are inserted item by item. Map to `html` results and leave out `.join('')`:
+- Arrays are inserted item by item. Use [`nutinFor()`](./HOWDOI_USE_CONDITIONAL_AND_ITERATIVE_RENDERING.md#nutinfor), or map to `html` results and leave out `.join('')`:
 
 ```ts
 const templateFn = (tasks: ITask[]) => html`<ul>${tasks.map((task) => html`<li>${task.name}</li>`)}</ul>`;

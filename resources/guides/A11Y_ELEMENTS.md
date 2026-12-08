@@ -386,7 +386,7 @@ When the app starts, an overlay defined by the imports in `main.ts` immediately 
 // src/app/main.ts
 import 'a11y-elements/overlays/dropdown';
 import { removeOverlaysWithin } from 'a11y-elements/core';
-import { AppRouter, Lifecycle, initI18n, registerPipes } from '../core/index.js';
+import { AppRouter, Lifecycle, initI18n } from '../core/index.js';
 // ... appRoutes import and App class, as generated
 
 document.addEventListener('DOMContentLoaded', async () => {
@@ -410,8 +410,8 @@ Every element also ships as a browser bundle, with no build step. Load the style
 <!-- src/index.html -->
 <head>
     <!-- ... -->
-    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/a11y-elements@0.4.0/dist/a11y.css" />
-    <script type="module" src="https://cdn.jsdelivr.net/npm/a11y-elements@0.4.0/dist/browser/overlays/dropdown/define.js"></script>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/a11y-elements@1.2.0/dist/a11y.css" />
+    <script type="module" src="https://cdn.jsdelivr.net/npm/a11y-elements@1.2.0/dist/browser/overlays/dropdown/define.js"></script>
 </head>
 ```
 
@@ -428,10 +428,10 @@ Every element also ships as a browser bundle, with no build step. Load the style
         stop();
         const script = document.createElement('script');
         script.type = 'module';
-        script.src = 'https://cdn.jsdelivr.net/npm/a11y-elements@0.4.0/dist/browser/overlays/dropdown/define.js';
+        script.src = 'https://cdn.jsdelivr.net/npm/a11y-elements@1.2.0/dist/browser/overlays/dropdown/define.js';
         document.head.append(script);
     });
     new App();
     ```
 
-*Note:* If you're using Nutin's `docker` feature, you'll have to [add the CDN source to nginx CSP map](https://nutin.dev/docs/options-and-features/use-docker-feature#adding-origins-in-csp-map), for both `script-src` and `style-src`. Scope it to the version's path (`https://cdn.jsdelivr.net/npm/a11y-elements@0.4.0/`).
+*Note:* If you're using Nutin's `docker` feature, you'll have to [add the CDN source to nginx CSP map](https://nutin.dev/docs/options-and-features/use-docker-feature#adding-origins-in-csp-map), for both `script-src` and `style-src-elem`. Scope it to the version's path (`https://cdn.jsdelivr.net/npm/a11y-elements@1.2.0/`).

@@ -30,6 +30,7 @@ Coverage is real V8 coverage, collected via `node:inspector`'s
 - When `includeFramework` (default: `true`): `(dist)/src/core`
 - When `includeApp` (default: `false`): `(dist)/src/app` 
 - **`tools/` is never counted into coverage**.
+- A run with no test of `src/core` or `src/app` (e.g. `<pm> run testin-nutin:coverage tools/`) skips coverage, with a warning, instead of failing the threshold at 0%.
 
 ## Metrics
 

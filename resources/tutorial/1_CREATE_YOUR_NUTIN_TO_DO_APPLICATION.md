@@ -31,7 +31,8 @@ nutin-new nutin-todo
 
 ```bash
 cd nutin-todo
-npm run serve # Port 9090 - use npm run dev for watch mode
+npm run serve # http://localhost:9090 - pass --port to change it
+# npm run dev: for watch mode
 ```
 
 ## Project structure

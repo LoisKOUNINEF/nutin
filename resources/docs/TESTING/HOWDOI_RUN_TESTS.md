@@ -17,4 +17,6 @@ The runner warns when a file in `src/` or `config/`, or `nutin.config.js`, chang
 
 Test files themselves don't count.
 
+Tests and builds take turns: the runner waits for a running build (e.g. `dev`'s rebuild), and a build started during the tests waits for them.
+
 See [How do I write a test?](./HOWDOI_WRITE_A_TEST.md).
