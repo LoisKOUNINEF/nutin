@@ -35,7 +35,7 @@ async function copyStatic() {
     }
   }
 
-  // Whatever its type: fonts' licenses, an extension's _locales, .txt/.xml/.webmanifest files...
+  // Whatever its type: fonts' licenses, .txt/.xml/.webmanifest files...
   await copyTree(path.join(PATHS.source, 'assets'), path.join(PATHS.tempSource, 'assets'));
 
   if (builderConfig.isProd) await copyJsonFiles(PATHS.source, PATHS.tempSource);

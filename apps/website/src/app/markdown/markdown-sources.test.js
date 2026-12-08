@@ -12,7 +12,24 @@ describe('resolveMarkdownSources', () => {
       [{ folder: 'docs', sectionInPath: true }, 'docs', true],
     ];
     const sources = resolveMarkdownSources({ sourceFolders: cases.map(([entry]) => entry) });
-    expect(sources).toEqual(cases.map(([, id, sectionInPath]) => ({ id, sectionInPath })));
+    expect(sources.map(({ id, sectionInPath }) => ({ id, sectionInPath }))).toEqual(cases.map(([, id, sectionInPath]) => ({ id, sectionInPath })));
+  });
+
+  it('shows both sidebars unless an entry turns one off', () => {
+    const sources = resolveMarkdownSources({ sourceFolders: [
+      'content',
+      { folder: 'a', sidebars: {} },
+      { folder: 'b', sidebars: { pages: false } },
+      { folder: 'c', sidebars: { toc: false } },
+      { folder: 'd', sidebars: { pages: false, toc: false } },
+    ] });
+    expect(sources.map((source) => source.sidebars)).toEqual([
+      { pages: true, toc: true },
+      { pages: true, toc: true },
+      { pages: false, toc: true },
+      { pages: true, toc: false },
+      { pages: false, toc: false },
+    ]);
   });
 
   it('returns no sources when markdownSources is missing', () => {

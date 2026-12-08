@@ -1,6 +1,10 @@
+import type { LiveRegionElement } from 'a11y-elements/components/live-region/element';
+import type { ReorderDetail } from 'a11y-elements/components/reorder';
 import type { TabsElement } from 'a11y-elements/components/tabs/element';
+import type { TreeElement } from 'a11y-elements/components/tree/element';
 import type { ValueElement } from 'a11y-elements/core';
 import { Component, I18nService, Navigation, html } from '../../../../core/index.js';
+import { loadAnnounce } from '../../../helpers/a11y-elements/load-a11y-elements.helper.js';
 
 // Text rendered inside (or as attributes of) an <a11y-*> element is
 // interpolated here rather than through data-i18n: data-i18n replaces an
@@ -19,10 +23,21 @@ const VALUE_ELEMENTS: ReadonlyArray<readonly [id: string, initial: unknown]> = [
 ];
 
 type DemoValueElement = HTMLElement & Partial<ValueElement<unknown>>;
+type DemoTreeElement = HTMLElement & Partial<Pick<TreeElement, 'onToggle' | 'onActivate' | 'onChange' | 'expandAll' | 'collapseAll'>>;
+type DemoLiveRegionElement = HTMLElement & Partial<Pick<LiveRegionElement, 'announce'>>;
+
+// The files tree's lazy folder: its children are only rendered when it first opens.
+interface LazyNode {
+  name: string;
+  children?: LazyNode[];
+}
+const LAZY_FOLDER = 'src/assets';
+const LAZY_CHILDREN: LazyNode[] = [{ name: 'images', children: [{ name: 'favicon.ico' }] }];
 
 export class A11yDemoElementsComponent extends Component {
   private focusableClicks = 0;
   private cardLinkButtonClicks = 0;
+  private cartItems = 0;
 
   constructor(mountTarget: HTMLElement) {
     super({templateFn, mountTarget});
@@ -43,7 +58,108 @@ export class A11yDemoElementsComponent extends Component {
       const element = this.valueElement(id);
       if (element) element.onChange = (value) => this.setText('#a11y-demo-values-change', `${element.localName}: ${JSON.stringify(value)}`);
     }
+    this.setUpReorder();
+    this.setUpTrees();
     super.onAfterRender();
+  }
+
+  // <a11y-reorder> never moves the items itself: render each order it reports
+  // (moving the nodes is enough here). The order to keep comes with `change`.
+  private setUpReorder(): void {
+    const reorder = this.element.querySelector('#a11y-demo-reorder');
+    if (!reorder) return;
+    const render = (event: Event): void => {
+      const { order } = (event as CustomEvent<ReorderDetail>).detail;
+      const list = reorder.querySelector('ul');
+      if (!list) return;
+      for (const key of order) {
+        const item = list.querySelector(`[data-reorder-item="${key}"]`);
+        if (item) list.append(item);
+      }
+    };
+    reorder.addEventListener('a11y-reorder-move', render);
+    reorder.addEventListener('a11y-reorder-cancel', render);
+    reorder.addEventListener('a11y-reorder-change', (event) => {
+      render(event);
+      this.setText('#a11y-demo-reorder-order', (event as CustomEvent<ReorderDetail>).detail.order.join(', '));
+    });
+  }
+
+  private setUpTrees(): void {
+    const files = this.element.querySelector('#a11y-demo-tree-files') as DemoTreeElement | null;
+    if (files) {
+      files.onToggle = (item, expanded) => {
+        if (expanded && item.dataset.treeItem === LAZY_FOLDER && !item.querySelector('[data-tree-group]')) {
+          item.append(this.lazyGroup(LAZY_FOLDER, LAZY_CHILDREN));
+        }
+      };
+      files.onActivate = (item) => this.setText('#a11y-demo-tree-files-status', `${translate('tree-activated')} ${item.dataset.treeItem}`);
+    }
+    // Called on user changes only: not by `selected` or `selectedKeys`.
+    const toppings = this.element.querySelector('#a11y-demo-tree-toppings') as DemoTreeElement | null;
+    if (toppings) toppings.onChange = (_key, selected) => this.setText('#a11y-demo-tree-toppings-status', selected.join(', '));
+  }
+
+  // Built node by node, not from an HTML string: the site enforces Trusted Types.
+  // Keys extend the parent's (src/assets/images), as in the markup; a folder gets a toggle and its own group.
+  private lazyGroup(parentKey: string, nodes: LazyNode[]): HTMLUListElement {
+    const group = document.createElement('ul');
+    group.setAttribute('data-tree-group', '');
+    for (const node of nodes) {
+      const key = `${parentKey}/${node.name}`;
+      const item = document.createElement('li');
+      item.dataset.treeItem = key;
+      const label = document.createElement('span');
+      label.setAttribute('data-tree-label', '');
+      if (node.children) {
+        const toggle = document.createElement('span');
+        toggle.setAttribute('data-tree-toggle', '');
+        label.append(toggle, `${node.name}/`);
+        item.append(label, this.lazyGroup(key, node.children));
+      } else {
+        label.textContent = node.name;
+        item.append(label);
+      }
+      group.append(item);
+    }
+    return group;
+  }
+
+  private treeElement(): DemoTreeElement | null {
+    return this.element.querySelector('#a11y-demo-tree-files');
+  }
+
+  // Opens every rendered parent, assets/ included: opening it renders images/, which starts
+  // closed (a11y-tree's rule for children added later), so a second call opens images/ too.
+  private expandFiles(): void {
+    this.treeElement()?.expandAll?.();
+  }
+
+  private collapseFiles(): void {
+    this.treeElement()?.collapseAll?.();
+  }
+
+  // The region's announce() has the text read even when it's unchanged ("Announce again").
+  private announceCart(): void {
+    const region = this.element.querySelector('#a11y-demo-live-region') as DemoLiveRegionElement | null;
+    region?.announce?.(translate(this.cartItems === 1 ? 'live-region-item' : 'live-region-items').replace('{count}', String(this.cartItems)));
+  }
+
+  private addToCart(): void {
+    this.cartItems++;
+    this.announceCart();
+  }
+
+  private repeatCart(): void {
+    this.announceCart();
+  }
+
+  private announceCopied(): void {
+    void loadAnnounce().then(({ announce }) => announce(translate('announce-copied')));
+  }
+
+  private announceConnectionLost(): void {
+    void loadAnnounce().then(({ announce }) => announce(translate('announce-connection-lost'), { politeness: 'assertive' }));
   }
 
   private valueElement(id: string): DemoValueElement | null {

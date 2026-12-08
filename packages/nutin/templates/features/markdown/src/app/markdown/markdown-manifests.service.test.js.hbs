@@ -26,7 +26,7 @@ describe('MarkdownManifestsService', () => {
   it('has one manifest per nutin.config.js "markdownSources" folder', () => {
     const expected = resolveMarkdownSources(nutinConfig.markdownSources);
     expect(MarkdownManifestsService.ids).toEqual(expected.map((source) => source.id));
-    expect(MarkdownManifestsService.all.map(({ id, sectionInPath }) => ({ id, sectionInPath }))).toEqual(expected);
+    expect(MarkdownManifestsService.all.map(({ id, sectionInPath, sidebars }) => ({ id, sectionInPath, sidebars }))).toEqual(expected);
   });
 
   it('returns the same manifest instance for an id', () => {

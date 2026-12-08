@@ -1,12 +1,17 @@
-import { Component, Navigation, NavigationManager, View, html } from '../../../core/index.js';
-import { IMarkdownPage, IMarkdownSection, MarkdownManifest } from '../markdown-manifest.js';
+import { Component, Navigation, NavigationManager, View, html, nutinIf } from '../../../core/index.js';
+import { IMarkdownPage, IMarkdownSection, IMarkdownSidebars, MarkdownManifest } from '../markdown-manifest.js';
 import { MarkdownManifestsService } from '../markdown-manifests.service.js';
 import { IMarkdownContentConfig, MarkdownContentComponent } from '../components/markdown-content/markdown-content.component.js';
 import { IMarkdownLandingConfig, MarkdownLandingComponent } from '../components/markdown-landing/markdown-landing.component.js';
 import { IMarkdownNavConfig, MarkdownNavComponent } from '../components/markdown-nav/markdown-nav.component.js';
 import { onMarkdownLanguageChange } from '../markdown-i18n.js';
 
-const defaultTemplate = html`__TEMPLATE_PLACEHOLDER__`;
+// The folder's "sidebars" decide whether the nav's placeholder is in the page at all.
+const defaultTemplate = (sidebars: IMarkdownSidebars) => html`__TEMPLATE_PLACEHOLDER__`;
+
+// Folders already warned about a leftover nav placeholder: once per folder, not per page
+// (prerendering renders every page). Unused in production builds, so dropped there.
+const navPlaceholderWarned = /* @__PURE__ */ new Set<string>();
 
 export type MarkdownComponentClass<C> = new (mountTarget: HTMLElement, config: C) => Component<HTMLElement, C>;
 
@@ -15,6 +20,9 @@ export interface IMarkdownViewOptions {
   id: string;
   // A custom layout needs data-component="markdown-nav" and data-component="markdown-content"
   // (the content placeholder also receives the landing). Leave out "markdown-nav" for no nav.
+  // The folder's "sidebars" in nutin.config.js still apply: with "pages: false" the nav never
+  // mounts (leave its placeholder out: in development, a leftover one logs a warning), and with
+  // "toc: false" the content has no "On this page" table of contents.
   template?: Nutin.Template;
   viewName?: string;
   // Replace a part of the page with your own component class, e.g. a subclass with its own
@@ -36,10 +44,15 @@ export class MarkdownView extends View {
   private stopLanguageSync: () => void = () => {};
 
   constructor(options: IMarkdownViewOptions) {
-    const { id, template = defaultTemplate, viewName = id } = options;
-    super({ template, viewName });
+    const { id, viewName = id } = options;
+    super({ viewName });
     this.options = options;
     this.manifest = MarkdownManifestsService.get(id);
+  }
+
+  // Chosen at each render, from the folder's "sidebars" (unless the options give a template).
+  protected override generateTemplate(): Nutin.Template {
+    return this.options.template ?? defaultTemplate(this.manifest.sidebars);
   }
 
   protected get section(): IMarkdownSection | undefined {
@@ -115,6 +128,17 @@ export class MarkdownView extends View {
     this.stopLanguageSync = onMarkdownLanguageChange(() => Navigation.reload());
   }
 
+  // A custom template keeps its nav placeholder with "sidebars.pages: false": nothing mounts
+  // there, and the core says nothing about it, so development builds do.
+  protected override onAfterRender(): void {
+    if (!globalThis.__NUTIN_PROD__ && this.options.template && !this.manifest.sidebars.pages
+      && !navPlaceholderWarned.has(this.manifest.id) && this.element.querySelector('[data-component="markdown-nav"]')) {
+      navPlaceholderWarned.add(this.manifest.id);
+      console.warn(`MarkdownView "${this.manifest.id}": "sidebars.pages" is false in nutin.config.js, but the custom template has a data-component="markdown-nav" placeholder: it stays empty. Remove it from the template (or set "pages" back to true).`);
+    }
+    super.onAfterRender();
+  }
+
   public override onExit(): void {
     this.stopLanguageSync();
   }
@@ -124,8 +148,16 @@ export class MarkdownView extends View {
     const Content = this.options.contentComponent ?? MarkdownContentComponent;
     const Landing = this.options.landingComponent ?? MarkdownLandingComponent;
 
-    return [
+    const children: Nutin.ComponentConfig[] = [
       {
+        selector: 'markdown-content',
+        factory: (el) => this.isLanding
+          ? new Landing(el, this.landingConfig())
+          : new Content(el, { page: this.page, loadFailed: this.manifest.loadFailed, onRendered: this.options.onContentRendered, toc: this.manifest.sidebars.toc }),
+      },
+    ];
+    if (this.manifest.sidebars.pages) {
+      children.push({
         selector: 'markdown-nav',
         factory: (el) => new Nav(el, {
           sections: this.navSections,
@@ -134,13 +166,8 @@ export class MarkdownView extends View {
           // The links' hrefs carry the locale prefix with i18n (replaceState adds it itself).
           pageHref: (slug) => NavigationManager.addLocalePrefix(this.pageHref(slug)),
         }),
-      },
-      {
-        selector: 'markdown-content',
-        factory: (el) => this.isLanding
-          ? new Landing(el, this.landingConfig())
-          : new Content(el, { page: this.page, loadFailed: this.manifest.loadFailed, onRendered: this.options.onContentRendered }),
-      },
-    ];
+      });
+    }
+    return children;
   }
 }

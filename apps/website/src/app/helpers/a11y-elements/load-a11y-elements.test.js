@@ -1,4 +1,4 @@
-import { loadA11yCardLink, loadA11yDrawer, loadA11yDropdown, loadA11yElements, loadA11yFloating } from '#root/dist/src/app/helpers/a11y-elements/load-a11y-elements.helper.js';
+import { loadA11yCardLink, loadA11yDrawer, loadA11yDropdown, loadA11yElements, loadA11yFloating, loadAnnounce } from '#root/dist/src/app/helpers/a11y-elements/load-a11y-elements.helper.js';
 
 describe('loadA11yElements', () => {
   beforeAll(() => {
@@ -18,6 +18,10 @@ describe('loadA11yElements', () => {
     expect(typeof (await loadA11yDrawer()).DrawerElement).toBe('function');
     expect(typeof (await loadA11yFloating()).FloatingElement).toBe('function');
     expect(typeof (await loadA11yCardLink()).CardLinkElement).toBe('function');
+  });
+
+  it('loadAnnounce resolves to the core module exporting announce()', async () => {
+    expect(typeof (await loadAnnounce()).announce).toBe('function');
   });
 
   it('loads each module once, however many times it is called', async () => {

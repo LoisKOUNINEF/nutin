@@ -49,9 +49,17 @@ function validateLowerClassFeatures(lowered) {
 }
 {{#if widget}}
 
+// With both modes, builder.js runs the style and bundle steps once per mode, NUTIN_WIDGET_MODE set:
+// `encapsulation` is that pass's mode, `modes` all of them.
 function widgetConfig(config) {
   try {
-    return resolveWidgetConfig(config.widget);
+    const widget = resolveWidgetConfig(config.widget);
+    const mode = process.env.NUTIN_WIDGET_MODE;
+    if (mode === undefined) return widget;
+    if (!widget.modes.includes(mode)) {
+      throw new UserError(`NUTIN_WIDGET_MODE is "${mode}", but nutin.config.js "widget.encapsulation" builds ${widget.modes.join(' and ')} only.`);
+    }
+    return { ...widget, encapsulation: mode };
   } catch (error) {
     errorExit(error, 'builder.config');
   }

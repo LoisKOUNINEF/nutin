@@ -48,6 +48,8 @@ describe('MarkdownManifest', () => {
     expect(calls).toEqual(['/generated/docs.json']);
     expect(manifest.loaded).toBe(true);
     expect(manifest.sectionInPath).toBe(true);
+    // Both sidebars by default, when the source doesn't say.
+    expect(manifest.sidebars).toEqual({ pages: true, toc: true });
   });
 
   it('exposes pages and sections', async () => {

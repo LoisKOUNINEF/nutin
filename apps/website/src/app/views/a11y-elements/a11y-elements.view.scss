@@ -47,6 +47,17 @@ body {
     --a11y-tabs-color-selected: var(--primary);
     --a11y-tabs-color-text: var(--text-muted);
     --a11y-tabs-color-text-hover: var(--text);
+    --a11y-tree-color-text: var(--text);
+    --a11y-tree-color-text-selected: var(--text);
+    --a11y-tree-color-toggle: var(--text-muted);
+    --a11y-tree-color-selected: var(--primary);
+    --a11y-tree-color-focus: var(--primary);
+    --a11y-tree-row-background-hover: var(--surface);
+    --a11y-tree-row-background-selected: var(--surface);
+    --a11y-reorder-handle-background-pressed: var(--primary);
+    --a11y-reorder-handle-color-pressed: var(--background);
+    --a11y-reorder-color-grabbed: var(--primary);
+    --a11y-reorder-dragging-background: var(--surface);
 
     @each $control in checkbox, radio-group, switch, select, input, textarea, file-input {
         --a11y-#{$control}-color-background: var(--background);
@@ -166,6 +177,74 @@ body {
 
 .a11y-demo__tabs {
     width: 100%;
+}
+
+// a11y-live-region is display: block; this one sits inline after its "Cart:" label
+// (a margin, since the template minifier drops the space before it).
+.a11y-demo__live-region {
+    display: inline;
+    margin-left: 0.25rem;
+    font-weight: 700;
+}
+
+.a11y-demo__trees {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    gap: map.get($spacings, large);
+}
+
+.a11y-demo__tree {
+    flex: 1 1 16rem;
+    .a11y-demo__subheading {
+        padding-top: 0;
+    }
+}
+
+.a11y-demo__reorder {
+    width: 100%;
+    max-width: 28rem;
+    ul {
+        margin: 0;
+        padding: 0;
+        list-style: none;
+    }
+}
+
+.a11y-demo__reorder-item {
+    display: flex;
+    align-items: center;
+    gap: map.get($spacings, small);
+    padding: map.get($spacings, small);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    background: var(--background);
+    & + & {
+        margin-top: map.get($spacings, small);
+    }
+    > span[data-reorder-label] {
+        flex: 1;
+    }
+}
+
+.a11y-demo__reorder-moves {
+    display: flex;
+    gap: 0.25rem;
+}
+
+.a11y-demo__reorder-handle,
+.a11y-demo__reorder-moves button {
+    min-width: 2rem;
+    min-height: 2rem;
+    border: 1px solid var(--border-strong);
+    border-radius: 4px;
+    background: transparent;
+    font: inherit;
+    cursor: pointer;
+    &:focus-visible {
+        outline: 2px solid var(--primary);
+        outline-offset: 2px;
+    }
 }
 
 .a11y-demo__values {

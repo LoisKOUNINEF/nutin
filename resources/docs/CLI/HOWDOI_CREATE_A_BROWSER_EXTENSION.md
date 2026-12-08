@@ -23,7 +23,7 @@ src/
   assets/icons/          -- placeholder icons, referenced by the manifest
   extension/
     manifest.json        -- Chrome's manifest; Firefox's is derived from it
-    background.ts        -- the background script
+    background.ts        -- side panel only: the background script
 tools/
   extension/             -- packaging and validation
 ```
@@ -51,7 +51,7 @@ extension: {
 
 The manifest is `src/extension/manifest.json`. Edit the name, description, icons and permissions there. Its `version` is replaced at build time by `package.json`'s, so a release only bumps `package.json`.
 
-The generated manifest only asks for `storage`, plus `sidePanel` for a side panel. Add what your extension uses, and nothing more: each permission needs a justification in the stores. To read the active tab's URL (`chromeApiService.getActiveTabUrl()`), add `"tabs"`. `activeTab` isn't enough for a side panel, which stays open across tabs.
+The generated manifest only asks for `sidePanel`, for a side panel. Add what your extension uses, and nothing more: each permission needs a justification in the stores. The `chromeApiService` storage methods need `"storage"`. To read the active tab's URL (`chromeApiService.getActiveTabUrl()`), add `"tabs"`. `activeTab` isn't enough for a side panel, which stays open across tabs.
 
 ## Build and load
 
@@ -75,12 +75,14 @@ The side panel's toolbar button opens and closes it. To add a keyboard shortcut,
 
 ## What ships
 
-Everything in `dist/<browser>` is the extension: the built page (`index.html`, `bundle.<hash>.js`, `main.<hash>.css`), every file from `public/` and `src/assets/`, `background.js` and `manifest.json`. The sources, source maps of a prod build, and compressed copies aren't there.
+Everything in `dist/<browser>` is the extension: the built page (`index.html`, `bundle.<hash>.js`, `main.<hash>.css`), every file from `public/` and `src/assets/`, `background.js` (when the manifest declares one) and `manifest.json`. The sources, source maps of a prod build, and compressed copies aren't there.
 
-- **Files the manifest references must be in `public/` or `src/assets/`.** For example, `public/_locales/en/messages.json` ends up at the extension's root, where the browser looks for a translated manifest (`"name": "__MSG_name__"`).
-- **Absolute URLs work.** `/favicon.ico`, `/main.<hash>.css` and `url('/assets/fonts/…')` resolve against the extension's root.
+- **Files the manifest references must be in `public/` or `src/assets/`.** `src/assets/` ships under `assets/`, `public/` at the extension's root.
+- **`_locales/` goes in `public/` only.** The browser reads it at the extension's root: `public/_locales/en/messages.json` translates the manifest (`"name": "__MSG_name__"`, with `"default_locale": "en"`). A `src/assets/_locales/` would ship as `assets/_locales/`, which no browser reads. The page's own strings can use the same files through `chrome.i18n.getMessage()` (add a method for it to `chromeApiService`).
+    - Type-checking runs on a copy of `src/` (in `dist-build/src/`), so an import from `src/` to a file outside it, such as `typeof import('../../../public/_locales/en/messages.json')` for typed message keys, works in the editor but fails the build. Generate a file of keys inside `src/` instead.
+- **Absolute URLs work.** `/assets/icons/icon-16.png`, `/main.<hash>.css` and `url('/assets/fonts/…')` resolve against the extension's root.
 - **The default extension CSP is enough.** The built page has no inline script, and Nutin never uses `eval` or `new Function`. Don't load remote scripts or fonts: bundle them under `src/assets/`, as both stores require.
-- **The background script** is bundled from `src/extension/background.ts` with `builder.esbuild`'s settings, so `drop: ['console']` removes its `console` calls in prod builds too.
+- **The background script** is bundled from `src/extension/background.ts` with `builder.esbuild`'s settings, so `drop: ['console']` removes its `console` calls in prod builds too. Only when the manifest declares it (`background`): a popup has none. To run code with the popup closed, add the file and the entry.
 
 ## Using the extension APIs
 
@@ -113,6 +115,7 @@ npm run lint:extension             # Mozilla's web-ext lint, on dist/firefox
 - **`validate:extension` checks each package:**
   - the manifest's shape for its browser;
   - every file the manifest references;
+  - a translated manifest: `default_locale` and `_locales/` go together, `_locales/<default_locale>/messages.json` is there, every `__MSG_name__` is one of its keys (in any case), and `name` doesn't resolve to an empty string;
   - that the package holds no source maps, compressed copies or sources;
   - that the manifest's version matches `package.json` (and the tag).
 - **The scripts are made for CI:** one `package:extension:<browser>` per job, then `validate:extension -- --browser <browser>`, then `lint:extension` for Firefox.
@@ -144,7 +147,6 @@ Before submitting, check the extension on a real, non-temporary install. The too
 `lint:extension` should report no errors. Some warnings are expected:
 
 - `UNSUPPORTED_API`: `sidePanel.setPanelBehavior`. It's Chrome-only, and the background script only calls it when `chrome.sidePanel` exists.
-- A warning that `data_collection_permissions` needs a newer Firefox for Android than `strict_min_version`.
 - `UNSAFE_VAR_ASSIGNMENT` ("Unsafe assignment to innerHTML"): 6 of them come from Nutin's sanitizer (`src/core/base-classes/base-component/helpers/security.helper.ts`: `sanitizeToFragment()`, `sanitizeTemplate()`, `sanitizeAttributes()`, `stripBindings()`, `stripRawMarkup()`, `parseInContext()`).
 
 An AMO reviewer may ask about the `innerHTML` warnings. This note, pasted into **Notes to reviewers**, usually answers it (adapt the data sources and the dependencies to your extension):
@@ -154,6 +156,6 @@ An AMO reviewer may ask about the `innerHTML` warnings. This note, pasted into *
 ## Limits
 
 - **One page.** There's no router, so an options page (`options_ui`) or a multi-screen popup has to switch views by itself (e.g. a parent component choosing its child with `data-component="${config.screen}"`).
-- **No translated UI through Nutin's i18n**, which is URL-based. The manifest's own strings can be translated with `_locales/` (see "What ships").
+- **No translated UI through Nutin's i18n**, which is URL-based. Translate with `_locales/` and `chrome.i18n` instead (see "What ships").
 - **No watch or auto-reload.** Rebuild, then reload the extension.
 - Chrome 116+ and Firefox 140+ (desktop). Firefox for Android and Safari aren't targeted.

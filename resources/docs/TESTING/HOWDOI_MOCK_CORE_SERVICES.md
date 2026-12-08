@@ -52,12 +52,12 @@ describe('CartComponent', () => {
 The other mocks are substituted by hand, through constructor injection where
 a class takes its dependency as a constructor param.
 
-| Mock | File | Mocks (see NUTIN.md) | Notable methods |
+| Mock | File | Mocks | Notable methods |
 |---|---|---|---|
 | `MockEventBus` | `mocks/mock-event-bus.js` | `AppEventBus` | `subscribe`/`once`/`emit`/`off` form a real in-memory pub/sub; `onDestroy`; `reset()` |
 | `MockHttpClient` | `mocks/mock-http-client.js` | `AppHttpClient` | `get`/`post`/`put`/`patch`/`delete`, `addRequestInterceptor`/`addResponseInterceptor`, `onDestroy`, all bare mocks; `reset()` |
 | `MockI18n` | `mocks/mock-i18n.js` | `I18nService` | working `translate`/`getTranslationObject` lookup, `loadTranslations`, `setCurrentLanguage`, `onLanguageChange` (returns an unsubscribe function), `initTranslations`, `resetTranslations`; `currentLanguage`/`defaultLanguage`/`languages`/`localStorageKey` getters; `setTranslations()`/`setDefaultTranslations()` to seed state directly; `reset()` |
-| `MockRouter` | `mocks/mock-router.js` | `Router`/`AppRouter` | `navigate`, `reload`, `getCurrentParams`, `getParam`, `removeEventListeners`, `onDestroy`; `setParams()` to seed params; `reset()` |
+| `MockRouter` | `mocks/mock-router.js` | `Router`/`AppRouter` | `navigate`, `reload`, `getCurrentParams`, `getParam`, `getQueryParams`, `getQueryParam`, `removeEventListeners`, `onDestroy`; `setParams()`/`setQueryParams()` to seed them; `reset()` |
 
 The shared spy factory itself lives at `mocks/create-mock-method.js`.
 

@@ -6,7 +6,12 @@ import { PATHS } from '../app/paths.js';
 import { readRoutesImporters } from '../app/route-keys.js';
 import { builderConfig } from '../../builder.config.js';
 {{/if}}
+{{#if widget}}
+import { builderConfig } from '../../builder.config.js';
+import { addTags, widgetScriptTag } from './add-tags.js';
+{{else}}
 import { addTags } from './add-tags.js';
+{{/if}}
 {{#if router}}
 
 const ROUTES_FILE = path.join(PATHS.sourceApp, 'routes.{{#if (eq lang "js")}}js{{else}}ts{{/if}}');
@@ -32,13 +37,16 @@ async function validateHtml() {
   }
 {{/if}}
 
-  htmlContent = await addTags(htmlContent, filePath).catch(err => errorExit(err.message, 'validate-html'));
-
 {{#if widget}}
-  if (!/<script[^>]*src=["']\/widget\.js["']/.test(htmlContent)) {
+  const { modes } = builderConfig.widget;
+  htmlContent = await addTags(htmlContent, filePath, { modes }).catch(err => errorExit(err.message, 'validate-html'));
+
+  if (!htmlContent.includes(widgetScriptTag(modes))) {
     errorExit('No widget.js script found in index.html.', 'validate-html');
   }
 {{else}}
+  htmlContent = await addTags(htmlContent, filePath).catch(err => errorExit(err.message, 'validate-html'));
+
   if (!/<script[^>]*type=["']module["']/.test(htmlContent)) {
     errorExit('No module script found in index.html.', 'validate-html');
   }

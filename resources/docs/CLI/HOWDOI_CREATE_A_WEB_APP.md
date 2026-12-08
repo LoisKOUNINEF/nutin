@@ -52,7 +52,7 @@ Every type uses the same components, services, templates and tests. A type only 
 
 ```bash
 cd my-app
-npm run serve   # build, then serve on http://localhost:9090
+npm run serve   # build, then serve on http://localhost:9090 - pass --port to change it
 npm run dev     # the same, rebuilding and reloading on each change
 ```
 

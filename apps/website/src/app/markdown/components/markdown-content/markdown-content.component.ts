@@ -8,9 +8,12 @@ export interface IMarkdownContentConfig {
   loadFailed?: boolean;
   // Called after each render that shows a page (MarkdownView's "onContentRendered" option).
   onRendered?: (element: HTMLElement, page: IMarkdownPage) => void;
+  // false: no "On this page" table of contents (the folder's "sidebars.toc" in nutin.config.js).
+  toc?: boolean;
 }
 
-// Exported so a custom template can reuse it.
+// Exported so a custom template can reuse it. Check `config.toc !== false` first, as
+// markdownContentTemplate does, so the folder's "sidebars.toc" still applies.
 export function renderToc(headings: IMarkdownHeading[]): SafeHtml {
   // A single heading adds nothing next to the page title — only worth a TOC at 2+.
   return nutinIf(headings.length > 1, () => html`
@@ -29,14 +32,15 @@ export function renderToc(headings: IMarkdownHeading[]): SafeHtml {
 // input), hence trustLevel 'trusted'. With generateSEOFiles, every page is also prerendered
 // (tools/builder/core/markdown/markdown-seo-routes.js).
 export const markdownContentTemplate = (_config: IMarkdownContentConfig) => {
-  if (!_config.page) {
+  const { page } = _config;
+  if (!page) {
     return nutinIf(_config.loadFailed === true, () => html`<p class="markdown-content__error" role="alert">${markdownText('loadError', "This page couldn't be loaded.")}</p>`)
       .nutinElse(() => html`<p class="markdown-content__empty">${markdownText('empty', 'Nothing here yet.')}</p>`);
   }
 
   return html`
-    <article class="markdown-content__body">${trustedRaw(_config.page.html)}</article>
-    ${renderToc(_config.page.headings)}
+    <article class="markdown-content__body">${trustedRaw(page.html)}</article>
+    ${nutinIf(_config.toc !== false, () => renderToc(page.headings))}
   `;
 };
 

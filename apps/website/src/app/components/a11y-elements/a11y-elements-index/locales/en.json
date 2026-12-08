@@ -4,7 +4,9 @@
   "sublead": "A behavior layer, not a themed UI kit.",
   "light-dom": "Every element is Light DOM only: it enhances real markup you author yourself, and you style it with your own CSS.",
   "elements-title": "Elements demo",
-  "elements-desc": "Anchor, avatar, card link, checkbox, checkbox group, file input, focusable, input, label, picture, progress, radio group, select, skeleton, spinner, switch, tabs, textarea and visually-hidden.",
+  "elements-desc": "Anchor, avatar, card link, checkbox, checkbox group, file input, focusable, input, label, live region, picture, progress, radio group, reorder, select, skeleton, spinner, switch, tabs, textarea, tree and visually-hidden.",
   "overlays-title": "Overlays demo",
-  "overlays-desc": "Blocking loader, context menu, drawer, dropdown, emergency dialog, floating, modal and confirm dialog, notification banner, popover, snackbar and tooltip."
+  "overlays-desc": "Blocking loader, context menu, drawer, dropdown, emergency dialog, floating, modal and confirm dialog, notification banner, popover, snackbar and tooltip.",
+  "docs-title": "Documentation",
+  "docs-desc": "The full reference: attributes, properties, events, CSS variables and translatable strings of every element."
 }

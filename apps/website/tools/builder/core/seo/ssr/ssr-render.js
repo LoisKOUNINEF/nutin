@@ -61,8 +61,9 @@ export async function renderRoute({ bundleUrl, appRoutesKey, mockParams, mockFet
     // The route's guards run as they would for an anonymous first visit (empty storage, no session):
     // a blocked or redirected route must not ship as public static HTML.
     // Running them in this bundle instance also keeps what loader guards fetched available
-    // to the view rendered below.
-    const guardResult = await RouteGuardsManager.processRouteGuards(routeConfig, pageUrl, mockParams ?? {});
+    // to the view rendered below. Guards get the route's params (seo.json's mockParams) and an
+    // empty query, as processRouteGuards(routeConfig, params, query) does in the router.
+    const guardResult = await RouteGuardsManager.processRouteGuards(routeConfig, mockParams ?? {}, {});
     if (!guardResult.allowed) {
       return { blocked: true, redirectTo: guardResult.redirectTo };
     }

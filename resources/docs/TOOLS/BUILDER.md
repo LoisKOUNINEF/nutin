@@ -43,7 +43,7 @@
 
 ### Browser extension projects
 
-- *with `--type extension`:* after esbuild (and hashing, in production), write one unpacked extension per browser in `extension.browsers` into `dist/<browser>`: the built page and assets (without the copied sources), `background.js` (bundled from `src/extension/background.ts` with `builder.esbuild`'s settings) and `manifest.json` (version from `package.json`, Firefox's derived from Chrome's). Nothing is compressed. See [How do I create a browser extension?](../CLI/HOWDOI_CREATE_A_BROWSER_EXTENSION.md)
+- *with `--type extension`:* after esbuild (and hashing, in production), write one unpacked extension per browser in `extension.browsers` into `dist/<browser>`: the built page and assets (without the copied sources), `background.js` when the manifest declares one (bundled from `src/extension/background.ts` with `builder.esbuild`'s settings), and `manifest.json` (version from `package.json`, Firefox's derived from Chrome's). Nothing is compressed. See [How do I create a browser extension?](../CLI/HOWDOI_CREATE_A_BROWSER_EXTENSION.md)
 
 ### Widget projects
 
@@ -51,8 +51,8 @@
 
 - After `index.html`: validate the tags in `src/app/widgets.ts` (custom element names, not reserved, unique). They're read from the source: the quoted keys of the `defineWidgets({…})` object (a computed key or a spread fails the build).
 - Styles: each stylesheet (`main.scss`, each component's `.scss`, the Tailwind output) is compiled on its own under the widget's tags, through `sass:meta`'s `load-css`, after a reset on the elements. Then the leak check: the build fails on selectors outside the tags, `html`/`body`/`:root`/`:host` rules under them, global names (`@keyframes`, `@font-face` families, `@property`, `@counter-style`) that don't start with a tag (Tailwind's own `@property --tw-*` aside), `@import`, and root-relative `url()`.
-- esbuild: one classic script (`format: 'iife'`, no code splitting: a dynamic `import()` is bundled in), `widget.js`, from `src/core/widget/entry.ts`. `main.css` goes inside it, as text, and isn't shipped.
-- Production: `widget.js` isn't hashed (host pages link to it by name), then everything is compressed as for a web app. `index.html`, the demo page, is in `dist/src` for `serve`, but isn't part of the widget.
+- esbuild: one classic script (`format: 'iife'`, no code splitting: a dynamic `import()` is bundled in), `widget.js`, from `src/core/widget/entry.ts`. `main.css` goes inside it, as text, and isn't shipped. With `encapsulation: ['light', 'shadow']`, a second build writes `widget.shadow.js` next to it.
+- Production: `widget.js` (and `widget.shadow.js`) isn't hashed (host pages link to it by name), then everything is compressed as for a web app. `index.html`, the demo page, is in `dist/src` for `serve`, but isn't part of the widget.
 - `index.html` gets a `<script src="/widget.js" defer>` in `<head>`, and no stylesheet.
 
 ### Final step
@@ -101,5 +101,5 @@ Two things decide whether esbuild can leave the code out:
     },
     ```
     The features are `class-field`, `class-static-field`, `class-private-field`, `class-private-method`, `class-private-accessor`, `class-private-static-field`, `class-private-static-method`, `class-private-static-accessor` and `class-private-brand-check`. An entry in esbuild's own `builder.esbuild.supported` takes precedence over it.
-- The browser bundle only gets the runtime part of `nutin.config.js`: the tooling-only keys (`builder`, `testinNutin`, `dockerPorts`, `markdownSources`) are left out.
-- If you need new asset formats to be included in the built output, add them in `tools/builder/app/binary-extensions.js`.
+- The browser bundle only gets the runtime part of `nutin.config.js`: the tooling-only keys (`builder`, `testinNutin`, `dockerPorts`, `markdownSources`, `extension`, `trustedTypes`, and `widget` in a widget project) are left out.
+- If you need new asset formats to be included in the built output, add them in `tools/builder/core/app/binary-extensions.js`.
