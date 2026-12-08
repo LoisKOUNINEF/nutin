@@ -68,7 +68,7 @@ export default {
 | `folder` | - | Folder path, relative to the project root |
 | `routePrefix` | folder name | Route prefix of the page links, and manifest name (`/generated/<routePrefix>.json`) |
 | `hubFiles` | `<FOLDER_NAME>.md` if it exists | Table of contents files, see [Hub files](#hub-files) |
-| `sectionInPath` | `false` | Include each hub's section in the page links: `/docs/<section>/<slug>` |
+| `sectionInPath` | `false` | Include each hub's section in the page links: `/docs/<section>/<slug>`. A page's nav then lists only its own section (the folder's landing lists every one); see [Customize the view and components](#customize-the-view-and-components) to list them all |
 | `prefixReplacements` | `[]` | `[prefix, replacement]` pairs applied to file names to build slugs, e.g. `HOWDOI_CREATE_A_VIEW.md` -> `create-a-view` |
 | `seo` | `true` | With `generateSEOFiles`, prerender every page and list it in `sitemap.xml`. Set `false` to keep this folder's pages client-side only |
 | `ogImage` | - | Default `og:image` of the folder's SEO pages. A page's frontmatter `ogImage` takes precedence |
@@ -175,6 +175,14 @@ export class DocsNavComponent extends MarkdownNavComponent {
 A content template of your own that calls `renderToc()` checks the folder's `sidebars.toc` itself, as the default one does: `${nutinIf(config.toc !== false, () => renderToc(page.headings))}`.
 
 `MarkdownView`'s getters and helpers (`manifest`, `section`, `slug`, `page`, `navSections`, `pageHref()`, `isLanding`) are protected, so a subclass can use them, e.g. in its own `onEnter()`.
+
+With `sectionInPath`, override `navSections` to list every section in the nav on every page, not only the current one:
+
+```ts
+protected override get navSections(): IMarkdownSection[] {
+  return this.manifest.sections;
+}
+```
 
 ## Style the pages
 
