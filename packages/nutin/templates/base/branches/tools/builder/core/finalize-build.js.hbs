@@ -9,6 +9,9 @@ function finalizeBuild() {
   if (builderConfig.isProd) removeFoldersAfterBundle();
   if (builderConfig.isProd) removeNutinConfig();
   writeBuildStamp();
+{{#if widget}}
+  writeWidgetModes();
+{{/if}}
   replaceDir(PATHS.temp, PATHS.build);
 }
 
@@ -18,6 +21,15 @@ function writeBuildStamp() {
   fs.writeFileSync(path.join(PATHS.temp, '.build-time'), `${new Date().toISOString()}\n`);
 }
 
+{{#if widget}}
+// dist/.widget-modes.json: the "widget.encapsulation" modes this build wrote a bundle for. validate:widget
+// compares them with nutin.config.js, so a build from before a change of modes isn't released as it is.
+// Outside dist/src, so it's never served.
+function writeWidgetModes() {
+  fs.writeFileSync(path.join(PATHS.temp, '.widget-modes.json'), `${JSON.stringify(builderConfig.widget.modes)}\n`);
+}
+
+{{/if}}
 // Only used during the build: compile-ts's tsconfig, merge-templates' template map{{#if i18n}} and the
 // data files map the bundles' define was built from (prod-bundle/data-files.js){{/if}}.
 function removeBuildFiles() {

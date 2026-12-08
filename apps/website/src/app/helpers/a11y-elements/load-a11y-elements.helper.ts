@@ -26,8 +26,8 @@ export function loadA11yFloating(): Promise<unknown> {
   return import('a11y-elements/overlays/floating');
 }
 
-// Only <a11y-card-link>, for the home and articles-index link cards. Client-only
-// (called from the views' onEnter), like loadA11yDrawer().
+// Only <a11y-card-link>, for the home link cards. Client-only
+// (called from the home view's onEnter), like loadA11yDrawer().
 export function loadA11yCardLink(): Promise<unknown> {
   return import('a11y-elements/components/card-link');
 }
@@ -36,6 +36,12 @@ export function loadA11yCardLink(): Promise<unknown> {
 // entry, already in the chunk loadA11yElements() fetched.
 export function loadConfirmDialog(): Promise<typeof import('a11y-elements/overlays/modal')> {
   return import('a11y-elements/overlays/modal');
+}
+
+// announce() for the elements demo: the shared core module, already in the chunks
+// loadA11yElements() fetched.
+export function loadAnnounce(): Promise<typeof import('a11y-elements/core')> {
+  return import('a11y-elements/core');
 }
 
 // The home page's loading state for the configurator (called from HomeView's onEnter, like

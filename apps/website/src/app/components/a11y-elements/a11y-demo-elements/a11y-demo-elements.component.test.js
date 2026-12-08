@@ -3,8 +3,9 @@ import { Navigation } from '#root/dist/src/core/index.js';
 
 const ELEMENTS = [
   'a11y-anchor', 'a11y-avatar', 'a11y-card-link', 'a11y-checkbox', 'a11y-checkbox-group', 'a11y-file-input', 'a11y-focusable',
-  'a11y-input', 'a11y-label', 'a11y-picture', 'a11y-progress', 'a11y-radio-group', 'a11y-select',
-  'a11y-skeleton', 'a11y-spinner', 'a11y-switch', 'a11y-tabs', 'a11y-textarea', 'a11y-visually-hidden',
+  'a11y-input', 'a11y-label', 'a11y-live-region', 'a11y-picture', 'a11y-progress', 'a11y-radio-group', 'a11y-reorder',
+  'a11y-select', 'a11y-skeleton', 'a11y-spinner', 'a11y-switch', 'a11y-tabs', 'a11y-textarea', 'a11y-tree',
+  'a11y-visually-hidden',
 ];
 
 function mount() {
@@ -58,7 +59,7 @@ describe('A11yDemoElementsComponent', () => {
     const component = mount();
     try {
       const links = component.element.querySelectorAll('a11y-card-link a[href]');
-      expect([...links].map((link) => link.getAttribute('href'))).toEqual(['/a11y-elements/overlays', '/guides/a11y-elements']);
+      expect([...links].map((link) => link.getAttribute('href'))).toEqual(['/a11y-elements/demo/overlays', '/guides/a11y-elements']);
       links[1].click();
       expect(navigateSpy.lastCall[0]).toBe('/guides/a11y-elements');
 
@@ -184,6 +185,91 @@ describe('A11yDemoElementsComponent', () => {
     expect(root.querySelector('#a11y-demo-framework select').value).toBe('nutin');
     expect(root.querySelector('#a11y-demo-notifications input').checked).toBe(true);
     expect(root.querySelectorAll('#a11y-demo-toppings input:checked').length).toBe(0);
+    component.destroy();
+  });
+  // The elements aren't upgraded under jsdom: dispatch the events <a11y-reorder> would fire.
+  it('renders each order <a11y-reorder> reports, and shows the one to keep', () => {
+    const component = mount();
+    const reorder = component.element.querySelector('#a11y-demo-reorder');
+    const keys = () => [...reorder.querySelectorAll('[data-reorder-item]')].map((item) => item.getAttribute('data-reorder-item'));
+    const fire = (type, order) => reorder.dispatchEvent(new window.CustomEvent(`a11y-reorder-${type}`, { detail: { order } }));
+    const saved = component.element.querySelector('#a11y-demo-reorder-order');
+    const initial = saved.textContent;
+    expect(initial).toBe(keys().join(', '));
+
+    fire('move', ['mushrooms', 'cheese', 'olives', 'anchovies']);
+    expect(keys()).toEqual(['mushrooms', 'cheese', 'olives', 'anchovies']);
+    expect(saved.textContent).toBe(initial);
+
+    fire('cancel', ['cheese', 'mushrooms', 'olives', 'anchovies']);
+    expect(keys()).toEqual(['cheese', 'mushrooms', 'olives', 'anchovies']);
+
+    fire('change', ['anchovies', 'cheese', 'mushrooms', 'olives']);
+    expect(keys()).toEqual(['anchovies', 'cheese', 'mushrooms', 'olives']);
+    expect(saved.textContent).toBe('anchovies, cheese, mushrooms, olives');
+    component.destroy();
+  });
+
+  it('renders the lazy folder of the files tree when it first opens, once', () => {
+    const component = mount();
+    const tree = component.element.querySelector('#a11y-demo-tree-files');
+    const assets = tree.querySelector('[data-tree-item="src/assets"]');
+    expect(assets.querySelector('[data-tree-group]')).toBe(null);
+
+    tree.onToggle(assets, false);
+    expect(assets.querySelector('[data-tree-group]')).toBe(null);
+    tree.onToggle(assets, true);
+    tree.onToggle(assets, true);
+    expect(assets.querySelectorAll(':scope > [data-tree-group]').length).toBe(1);
+    const children = [...assets.querySelectorAll('[data-tree-item]')];
+    expect(children.map((item) => item.getAttribute('data-tree-item'))).toEqual(['src/assets/images', 'src/assets/images/favicon.ico']);
+    expect(children.map((item) => item.querySelector('[data-tree-label]').textContent)).toEqual(['images/', 'favicon.ico']);
+    // images/ is a folder: a toggle, and its own group holding favicon.ico.
+    const images = children[0];
+    expect(images.querySelector(':scope > [data-tree-label] > [data-tree-toggle]')).toBeTruthy();
+    expect(images.querySelector(':scope > [data-tree-group] > [data-tree-item="src/assets/images/favicon.ico"]')).toBeTruthy();
+
+    tree.onToggle(tree.querySelector('[data-tree-item="src/app"]'), true);
+    expect(tree.querySelector('[data-tree-item="src/app"]').querySelectorAll('[data-tree-group]').length).toBe(1);
+    component.destroy();
+  });
+
+  it('reports tree activations and multiple selections', () => {
+    const component = mount();
+    const files = component.element.querySelector('#a11y-demo-tree-files');
+    files.onActivate(files.querySelector('[data-tree-item="src/app/main.ts"]'));
+    expect(component.element.querySelector('#a11y-demo-tree-files-status').textContent).toContain('src/app/main.ts');
+
+    const toppings = component.element.querySelector('#a11y-demo-tree-toppings');
+    expect(toppings.getAttribute('selection')).toBe('multiple');
+    toppings.onChange('olives', ['mozzarella', 'olives']);
+    expect(component.element.querySelector('#a11y-demo-tree-toppings-status').textContent).toBe('mozzarella, olives');
+    component.destroy();
+  });
+
+  it('expands and collapses the files tree through its methods', () => {
+    const component = mount();
+    const tree = component.element.querySelector('#a11y-demo-tree-files');
+    const calls = [];
+    tree.expandAll = () => calls.push('expand');
+    tree.collapseAll = () => calls.push('collapse');
+    component.element.querySelector('[data-event="click:expandFiles"]').click();
+    component.element.querySelector('[data-event="click:collapseFiles"]').click();
+    expect(calls).toEqual(['expand', 'collapse']);
+    component.destroy();
+  });
+
+  it('announces the cart count through the live region, again on repeat', () => {
+    const component = mount();
+    const region = component.element.querySelector('#a11y-demo-live-region');
+    expect(region.textContent).toBe('');
+    const announced = [];
+    region.announce = (text) => announced.push(text);
+    component.element.querySelector('[data-event="click:addToCart"]').click();
+    component.element.querySelector('[data-event="click:addToCart"]').click();
+    component.element.querySelector('[data-event="click:repeatCart"]').click();
+    expect(announced.length).toBe(3);
+    expect(announced[2]).toBe(announced[1]);
     component.destroy();
   });
 });

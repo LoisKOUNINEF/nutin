@@ -49,7 +49,7 @@ later suites.
 - Under fake timers, `Date.now()` and no-arg `new Date()` return the virtual
 clock; `new Date(explicit args)` still constructs a real, unaffected date.
 
-- See `testin-nutin/core/tests/clock.test.js` for the full behavior this
+- See `tools/testin-nutin/core/globals/clock.test.js` for the full behavior this
 covers.
 
 See [How do I silence console output?](./HOWDOI_SILENCE_CONSOLE_OUTPUT.md).

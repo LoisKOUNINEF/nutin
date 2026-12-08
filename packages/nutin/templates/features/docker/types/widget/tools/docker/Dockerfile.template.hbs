@@ -33,7 +33,7 @@ COPY ./tools/builder ./tools/builder
 COPY ./tools/docker ./tools/docker
 COPY ./tools/utils ./tools/utils
 RUN {{packageManager}} run build:prod
-# The demo page (src/index.html) is for dev only: the server ships widget.js and its assets.
+# The demo page (src/index.html) is for dev only: the server ships widget.js (and widget.shadow.js) and its assets.
 RUN rm -f dist/src/index.html dist/src/index.html.gz dist/src/index.html.br
 
 FROM alpine:${ALPINE_VERSION}

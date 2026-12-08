@@ -64,11 +64,23 @@ runScript(path.join(scriptsDir, 'app', 'compile-ts.js'), 'Compiling TypeScript..
 {{/unless}}
 runScript(path.join(scriptsDir, 'html-templates', 'minify-templates.js'), 'Minifying HTML templates...');
 
+{{#if widget}}
+// One pass per mode in nutin.config.js "widget.encapsulation", light first: each one compiles the
+// styles for its mode and bundles them (widget.js, and widget.shadow.js with both modes).
+const { modes } = builderConfig.widget;
+for (const mode of modes) {
+  // Read by builder.config.js in each step (runScript forwards the env).
+  process.env.NUTIN_WIDGET_MODE = mode;
+  const label = modes.length > 1 ? ` (${mode} DOM)` : '';
+  runScript(path.join(scriptsDir, 'styles', 'sass.js'), `Compiling styles${label}...`);
+  if (builderConfig.tailwind) runScript(path.join(scriptsDir, 'styles', 'tailwind.js'), `Compiling Tailwind CSS${label}...`);
+  runScript(path.join(scriptsDir, 'widget', 'check-widget-css.js'), `Checking widget styles${label}...`);
+  runScript(path.join(scriptsDir, 'prod-bundle', 'esbuild.js'), `Running esbuild${label}...`);
+}
+delete process.env.NUTIN_WIDGET_MODE;
+{{else}}
 runScript(path.join(scriptsDir, 'styles', 'sass.js'), 'Compiling styles...');
 if (builderConfig.tailwind) runScript(path.join(scriptsDir, 'styles', 'tailwind.js'), 'Compiling Tailwind CSS...');
-{{#if widget}}
-runScript(path.join(scriptsDir, 'widget', 'check-widget-css.js'), 'Checking widget styles...');
-{{/if}}
 {{#if i18n}}
 
 if (builderConfig.i18n) runScript(path.join(scriptsDir, 'i18n', 'build-i18n.js'), 'Combining locales...');
@@ -78,6 +90,7 @@ if (builderConfig.isProd) runScript(path.join(scriptsDir, 'prod-bundle', 'hash-d
 {{/if}}
 
 runScript(path.join(scriptsDir, 'prod-bundle', 'esbuild.js'), 'Running esbuild...');
+{{/if}}
 
 {{#if extension}}
 if (builderConfig.isProd) runScript(path.join(scriptsDir, 'prod-bundle', 'hash-files.js'), 'Hashing files...');
@@ -90,7 +103,7 @@ if (builderConfig.isProd) {
 {{#unless widget}}
   runScript(path.join(scriptsDir, 'prod-bundle', 'hash-files.js'), 'Hashing files...');
 {{else}}
-  // widget.js keeps its name: host pages link to it.
+  // widget.js (and widget.shadow.js) keep their names: host pages link to them.
 {{/unless}}
 {{#if seo}}
   if (builderConfig.generateSEO) runScript(path.join(scriptsDir, 'seo', 'generate-seo-files.js'), 'Generating SEO Files...');

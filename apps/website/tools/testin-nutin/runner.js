@@ -6,6 +6,7 @@ import {
   startIsolatedFiles,
 } from './core/index.js';
 import config from '#root/nutin.config.js';
+import { acquireBuildLock } from '../utils/build-lock.js';
 
 const args = process.argv.slice(2);
 const coverageEnabled = args.includes('--coverage') || Boolean(config.testinNutin.coverage?.enabled);
@@ -14,28 +15,32 @@ const fileFilters = args.filter(arg => arg !== '--coverage' && arg !== '--verbos
 
 // Tests import and run the compiled build output (dist/src/)
 // and has no sourcemap back to the .ts sources
+// measured: coverage measures the code these tests run (dist/src/core, dist/src/app), not tools/.
 const origins = [];
 const coverageDirs = [];
 
 if (config.testinNutin.includeFramework) {
   const frameworkDir = path.join('src', 'core');
-  origins.push(frameworkDir);
+  origins.push({ dir: frameworkDir, measured: true });
   if (coverageEnabled) coverageDirs.push(path.join('dist', frameworkDir));
 }
 
 if (config.testinNutin.includeApp) {
   const appDir = path.join('src', 'app');
-  origins.push(appDir);
+  origins.push({ dir: appDir, measured: true });
   if (coverageEnabled) coverageDirs.push(path.join('dist', appDir));
 }
 
-if (config.testinNutin.includeTools) origins.push('tools');
+if (config.testinNutin.includeTools) origins.push({ dir: 'tools', measured: false });
 
 registerTestGlobals();
 
-let testFiles = origins.flatMap(
-  origin => getTestFiles(path.join('..', origin))
-);
+const measuredFiles = new Set();
+let testFiles = origins.flatMap(({ dir, measured }) => {
+  const files = getTestFiles(path.join('..', dir));
+  if (measured) files.forEach(file => measuredFiles.add(file));
+  return files;
+});
 
 if (fileFilters.length) {
   testFiles = testFiles.filter(file => fileFilters.some(f => file.includes(f)));
@@ -60,6 +65,9 @@ const isolatePatterns = isolate.files ?? [];
 const isolateLoadTimeout = isolate.loadTimeout === undefined ? undefined : isolate.loadTimeout * 1000;
 const isIsolated = (file) => isolatePatterns.some(pattern => file.includes(pattern));
 const isolatedFiles = testFiles.filter(isIsolated);
+// No selected test under src/core or src/app (only tools/ tests, or neither included):
+// coverage would measure nothing and fail its threshold at 0%, so it's skipped.
+const measureCoverage = coverageEnabled && testFiles.some(file => measuredFiles.has(file));
 const inProcessFiles = testFiles.filter(file => !isIsolated(file));
 
 // What's wrong with testinNutin.isolate (once an array is read as its files), or null.
@@ -114,17 +122,23 @@ async function runCoverage(testResults, isolatedCoverage) {
 
 async function runTests() {
   // Only the app and framework tests run against dist/: the tools tests run from source.
-  const changedSinceBuild = (config.testinNutin.includeApp || config.testinNutin.includeFramework) && findChangedSinceBuild();
+  const readsDist = config.testinNutin.includeApp || config.testinNutin.includeFramework;
+  // Held until the run exits: a build (the dev watcher's, after an edit) replaces dist/ as it
+  // finishes, which would pull index.html and modules out from under the tests. A build
+  // already running finishes first; one starting now waits for the tests.
+  if (readsDist) await acquireBuildLock({ holder: 'tests' });
+
+  const changedSinceBuild = readsDist && findChangedSinceBuild();
   if (changedSinceBuild) {
     print.boldWarn(`⚠ ${changedSinceBuild} changed after the last successful build: these tests run against the old build in dist/. Rebuild ("npm run build"), or use "npm run testin-nutin".\n`);
   }
 
   if (verboseEnabled) print.head('Test suites:');
 
-  if (coverageEnabled) await startCoverage();
+  if (measureCoverage) await startCoverage();
 
   // Started first, so that the workers load jsdom while the files below are imported.
-  const isolated = startIsolatedFiles(isolatedFiles, { coverageDirs: coverageEnabled ? coverageDirs : null, loadTimeout: isolateLoadTimeout });
+  const isolated = startIsolatedFiles(isolatedFiles, { coverageDirs: measureCoverage ? coverageDirs : null, loadTimeout: isolateLoadTimeout });
 
   // One DOM for importing every file (module-level code may use it); each suite
   // then runs in a fresh one (see executeQueue).
@@ -160,7 +174,11 @@ async function runTests() {
   }
   if (testResults.failed > 0 || loadFailures > 0) process.exitCode = 1;
 
-  if (coverageEnabled) await runCoverage(testResults, (await isolatedRuns).flatMap(run => run.coverage));
+  if (measureCoverage) {
+    await runCoverage(testResults, (await isolatedRuns).flatMap(run => run.coverage));
+  } else if (coverageEnabled) {
+    print.warn('\nCoverage skipped: no test of src/core or src/app ran (testinNutin.includeFramework / includeApp), so it would measure nothing.');
+  }
 }
 
 runTests().catch((err) => {

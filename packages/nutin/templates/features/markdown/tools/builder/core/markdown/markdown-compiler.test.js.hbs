@@ -68,6 +68,14 @@ describe('markdown-compiler', () => {
     expect(() => normalizeSource({ folder: 'content', seo: 'no' }, root)).toThrow('"seo"');
   });
 
+  it('validates the "sidebars" option', () => {
+    expect(() => normalizeSource({ folder: 'content', sidebars: {} }, root)).not.toThrow();
+    expect(() => normalizeSource({ folder: 'content', sidebars: { pages: false, toc: true } }, root)).not.toThrow();
+    for (const sidebars of [false, null, [], { pages: 'no' }, { left: false }]) {
+      expect(() => normalizeSource({ folder: 'content', sidebars }, root)).toThrow('"sidebars"');
+    }
+  });
+
   it('passes a frontmatter ogImage through to the page', () => {
     write('content/a.md', '---\nogImage: /og/a.jpg\n---\n# A\n\nText.\n');
     write('content/b.md', '# B\n\nText.\n');

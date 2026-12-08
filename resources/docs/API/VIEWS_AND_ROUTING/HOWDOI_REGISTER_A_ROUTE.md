@@ -24,7 +24,7 @@ AppRouter(appRoutes);
 
 ```ts
 // In the global Nutin namespace: Nutin.RouteGuard, Nutin.ViewFactory, Nutin.RouteConfig, Nutin.Routes
-type RouteGuard = (params: Record<string, string>) => boolean | string | Promise<boolean | string>;
+type RouteGuard = (params: Record<string, string>, query: Record<string, string>) => boolean | string | Promise<boolean | string>;
 type ViewFactory = () => View | Promise<View>;
 type RouteConfig = ViewFactory | { view: ViewFactory; guards?: RouteGuard[] };
 type Routes = Record<string, RouteConfig>;
@@ -63,9 +63,9 @@ export const appRoutes: Nutin.Routes = {
 
 ## A `/404` route (recommended)
 
-When no route matches the current path, the router renders the `'/404'` route: the user gets a clear page, under the URL they asked for, with focus and the page title handled like any other navigation. The generated app includes one (`NotFoundView`). The Markdown feature's guards also redirect an unknown page to `/404`.
+When no route matches the current path, the router renders the `'/404'` route: the user gets a clear page, under the URL they asked for, with focus and the page title handled like any other navigation. The generated app includes one (`NotFoundView`). The Markdown feature's guards also return `'/404'` for an unknown page: the `/404` view renders at its URL.
 
-Without a `/404` route, the router logs `No 404 route defined` and renders nothing:
+Without a `/404` route, the router logs an error and renders nothing:
 - **An in-app link to an unknown path** does nothing: the current page and URL stay. Production builds drop `console` calls, so there's no sign of it.
 - **An unknown URL loaded directly** (a typo, an old bookmark, an external link) shows a blank page.
 

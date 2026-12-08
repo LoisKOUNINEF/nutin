@@ -189,6 +189,32 @@ widget: {
 - The root is open (`element.shadowRoot`), for tests and devtools.
 - **What still gets through:** the page's `!important` rules on the element itself, and the properties it inherits from its parents where the reset is off (`reset: false`).
 
+### Both modes
+
+To let each host page choose, build both from one project:
+
+```js
+widget: {
+  encapsulation: ['light', 'shadow'],
+},
+```
+
+`build:prod` then writes `dist/src/widget.js` (light DOM) and `dist/src/widget.shadow.js` (shadow roots), next to each other, so both resolve the same `assets/`. Each file is byte for byte the one a build in that single mode writes. A host page picks one by the file it loads:
+
+```html
+<script src="https://cdn.example.com/my-widget/v1.2.0/widget.js" defer></script>        <!-- light DOM -->
+<script src="https://cdn.example.com/my-widget/v1.2.0/widget.shadow.js" defer></script> <!-- shadow roots -->
+```
+
+Write the widget for both:
+
+- **The light-DOM rules apply to the styles**, for both files: the build checks the light-DOM compile first. No `:host`, `html`, `body` or `:root` rules, and no Tailwind preflight. Prefix class names, `@keyframes`, `@font-face` families and `@property` names with the tag.
+- **Events** use `bubbles: true, composed: true`, so they reach the host page from a shadow root too.
+- **Theming** goes through custom properties. `::part()` only reaches the shadow file's elements: offer it as an extra, never as the only way to style something.
+- `rem` follows the host page's root font size in both.
+
+Both files define the same elements, with the same Trusted Types policy, theme variables, class prefix and `globalName`. A page that loads both gets the elements of whichever runs first, like a script loaded twice.
+
 ### Tailwind CSS
 
 Set `tailwind: true`: `src/styles/tailwind.css` is ready for a widget, and its output is compiled under the tags like the SCSS.
@@ -207,14 +233,16 @@ npm run build:prod   # dist/src/widget.js (the styles inside it), its .gz/.br co
 npm run validate:widget -- --url https://cdn.example.com/my-widget/v1.2.0/widget.js --sri
 ```
 
-`src/index.html` is a host page for development: put your elements on it, with the attributes and listeners a real host would use. It's served by `dev`/`serve`, and isn't part of the widget.
+`src/index.html` is a host page for development: put your elements on it, with the attributes and listeners a real host would use. It's served by `dev`/`serve`, and isn't part of the widget. With [both modes](#both-modes), every build writes both files: the page loads `widget.js`, and `widget.shadow.js` with `?shadow` in its URL (`http://localhost:9090/?shadow`).
 
 `validate:widget` checks the production build (no source maps or sources in `dist/src`, not a dev build), prints `widget.js`'s size, and the snippet for a host page:
 
 - `--url <where widget.js is served>`: the snippet's URL (an absolute `http(s)` URL; `--url=<url>` works too);
 - `--sri`: adds an `integrity` hash and `crossorigin` (SRI). Only for a URL whose file never changes once published (`/v1.2.0/`, `@1.2.3`, a content hash in the name): at a stable URL each deploy changes the file, and a pasted hash would then block it. Nothing guesses this from the URL for you (`/sites/42/` may be a tenant, not a version): without `--sri`, a URL that looks versioned gets a hint.
 
-**A size budget:** set `widget.budget` in `nutin.config.js`, in bytes, with any of `min`, `gzip` and `brotli`: `budget: { gzip: 10240 }`. `validate:widget` then fails naming each size over its budget and by how much, and otherwise prints what's left. `false`, the default, sets no limit: your code grows by design. Run it in CI to catch a dependency that doubles the widget.
+With both modes, it does the same for `widget.shadow.js`: its size, and its snippet at the URL next to `--url`'s (`…/v1.2.0/widget.shadow.js`), with its own hash. Each build records its modes (`dist/.widget-modes.json`): after a change of `widget.encapsulation`, `validate:widget` asks for a new build rather than check the old one.
+
+**A size budget:** set `widget.budget` in `nutin.config.js`, in bytes, with any of `min`, `gzip` and `brotli`: `budget: { gzip: 10240 }`. `validate:widget` then fails naming each size over its budget and by how much, and otherwise prints what's left. With both modes, each file is checked against it (the shadow-DOM one is usually a little bigger). `false`, the default, sets no limit: your code grows by design. Run it in CI to catch a dependency that doubles the widget.
 
 By default the budget counts the JS only: `widget.js` without the CSS bundled into it (`validate:widget` prints the split). `include` counts more:
 
@@ -238,9 +266,9 @@ beforeAll(() => registerWidgets(widgets));
 
 ## Serve it
 
-`widget.js` and the assets are static files: any CDN or static host serves them. Send `Access-Control-Allow-Origin: *` for the fonts and for SRI.
+`widget.js` (and `widget.shadow.js`, with both modes) and the assets are static files: any CDN or static host serves them. Send `Access-Control-Allow-Origin: *` for the fonts and for SRI.
 
-`nutin-add docker` builds an nginx image for them: CORS on every response, a plain-text 404 for anything else, and `widget.js` cached for 5 minutes (a deploy shows within 5 minutes). See [Widget servers](../OPTIONS_AND_FEATURES/HOWDOI_USE_DOCKER_FEATURE.md#widget-servers).
+`nutin-add docker` builds an nginx image for them: CORS on every response, a plain-text 404 for anything else, and `widget.js` (`widget.shadow.js`) cached for 5 minutes (a deploy shows within 5 minutes). See [Widget servers](../OPTIONS_AND_FEATURES/HOWDOI_USE_DOCKER_FEATURE.md#widget-servers).
 
 **Versioning:** a host page linking to `/widget.js` gets each deploy. To let hosts upgrade when they choose, and use SRI, publish each release under its own path (`/v1/widget.js`, `/v1.2.0/widget.js`) and keep the older ones; `validate:widget --url <that URL> --sri` prints the snippet with its hash.
 

@@ -56,8 +56,8 @@ export function referencedFiles(manifest) {
   ].filter(Boolean).map((file) => path.posix.normalize(file.replace(/^\.?\//, '')));
 }
 
-// The built manifest, for this browser.
-export function checkManifest(manifest, entries, { browser, geckoId }) {
+// The built manifest, for this browser. `messages`: the default locale's parsed messages.json, if any.
+export function checkManifest(manifest, entries, { browser, geckoId, messages }) {
   const errors = [];
   if (manifest.manifest_version !== 3) errors.push(`manifest_version is ${manifest.manifest_version}, expected 3`);
   ['name', 'version'].forEach((key) => {
@@ -80,6 +80,39 @@ export function checkManifest(manifest, entries, { browser, geckoId }) {
     if (manifest.side_panel || permissions.includes('sidePanel')) errors.push('Firefox manifest still has Chrome\'s side panel');
     if (gecko?.id !== geckoId) errors.push(`Firefox add-on id is "${gecko?.id}", expected "${geckoId}" (nutin.config.js; it can never change)`);
     if (!gecko?.data_collection_permissions) errors.push('Firefox manifest has no gecko.data_collection_permissions (addons.mozilla.org requires it)');
+  }
+  return [...errors, ...checkLocales(manifest, entries, messages)];
+}
+
+// A translated manifest: default_locale and _locales/ go together (browsers refuse one without the
+// other), and every __MSG_x__ is a key of the default locale's messages.json. Browsers compare names
+// case-insensitively; their predefined @@ messages are never in the file.
+export function checkLocales(manifest, entries, messages) {
+  const locale = manifest.default_locale;
+  const hasLocales = entries.some((entry) => entry.startsWith('_locales/'));
+  const names = [...JSON.stringify(manifest).matchAll(/__MSG_([\w@]+)__/g)]
+    .map(([, name]) => name)
+    .filter((name) => !name.startsWith('@@'));
+  if (!locale && !hasLocales && !names.length) return [];
+
+  const errors = [];
+  if (!locale) {
+    if (hasLocales) errors.push('the package has _locales/ but the manifest has no "default_locale"');
+    if (names.length) errors.push(`manifest uses __MSG_${names[0]}__ but has no "default_locale"`);
+    return errors;
+  }
+  if (!hasLocales) return [`manifest has "default_locale" but the package has no _locales/ (put it in public/_locales/)`];
+
+  const file = `_locales/${locale}/messages.json`;
+  if (!entries.includes(file)) return [`"${file}" missing from the package (default_locale "${locale}")`];
+  if (!messages) return errors;
+
+  const keys = new Map(Object.entries(messages).map(([key, value]) => [key.toLowerCase(), value]));
+  const unknown = names.filter((name) => !keys.has(name.toLowerCase()));
+  [...new Set(unknown)].forEach((name) => errors.push(`"__MSG_${name}__" isn't a key of ${file}`));
+  const nameKey = /^__MSG_(\w+)__$/.exec(manifest.name ?? '')?.[1]?.toLowerCase();
+  if (keys.has(nameKey) && !String(keys.get(nameKey)?.message ?? '').trim()) {
+    errors.push(`manifest "name" resolves to an empty string (${file})`);
   }
   return errors;
 }

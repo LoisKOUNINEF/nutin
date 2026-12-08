@@ -281,7 +281,7 @@ declare var __NUTIN_TRUSTED_TYPES__: string | false | undefined;
 // or false. Undefined in tests and tsc output.
 declare var __NUTIN_WIDGET_GLOBAL__: string | false | undefined;
 
-// Set by the builder's esbuild `define` for the client bundle only: nutin.config.js "widget.encapsulation"
-// is 'shadow'. Undefined (light) in tests and tsc output.
+// Set by the builder's esbuild `define` for the client bundle only: the bundle is the shadow-DOM one
+// (nutin.config.js "widget.encapsulation"). Undefined (light) in tests and tsc output.
 declare var __NUTIN_WIDGET_SHADOW__: boolean | undefined;
 {{/if}}

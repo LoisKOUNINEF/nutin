@@ -1,4 +1,4 @@
-import { isVersionedUrl, sriHash, embedSnippet, parseSnippetArgs, PLACEHOLDER_URL } from './embed-snippet.js';
+import { isVersionedUrl, sriHash, embedSnippet, parseSnippetArgs, siblingUrl, PLACEHOLDER_URL } from './embed-snippet.js';
 
 describe('embed-snippet', () => {
   it('isVersionedUrl (the --sri hint): a version or a content hash in the URL', () => {
@@ -36,5 +36,11 @@ describe('embed-snippet', () => {
     expect(() => parseSnippetArgs(['--url', '/v1/widget.js'])).toThrow('absolute URL');
     expect(() => parseSnippetArgs(['--url', 'javascript:alert(1)'])).toThrow('http(s)');
     expect(() => parseSnippetArgs(['--sri'])).toThrow('--sri needs --url');
+  });
+
+  it('siblingUrl: a file next to the URL\'s, such as widget.shadow.js', () => {
+    expect(siblingUrl('https://cdn.example.com/my-widget/v1.2.0/widget.js', 'widget.shadow.js')).toBe('https://cdn.example.com/my-widget/v1.2.0/widget.shadow.js');
+    expect(siblingUrl('https://cdn.example.com/w/widget.js?v=3#x', 'widget.shadow.js')).toBe('https://cdn.example.com/w/widget.shadow.js');
+    expect(siblingUrl(PLACEHOLDER_URL, 'widget.shadow.js')).toBe('https://your-cdn.example.com/widget.shadow.js');
   });
 });

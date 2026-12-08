@@ -25,44 +25,6 @@
       "ogImage": "/assets/images/og-covers/og-cover-tutorial.jpg"
     },
     {
-      "path": "/articles-index",
-      "title": {"en": "Nutin articles"},
-      "description": {"en": "Articles about topics such as software architecture, engineering decisions and frontend development."},
-      "ogImage": "/assets/images/og-covers/og-cover-articles.jpg"
-    },
-    {
-      "path": "/articles/:slug?",
-      "outputPath": "/articles/how-much-frontend-framework-do-you-actually-need",
-      "mockParams": {"slug": "how-much-frontend-framework-do-you-actually-need"},
-      "title": {"en": "How Much Frontend Framework Do You Actually Need?"},
-      "description": {"en": "Discussing when to use a web framework and what alternatives exist."},
-      "ogImage": "/assets/images/og-covers/og-cover-article-1.jpg"
-    },
-    {
-      "path": "/articles/:slug?",
-      "outputPath": "/articles/when-does-a-vanilla-javascript-application-need-structure",
-      "mockParams": {"slug": "when-does-a-vanilla-javascript-application-need-structure"},
-      "title": {"en": "When Does a Vanilla JavaScript Application Need Structure?"},
-      "description": {"en": "The signs that an app needs structure, and how to give it one."},
-      "ogImage": "/assets/images/og-covers/og-cover-article-2.jpg"
-    },
-    {
-      "path": "/articles/:slug?",
-      "outputPath": "/articles/how-to-structure-a-small-spa",
-      "mockParams": {"slug": "how-to-structure-a-small-spa"},
-      "title": {"en": "How to Structure a Small SPA"},
-      "description": {"en": "How to Structure a Small SPA."},
-      "ogImage": "/assets/images/og-covers/og-cover-article-3.jpg"
-    },
-    {
-      "path": "/articles/:slug?",
-      "outputPath": "/articles/direct-dom-manipulation-vs-virtual-dom-whats-the-difference",
-      "mockParams": {"slug": "direct-dom-manipulation-vs-virtual-dom-whats-the-difference"},
-      "title": {"en": "Direct DOM Manipulation vs. Virtual DOM: What's the Difference?"},
-      "description": {"en": "Describing what virtual DOMs are, when it is relevant to use it, and when direct DOM manipulation can be a good fit."},
-      "ogImage": "/assets/images/og-covers/og-cover-article-4.jpg"
-    },
-    {
       "path": "/articles/:slug?",
       "outputPath": "/articles/faq",
       "mockParams": {"slug": "faq"},
@@ -103,23 +65,31 @@
       "ogImage": "/assets/images/og-covers/og-cover-guides-jest.jpg"
     },
     {
-      "path": "/a11y-elements/:page?",
+      "path": "/a11y-elements",
       "outputPath": "/a11y-elements",
       "title": {"en": "A11y Elements"},
       "description": {"en": "Framework-agnostic accessibility Custom Elements: a Light DOM behavior layer, not a themed UI kit."},
       "ogImage": "/assets/images/og-covers/og-cover-a11y-index.jpg"
     },
     {
-      "path": "/a11y-elements/:page?",
-      "outputPath": "/a11y-elements/elements",
+      "path": "/a11y-elements/:slug?",
+      "outputPath": "/a11y-elements/docs",
+      "mockParams": {"slug": "docs"},
+      "title": {"en": "a11y-elements documentation"},
+      "description": {"en": "The a11y-elements reference: attributes, properties, events, CSS variables and translatable strings of every accessibility Custom Element."},
+      "ogImage": "/assets/images/og-covers/og-cover-guides-a11y.jpg"
+    },
+    {
+      "path": "/a11y-elements/demo/:page?",
+      "outputPath": "/a11y-elements/demo/elements",
       "mockParams": {"page": "elements"},
       "title": {"en": "a11y-elements: elements demo"},
       "description": {"en": "Live demo of every a11y-elements accessibility component: form controls, links, cards, images, and loading states."},
       "ogImage": "/assets/images/og-covers/og-cover-a11y-elements.jpg"
     },
     {
-      "path": "/a11y-elements/:page?",
-      "outputPath": "/a11y-elements/overlays",
+      "path": "/a11y-elements/demo/:page?",
+      "outputPath": "/a11y-elements/demo/overlays",
       "mockParams": {"page": "overlays"},
       "title": {"en": "a11y-elements: overlays demo"},
       "description": {"en": "Live demo of every a11y-elements overlay: modals, drawers, menus, tooltips, notifications, and floating buttons."},

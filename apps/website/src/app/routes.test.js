@@ -1,6 +1,5 @@
 import { appRoutes } from '#root/dist/src/app/routes.js';
 import { A11yElementsView } from '#root/dist/src/app/views/a11y-elements/a11y-elements.view.js';
-import { ArticlesIndexView } from '#root/dist/src/app/views/articles-index/articles-index.view.js';
 import { HomeView } from '#root/dist/src/app/views/home/home.view.js';
 import { NotFoundView } from '#root/dist/src/app/views/not-found/not-found.view.js';
 import { MarkdownPageView } from '#root/dist/src/app/views/markdown-page/markdown-page.view.js';
@@ -12,12 +11,13 @@ const EXPECTED = {
   '/tutorial/:slug?': MarkdownPageView,
   '/changelog/:slug?': MarkdownPageView,
   '/articles/:slug?': MarkdownPageView,
-  '/articles-index': ArticlesIndexView,
-  '/a11y-elements/:page?': A11yElementsView,
+  '/a11y-elements': A11yElementsView,
+  '/a11y-elements/demo/:page?': A11yElementsView,
+  '/a11y-elements/:slug?': MarkdownPageView,
   '/404': NotFoundView,
 };
 
-const GUARDED = ['/docs/:section?/:slug?', '/guides/:slug?', '/tutorial/:slug?', '/changelog/:slug?', '/articles/:slug?'];
+const GUARDED = ['/docs/:section?/:slug?', '/guides/:slug?', '/tutorial/:slug?', '/changelog/:slug?'];
 
 const viewFactory = (route) => (typeof route === 'function' ? route : route.view);
 
@@ -49,6 +49,44 @@ describe('appRoutes', () => {
       expect(appRoutes[path].guards.length).toBe(1);
       expect(typeof appRoutes[path].guards[0]).toBe('function');
     });
+  });
+
+  // The router takes the first matching pattern: '/a11y-elements/:slug?' also matches the
+  // bare /a11y-elements, so the demo routes must come first.
+  it('declares the a11y-elements index and demo routes before its Markdown route', () => {
+    const keys = Object.keys(appRoutes);
+    const markdown = keys.indexOf('/a11y-elements/:slug?');
+    expect(keys.indexOf('/a11y-elements')).toBeLessThan(markdown);
+    expect(keys.indexOf('/a11y-elements/demo/:page?')).toBeLessThan(markdown);
+  });
+
+  it('redirects /a11y-elements/demo without a known page to the index', () => {
+    const [guard] = appRoutes['/a11y-elements/demo/:page?'].guards;
+    expect(guard({ page: 'elements' }, {})).toBe(true);
+    expect(guard({ page: 'overlays' }, {})).toBe(true);
+    expect(guard({}, {})).toBe('/a11y-elements');
+    expect(guard({ page: 'bogus' }, {})).toBe('/a11y-elements');
+  });
+
+  // Old a11y-elements READMEs link to /a11y-elements/elements and /overlays, now under /demo/.
+  it('redirects the old demo URLs before the a11y-elements docs page-exists guard', async () => {
+    const { guards } = appRoutes['/a11y-elements/:slug?'];
+    expect(guards.length).toBe(2);
+    const [legacy] = guards;
+    expect(legacy({ slug: 'elements' }, {})).toBe('/a11y-elements/demo/elements');
+    expect(legacy({ slug: 'overlays' }, {})).toBe('/a11y-elements/demo/overlays');
+    expect(legacy({ slug: 'docs' }, {})).toBe(true);
+    expect(legacy({}, {})).toBe(true);
+  });
+
+  // The bare /articles would show Why Nutin: only the article pages exist.
+  it('sends the bare /articles to the 404 page before the articles page-exists guard', () => {
+    const { guards } = appRoutes['/articles/:slug?'];
+    expect(guards.length).toBe(2);
+    const [pageOnly] = guards;
+    expect(pageOnly({}, {})).toBe('/404');
+    expect(pageOnly({ slug: '' }, {})).toBe('/404');
+    expect(pageOnly({ slug: 'why-nutin' }, {})).toBe(true);
   });
 
   it('renders articles without the Markdown nav', async () => {

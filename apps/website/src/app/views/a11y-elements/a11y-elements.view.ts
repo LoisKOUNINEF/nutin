@@ -1,4 +1,4 @@
-import { View, NavigationManager, html } from '../../../core/index.js';
+import { View, html } from '../../../core/index.js';
 import { A11yDemoElementsComponent } from '../../components/a11y-elements/a11y-demo-elements/a11y-demo-elements.component.js';
 import { A11yDemoOverlaysComponent } from '../../components/a11y-elements/a11y-demo-overlays/a11y-demo-overlays.component.js';
 import { A11yElementsIndexComponent } from '../../components/a11y-elements/a11y-elements-index/a11y-elements-index.component.js';
@@ -18,13 +18,11 @@ export class A11yElementsView extends View {
     return page === 'elements' || page === 'overlays' ? page : 'index';
   }
 
-  // Never invoked during SSR, so the elements are only defined client-side;
-  // an unknown page is canonicalized to the index it renders.
+  // Never invoked during SSR, so the elements are only defined client-side.
+  // /a11y-elements/demo without a known page never gets here: its route guard
+  // redirects it to the index (routes.ts).
   public override onEnter(): void {
     void loadA11yElements();
-    if (this.hasRouteParam('page') && this.page === 'index') {
-      NavigationManager.replaceState('/a11y-elements');
-    }
   }
 
   public override registerChildren(): Nutin.ComponentConfig[] {
