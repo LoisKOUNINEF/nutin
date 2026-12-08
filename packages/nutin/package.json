@@ -17,6 +17,7 @@
     "minor": "npm version minor -m 'CI/CD: Bump version to %s'",
     "major": "npm version major -m 'CI/CD: Bump version to %s'",
     "test": "node --test \"lib/**/*.test.mjs\"",
+    "testin-nutin": "npm run test",
     "release": "npm publish --access public"
   },
   "keywords": [
