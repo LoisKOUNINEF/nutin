@@ -1,4 +1,4 @@
-import { A11yDemoElementsComponent } from '#root/dist/src/app/components/a11y-elements/a11y-demo-elements/a11y-demo-elements.component.js';
+import { A11yDemoComponentsComponent } from '#root/dist/src/app/components/a11y-elements/a11y-demo-components/a11y-demo-components.component.js';
 import { Navigation } from '#root/dist/src/core/index.js';
 
 const ELEMENTS = [
@@ -11,12 +11,12 @@ const ELEMENTS = [
 function mount() {
   const target = document.createElement('div');
   document.body.appendChild(target);
-  const component = new A11yDemoElementsComponent(target);
+  const component = new A11yDemoComponentsComponent(target);
   component.render();
   return component;
 }
 
-describe('A11yDemoElementsComponent', () => {
+describe('A11yDemoComponentsComponent', () => {
   beforeAll(() => {
     setupJsdom();
   });

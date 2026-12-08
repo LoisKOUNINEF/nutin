@@ -4,12 +4,14 @@ import { markdownRoutes } from './markdown/markdown-routes.js';
 
 const a11yElementsView: Nutin.ViewFactory = () => import('./views/a11y-elements/a11y-elements.view.js').then((m) => new m.A11yElementsView());
 // /a11y-elements/demo without a known page redirects to the index (/a11y-elements).
-const a11yDemoExists: Nutin.RouteGuard = ({ page }) => page === 'elements' || page === 'overlays' || '/a11y-elements';
+// The components demo used to be /a11y-elements/demo/elements (still linked from the a11y-elements README).
+const a11yDemoExists: Nutin.RouteGuard = ({ page }) =>
+  page === 'elements' ? '/a11y-elements/demo/components' : page === 'components' || page === 'overlays' || '/a11y-elements';
 
-// Current a11y-elements README (1.2.0 and earlier) link to the demos at their old URLs.
+// The a11y-elements README (1.2.0 and earlier) links to the demos at /a11y-elements/elements|overlays.
 // Can go once a11y-elements releases > 1.2.0.
 const legacyA11yDemoRedirect: Nutin.RouteGuard = ({ slug }) =>
-  slug === 'elements' || slug === 'overlays' ? `/a11y-elements/demo/${slug}` : true;
+  slug === 'elements' ? '/a11y-elements/demo/components' : slug === 'overlays' ? '/a11y-elements/demo/overlays' : true;
 
 // The bare /articles would show the first article (Why Nutin): only /articles/<slug> exists.
 const articlePageOnly: Nutin.RouteGuard = ({ slug }) => !!slug || '/404';

@@ -18,7 +18,7 @@ describe('A11yElementsIndexComponent', () => {
     const component = mount();
     const cards = Array.from(component.element.querySelectorAll('.home-extras .card.pillar-card.card-link'));
     expect(cards.map((card) => card.querySelector('.card-title a').getAttribute('href'))).toEqual([
-      '/a11y-elements/demo/elements',
+      '/a11y-elements/demo/components',
       '/a11y-elements/demo/overlays',
       '/a11y-elements/docs',
     ]);
@@ -34,7 +34,7 @@ describe('A11yElementsIndexComponent', () => {
     } finally {
       navigateSpy.restore();
     }
-    expect(navigateSpy.calls).toEqual([['/a11y-elements/demo/elements'], ['/a11y-elements/demo/overlays'], ['/a11y-elements/docs']]);
+    expect(navigateSpy.calls).toEqual([['/a11y-elements/demo/components'], ['/a11y-elements/demo/overlays'], ['/a11y-elements/docs']]);
     component.destroy();
   });
 });

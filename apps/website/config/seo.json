@@ -81,9 +81,9 @@
     },
     {
       "path": "/a11y-elements/demo/:page?",
-      "outputPath": "/a11y-elements/demo/elements",
-      "mockParams": {"page": "elements"},
-      "title": {"en": "a11y-elements: elements demo"},
+      "outputPath": "/a11y-elements/demo/components",
+      "mockParams": {"page": "components"},
+      "title": {"en": "a11y-elements: components demo"},
       "description": {"en": "Live demo of every a11y-elements accessibility component: form controls, links, cards, images, and loading states."},
       "ogImage": "/assets/images/og-covers/og-cover-a11y-elements.jpg"
     },
