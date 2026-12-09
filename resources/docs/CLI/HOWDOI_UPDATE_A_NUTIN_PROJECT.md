@@ -91,6 +91,8 @@ Files that still have conflict markers are recorded in `.nutin-meta.json`. Runni
 
 Merges only happen in files outside of `src/app` that you edited, for example `src/core/`, `tools/` or `nutin.config.js`. Binary files (e.g. images) can't be merged: yours is kept and listed in the report.
 
+`nutin.config.js` is merged option by option: your values and the options you added are kept, along with nutin's new options and reworded comments. It only gets conflict markers where you and nutin changed the same option, or around lines that aren't single-line `key: value` options, such as a multi-line array.
+
 ## Missing `.nutin-meta.json`
 
 Projects generated before `.nutin-meta.json` existed (or that lost it) can still be updated: `nutin-update` asks which Nutin version the project was created with and which features it uses, then writes the file. It detects the language (`src/app/main.js` without `main.ts` is a JavaScript project) and the package manager, and prints them. A wrong answer gives a wrong baseline, which shows up as false conflicts.

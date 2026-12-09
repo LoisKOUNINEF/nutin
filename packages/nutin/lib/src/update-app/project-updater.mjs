@@ -13,6 +13,7 @@ import { withWidgetTag, metaTypeOf } from '../common/project-detection.mjs';
 import { printUpdateSummary } from './update-summary-printer.mjs';
 import { writeUpdateReport, REPORT_FILE_NAME } from './conflict-report-writer.mjs';
 import { mergeFile, hasConflictMarkers, CONFLICT_MARKER } from './three-way-merge.mjs';
+import { resolveConfigConflicts } from './config-merge.mjs';
 import { isGitAvailable, getWorkingTreeStatus, printUndoHint, dirtyTreeError } from '../common/git.mjs';
 import { UpdateContextBuilder } from './update-context-builder.mjs';
 import { TemplateDiffer } from './template-differ.mjs';
@@ -274,12 +275,16 @@ export class ProjectUpdater {
     const labels = { base: `nutin v${meta.version}`, theirs: `nutin v${packageVersion}` };
 
     for (const { relPath, actualContent, baseContent, newEntry } of toMerge) {
-      const { content, conflictCount } = await mergeFile({
+      let { content, conflictCount } = await mergeFile({
         base: baseContent,
         yours: actualContent,
         theirs: newEntry.content,
         labels,
       });
+      // The config file user edits: its conflicts resolved option by option, see config-merge.mjs.
+      if (conflictCount > 0 && relPath.split(path.sep).join('/') === NUTIN_CONFIG_FILE) {
+        ({ content, conflictCount } = resolveConfigConflicts(content));
+      }
       await writer.writeFile(path.join(projectPath, relPath), content);
       if (conflictCount > 0) conflicted.push({ relPath, conflictCount });
       else merged.push({ relPath });

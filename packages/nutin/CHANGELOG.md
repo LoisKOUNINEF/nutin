@@ -1,5 +1,11 @@
 # Changelog
 
+## 3.2.2
+
+### Fixes
+
+- **`nutin-update`** merges `nutin.config.js` option by option. Line by line, a value you changed next to an option nutin added, or next to a comment it reworded, ended in conflict markers on almost every update. Now your values, the options you added and your own comments are kept, and nutin's new options and comments are added. Markers are left only where both changed the same option, or around lines that aren't single-line `key: value` options (such as a multi-line array).
+
 ## 3.2.1
 
 ### Changes
