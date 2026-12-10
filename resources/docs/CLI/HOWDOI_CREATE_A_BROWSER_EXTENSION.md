@@ -97,7 +97,7 @@ const off = chromeApiService.onStorageChanged((changes) => { /* ... */ });
 
 It covers storage (`local`, `sync` and `session`: get, set, remove, change events), the active tab's URL and tab changes, `openTab()` (http(s) pages only), and `browser()` (Chrome or Firefox). Add the APIs you use to it. Firefox implements the same `chrome.*` namespace for most of them; `browser()` tells the two apart where they differ.
 
-- It reads `chrome` on every call, so a test can install a fake `chrome` first. If you test with testin-nutin, `tools/testin-nutin/mocks/fake-chrome.js` is one: `installFakeChrome({ url })` before each test, `uninstallFakeChrome()` after. It has events, storage areas that clone values like the real ones (and `failNextSet` to simulate a quota error), and tabs with `activateTab(url)`/`navigate(url)` helpers.
+- It reads `chrome` on every call, so a test can install a fake `chrome` first. If you test with testin-nutin, `tools/testin-nutin/mocks/fake-chrome.js` is one: `installFakeChrome({ url })` before each test, `uninstallFakeChrome()` after (for every test at once, use a [setup file](../TESTING/HOWDOI_CONFIGURE_TESTIN_NUTIN.md#setup-file)). It has events, storage areas that clone values like the real ones (and `failNextSet` to simulate a quota error), and tabs with `activateTab(url)`/`navigate(url)` helpers.
 - `chrome.*` calls can fail. The extension may have been reloaded under an open panel, or storage may be over its quota. Report those errors in the page rather than leaving it blank.
 - Each window has its own side panel. To keep several windows in step, listen to `onStorageChanged` and re-read.
 

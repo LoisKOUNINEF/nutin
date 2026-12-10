@@ -198,7 +198,7 @@ Central options/tools config (see the inline comments for details):
 {{/agents-config}}
 - `dockerPorts`, `markdownSources` — options of the `docker`/`markdown` features, only present once added with `nutin-add <feature>`.
 - `builder.{sass.paths, esbuild}` — build pipeline behavior.
-- `testinNutin.{includeFramework, includeTools, includeApp, isolate, jsdomOptions}` — test discovery/environment (`isolate.files`: test files run each in their own worker and jsdom window, e.g. for custom elements; `isolate.loadTimeout`: seconds each may take to load; an array is the files alone).
+- `testinNutin.{includeFramework, includeTools, includeApp, isolate, setup, jsdomOptions}` — test discovery/environment (`isolate.files`: test files run each in their own worker and jsdom window, e.g. for custom elements; `isolate.loadTimeout`: seconds each may take to load; an array is the files alone; `setup`: optional, see "Testing").
 
 {{#if seo}}
 ### `config/seo.json`
@@ -228,6 +228,7 @@ Nutin's own hand-built test runner + jsdom - not Jest. Tests are plain JavaScrip
 - `silenceConsole(method | methods, fn)` runs `fn` with those `console` methods muted (sync or async). Use it in any test that triggers an expected warning/error.
 - `$(selector)`/`$$(selector)` — `document.querySelector`/`querySelectorAll` (as an array).
 - Test discovery/scope controlled by `nutin.config.js`'s `testinNutin.includeApp`/`includeFramework`.
+- Optional `testinNutin.setup: 'src/app/testing/setup.js'` (or an array of paths from the project root; not in `nutin.config.js` by default) for setup shared by the app's own tests. Its top-level code runs once before the test files are imported (again in each `isolate.files` worker), in the same process as the framework tests. Its exported `beforeEach`/`afterEach` run around every `src/app` test only: setup `beforeEach`s in order, the suite's `beforeEach`, the test, the suite's `afterEach`, setup `afterEach`s in reverse. Other exports are ignored. Use it instead of repeating the same hooks in every app test file.
 - Tests run against the built `dist/src/index.html`, and the framework tests (`includeFramework`) mount into its `#app` element. An app without the router that has no `#app` keeps an empty `<div id="app"></div>` in `src/index.html` (not `hidden`: focus tests need it focusable), or sets `includeFramework: false`.
 
 ## Nutin

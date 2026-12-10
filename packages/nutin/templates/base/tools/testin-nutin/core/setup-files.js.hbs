@@ -1,0 +1,43 @@
+import fs from 'fs';
+import path from 'path';
+import { pathToFileURL } from 'url';
+
+// testinNutin.setup (optional): files that prepare the app's own tests (src/app).
+// Their top-level code runs once, before the test files are imported (in the runner,
+// and in each isolated worker). Their exported beforeEach / afterEach run around every
+// src/app test, outside its suite's own hooks.
+
+// testinNutin.setup as a list of paths: one path or several.
+export const setupPathsOf = (setup) => (setup === undefined ? [] : [].concat(setup));
+
+// What's wrong with testinNutin.setup, or null.
+export function findSetupError(setup, root = process.cwd()) {
+  if (setup === undefined) return null;
+
+  const paths = [].concat(setup);
+  if (paths.some((file) => typeof file !== 'string' || file === '')) {
+    return 'must be a path, or an array of paths, from the project root.';
+  }
+
+  const missing = paths.find((file) => !fs.existsSync(path.resolve(root, file)));
+  return missing ? `lists "${missing}", which doesn't exist.` : null;
+}
+
+// Whether a test file (relative to the project root) is one of the app's own tests.
+export const isAppTestFile = (file) => file.split(path.sep).join('/').startsWith('src/app/');
+
+/**
+ * Imports the setup files, in order, and returns their hooks:
+ * beforeEach in the files' order, afterEach in reverse (the last set up is the first undone).
+ */
+export async function loadSetupFiles(paths, root = process.cwd()) {
+  const modules = [];
+  for (const file of paths) {
+    modules.push(await import(pathToFileURL(path.resolve(root, file)).href));
+  }
+
+  return {
+    beforeEach: modules.map((module) => module.beforeEach).filter(Boolean),
+    afterEach: modules.map((module) => module.afterEach).filter(Boolean).reverse(),
+  };
+}

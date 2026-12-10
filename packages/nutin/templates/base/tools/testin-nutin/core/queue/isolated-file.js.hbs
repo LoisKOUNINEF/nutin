@@ -5,10 +5,10 @@ import { parentPort, workerData } from 'node:worker_threads';
 import { pathToFileURL } from 'url';
 import {
   registerTestGlobals, setCurrentTestFile, setupJsdom, teardownJsdom, executeQueue,
-  hasOnlyTests, startCoverage, stopCoverage, formatError,
+  hasOnlyTests, startCoverage, stopCoverage, formatError, loadSetupFiles,
 } from '../index.js';
 
-const { file, coverageDirs } = workerData;
+const { file, coverageDirs, setupFiles } = workerData;
 
 if (coverageDirs) await startCoverage();
 
@@ -17,17 +17,26 @@ setupJsdom();
 setCurrentTestFile(file);
 
 let loadError = null;
+let setupHooks;
 try {
-  await import(pathToFileURL(file).href);
+  // In this worker's realm too, before its file (see setup-files.js).
+  setupHooks = await loadSetupFiles(setupFiles);
 } catch (err) {
-  loadError = formatError(err);
+  loadError = `A testinNutin.setup file (${setupFiles.join(', ')}) failed to load:\n${formatError(err)}`;
+}
+if (!loadError) {
+  try {
+    await import(pathToFileURL(file).href);
+  } catch (err) {
+    loadError = formatError(err);
+  }
 }
 
 // Whether a .only applies is known once every file of the run is imported.
 parentPort.postMessage({ type: 'loaded', hasOnly: hasOnlyTests(), loadError });
 const { onlyActive } = await new Promise((resolve) => parentPort.once('message', resolve));
 
-const run = await executeQueue({ onlyActive, windowPerSuite: false });
+const run = await executeQueue({ onlyActive, windowPerSuite: false, setupHooks });
 teardownJsdom();
 const coverage = coverageDirs ? await stopCoverage(coverageDirs) : [];
 

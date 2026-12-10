@@ -38,4 +38,45 @@ and the rest of the run goes on.
 
 `isolate` can also be the files alone: `isolate: []`. It then uses the default timeout (30s).
 
+## Setup file
+
+If your app's own tests (`includeApp: true`) all need the same setup, put it in one file instead of
+repeating it in each test file. Add `setup` to the `testinNutin` block (it isn't there by default):
+
+```js
+testinNutin: {
+    setup: 'src/app/testing/setup.js', // or an array of files, run in order
+    // ...
+}
+```
+
+```js
+// src/app/testing/setup.js
+import { installFakeChrome, uninstallFakeChrome } from '#root/tools/testin-nutin/mocks/fake-chrome.js';
+
+// Around every test in src/app.
+export function beforeEach() {
+  installFakeChrome();
+}
+
+export function afterEach() {
+  uninstallFakeChrome();
+}
+```
+
+- Paths are relative to the project root.
+- Its top-level code runs once, before the test files are imported, with a jsdom window in place.
+  Isolated files (`isolate.files`) run in their own worker, so it runs again in each of their workers.
+- Each suite gets a new window, so anything that depends on the window goes in `beforeEach`.
+- The two exports it reads are `beforeEach` and `afterEach` (sync or async). They run only around
+  the tests in `src/app`, never the framework's or the tools' tests. For each test, the order is:
+  every setup file's `beforeEach`, in the listed order; the suite's own `beforeEach`; the test;
+  the suite's `afterEach`; every setup file's `afterEach`, in reverse order.
+- If a setup `beforeEach` throws, the test fails without running. All the `afterEach` hooks still run.
+  A setup `afterEach` that throws fails as `<test name> (setup afterEach)`.
+- A test that needs something else calls the same helper itself, e.g. `installFakeChrome({ url })`,
+  which replaces the setup's fake for that test.
+- The setup files are loaded only when the run includes an `src/app` test. A setup file that fails
+  to load stops the run.
+
 See [How do I run tests?](HOWDOI_RUN_TESTS.md).
