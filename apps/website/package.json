@@ -28,7 +28,7 @@
     "major": "npm version major -m 'CI/CD: Bump version to %s'"
   },
   "dependencies": {
-    "a11y-elements": "^1.2.0"
+    "a11y-elements": "^1.2.1"
   },
   "devDependencies": {
     "chokidar": "^6.0.0",
