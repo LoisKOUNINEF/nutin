@@ -72,8 +72,8 @@ describe('startIsolatedFiles', () => {
     withoutOnly = startIsolatedFiles(['realm.test.js', 'broken.test.js'].map(fixture));
     withOnly = startIsolatedFiles([fixture('only.test.js')]);
     hanging = startIsolatedFiles([fixture('hangs.test.mjs')], { loadTimeout: 1000 });
-    withSetup = startIsolatedFiles([fixture('setup-probe.test.js')], { setupFiles: [fixture('setup.js')] });
-    withBrokenSetup = startIsolatedFiles([fixture('setup-probe.test.js')], { setupFiles: [fixture('broken-setup.js')] });
+    withSetup = startIsolatedFiles([fixture('setup-probe.test.js')], { setupFilesOf: () => [fixture('setup.js')] });
+    withBrokenSetup = startIsolatedFiles([fixture('setup-probe.test.js')], { setupFilesOf: () => [fixture('broken-setup.js')] });
   });
 
   afterAll(() => {

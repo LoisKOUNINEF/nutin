@@ -101,6 +101,17 @@ describe('messages', () => {
     applyDocumentLocale();
     expect(document.documentElement.lang).toBe('ar');
     expect(document.documentElement.dir).toBe('rtl');
+    installChrome({ ui_locale: { message: 'fa-IR' } }, { '@@bidi_dir': 'ltr' });
+    applyDocumentLocale();
+    expect(document.documentElement.dir).toBe('rtl');
+  });
+
+  it('takes the direction of the messages\' language, not the browser\'s', () => {
+    // An Arabic browser, and an extension with only en: English text, left to right.
+    installChrome({ ui_locale: { message: 'en' } }, { '@@bidi_dir': 'rtl' });
+    applyDocumentLocale();
+    expect(document.documentElement.lang).toBe('en');
+    expect(document.documentElement.dir).toBe('ltr');
   });
 
   it('leaves the page as it is without messages (no _locales/)', () => {

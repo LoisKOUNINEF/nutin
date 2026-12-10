@@ -66,13 +66,20 @@ export function afterEach() {
 
 - Paths are relative to the project root.
 - Its top-level code runs once, before the test files are imported, with a jsdom window in place.
-  Isolated files (`isolate.files`) run in their own worker, so it runs again in each of their workers.
+  Isolated files (`isolate.files`) run in their own worker, so it runs again in the worker of each
+  isolated `src/app` file (not in those of the framework's or the tools' files).
 - Each suite gets a new window, so anything that depends on the window goes in `beforeEach`.
 - The two exports it reads are `beforeEach` and `afterEach` (sync or async). They run only around
   the tests in `src/app`, never the framework's or the tools' tests. For each test, the order is:
   every setup file's `beforeEach`, in the listed order; the suite's own `beforeEach`; the test;
   the suite's `afterEach`; every setup file's `afterEach`, in reverse order.
-- If a setup `beforeEach` throws, the test fails without running. All the `afterEach` hooks still run.
+- A suite's `beforeAll` and `afterAll` run outside them, as in Jest: `beforeAll` before the first
+  test's setup `beforeEach`, `afterAll` after the last test's setup `afterEach`. So a `beforeAll`
+  doesn't have what a setup `beforeEach` installs: set that up in the `beforeAll` itself
+  (e.g. `installFakeChrome()` there), or in the setup file's top-level code.
+- If a `beforeEach` throws, the test fails without running. The `afterEach` hooks still run, but only
+  those whose `beforeEach` was reached, the throwing one's included (to undo what it did): when a
+  setup `beforeEach` throws, the later setup files' and the suite's own `afterEach` don't run.
   A setup `afterEach` that throws fails as `<test name> (setup afterEach)`.
 - A test that needs something else calls the same helper itself, e.g. `installFakeChrome({ url })`,
   which replaces the setup's fake for that test.

@@ -39,6 +39,24 @@ function pluralBaseOf(key, bases) {
 // The language tag a locale folder stands for: pt_BR → pt-br (compared case-insensitively).
 const tagOf = (locale) => locale.replace('_', '-').toLowerCase();
 
+// Whether Intl takes `tag` (pt-BR, not the folder's pt_BR): <html lang> and plural() use it.
+function isLanguageTag(tag) {
+  try {
+    return Intl.getCanonicalLocales(tag).length === 1;
+  } catch {
+    return false;
+  }
+}
+
+// The plural categories (one, few, many...) a locale's language uses, besides other.
+function pluralCategoriesOf(locale) {
+  try {
+    return new Intl.PluralRules(tagOf(locale)).resolvedOptions().pluralCategories.filter((category) => category !== 'other');
+  } catch {
+    return [];
+  }
+}
+
 // What's wrong with one messages file on its own.
 function checkFile(locale, messages) {
   const errors = [];
@@ -91,6 +109,7 @@ export function checkLocaleSet(locales, defaultLocale) {
     if ('ui_locale' in reference) {
       const tag = messages.ui_locale?.message;
       if (tag === undefined) errors.push(`${locale}: "ui_locale" is missing (its language tag, "${locale.replace('_', '-')}")`);
+      else if (!isLanguageTag(tag)) errors.push(`${locale}: "ui_locale" is "${tag}", which isn't a language tag (write "${locale.replace('_', '-')}")`);
       else if (tagOf(tag) !== tagOf(locale)) errors.push(`${locale}: "ui_locale" is "${tag}", not its folder's language ("${locale.replace('_', '-')}")`);
     }
     if (locale === defaultLocale) continue;
@@ -98,6 +117,13 @@ export function checkLocaleSet(locales, defaultLocale) {
     Object.keys(reference)
       .filter((key) => key !== 'ui_locale' && !(key in messages) && !isOptionalForm(key))
       .forEach((key) => gaps.push(`${locale}: "${key}" is missing`));
+    // A plural form this language uses and the default locale has: without it, the browser shows
+    // the default locale's (an English "1 item" on a French page). Forms it doesn't use stay optional.
+    const categories = pluralCategoriesOf(locale);
+    [...bases].forEach((base) => categories
+      .map((category) => `${base}_${category}`)
+      .filter((key) => key in reference && !(key in messages))
+      .forEach((key) => gaps.push(`${locale}: "${key}" is missing (the browser would show ${defaultLocale}'s)`)));
     Object.keys(messages)
       .filter((key) => !(key in reference) && !isOptionalForm(key))
       .forEach((key) => gaps.push(`${locale}: "${key}" isn't in ${defaultLocale}`));

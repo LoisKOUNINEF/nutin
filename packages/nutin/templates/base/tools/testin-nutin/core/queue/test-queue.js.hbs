@@ -5,7 +5,7 @@ import { setupJsdom, teardownJsdom, restoreDocument } from '../globals/jsdom-set
 import { isAppTestFile } from '../setup-files.js';
 
 const testQueue = new Queue();
-const NO_SETUP_HOOKS = { beforeEach: [], afterEach: [] };
+const NO_SETUP_HOOKS = [];
 let onlyQueued = false;
 let currentTestFile = '';
 
@@ -29,7 +29,7 @@ export function hasOnlyTests() {
  * - windowPerSuite: each suite gets a fresh jsdom window.
  *   When false, the suites sharethe window already set up (an isolated file's):
  *   each one after the first gets the document back as it was loaded (restoreDocument()).
- * - setupHooks: the testinNutin.setup files' { beforeEach: [], afterEach: [] } (see loadSetupFiles()),
+ * - setupHooks: the testinNutin.setup files' [{ beforeEach, afterEach }] (see loadSetupFiles()),
  *   run around each src/app test, outside its suite's own beforeEach / afterEach.
  */
 export async function executeQueue({ queue = testQueue, onlyActive = false, windowPerSuite = true, setupHooks = NO_SETUP_HOOKS } = {}) {
@@ -130,9 +130,17 @@ export async function executeQueue({ queue = testQueue, onlyActive = false, wind
     }
 
     const setup = isAppTestFile(test.file) ? setupHooks : NO_SETUP_HOOKS;
+    // How far the beforeEach chain got: an afterEach runs only once its own beforeEach was
+    // reached (even if it threw, to undo what it did), never for one a failure before it skipped.
+    let setupReached = 0;
+    let suiteReached = false;
     let testError = null;
     try {
-      for (const beforeEach of setup.beforeEach) await beforeEach();
+      for (const { beforeEach } of setup) {
+        setupReached++;
+        if (beforeEach) await beforeEach();
+      }
+      suiteReached = true;
       if (test.hooks?.beforeEach) await test.hooks.beforeEach();
       await test.testFn();
     } catch (err) {
@@ -141,16 +149,16 @@ export async function executeQueue({ queue = testQueue, onlyActive = false, wind
 
     let afterEachError = null;
     try {
-      if (test.hooks?.afterEach) await test.hooks.afterEach();
+      if (suiteReached && test.hooks?.afterEach) await test.hooks.afterEach();
     } catch (err) {
       afterEachError = err;
     }
 
-    // Each one runs, even after another one failed: each undoes its own file's beforeEach.
+    // The last set up first. Each one runs, even after another one failed.
     let setupAfterEachError = null;
-    for (const afterEach of setup.afterEach) {
+    for (const { afterEach } of setup.slice(0, setupReached).reverse()) {
       try {
-        await afterEach();
+        if (afterEach) await afterEach();
       } catch (err) {
         setupAfterEachError ??= err;
       }

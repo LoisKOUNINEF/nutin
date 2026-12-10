@@ -157,7 +157,7 @@ In a template (`.html`), call them inside `${…}`, and import them in the compo
 
 - **`translate(key, ...substitutions)`:** the message as text, escaped where it's put in a template. A missing message gives its key, with a warning in dev builds, so the gap shows.
 - **`translateHtml(key, ...substitutions)`:** for a message holding markup (`<kbd>`, `<code>`, `<strong>`). The markup is kept, sanitized like any `raw()`, and the substitutions are escaped. Translators must keep the tags.
-- **`plural(base, count, ...more)`:** picks `<base>_<category>` for `count` in the page's language (`Intl.PluralRules`: `one`, `few`, `many`… as each language has them), else `<base>_other`. `count` is the first substitution (`$1`). Each locale writes the forms its language needs; `<base>_other` is always there.
+- **`plural(base, count, ...more)`:** picks `<base>_<category>` for `count` in the page's language (`Intl.PluralRules`: `one`, `few`, `many`… as each language has them), else `<base>_other`. `count` is the first substitution (`$1`). Each locale writes the forms its language needs; `<base>_other` is always there. A form the language uses and the default locale has (`notes_one` in French) is needed: without it, the browser would show the default locale's.
 - **`joinList(parts, 'and' | 'list')`:** `Intl.ListFormat` in the page's language: "2 notes and 1 to-do", or "4 notes, 2 to-dos".
 - Read messages when they're shown (in a render, a toast), not when a module loads.
 
@@ -165,9 +165,17 @@ In a template (`.html`), call them inside `${…}`, and import them in the compo
 
 In TS projects, the build writes `src/app/messages.d.ts` from the default locale's file: each message with the number of values it takes. `translate('saved_note')` (a typo) or `translate('saved_notes')` (its folder missing) fails the type check. Don't edit it: it's rewritten when the messages change. Commit it, so the editor knows the keys before the first build.
 
+To type your own code with the keys, use `Nutin.MessageKey` (a message) and `Nutin.PluralBase` (a plural base), without an import:
+
+```ts
+const STATUS_LABELS: Record<Status, Nutin.MessageKey> = { open: 'status_open', done: 'status_done' };
+
+translate(STATUS_LABELS[todo.status]);
+```
+
 ### The page's language
 
-`main.ts` calls `applyDocumentLocale()` before the first render. It sets `<html lang>` from the locale's `ui_locale` message and `dir` from the browser (`rtl` for Arabic, Hebrew…). The `ui_locale` comes from the file the browser actually reads: a browser in a language the extension doesn't have gets the default locale's text, and its `lang` too. Plurals, lists and the date and currency pipes follow `<html lang>`.
+`main.ts` calls `applyDocumentLocale()` before the first render. It sets `<html lang>` from the locale's `ui_locale` message, and `dir` from that language (`rtl` for Arabic, Hebrew…). The `ui_locale` comes from the file the browser actually reads: a browser in a language the extension doesn't have gets the default locale's text, and its `lang` too. Plurals, lists and the date and currency pipes follow `<html lang>`.
 
 ### Adding a language
 
@@ -181,8 +189,8 @@ To try it, set the browser's language to French and reload the extension.
 
 | | Build | `check:locales` | `validate:extension` |
 |---|---|---|---|
-| Invalid JSON or names, names that differ only in case, a message without `"message"`, an undeclared `$NAME$`, placeholders that differ from the default locale's, a missing or wrong `ui_locale` | error | error | error |
-| A message a locale lacks, or has on its own | warning | error | error |
+| Invalid JSON or names, names that differ only in case, a message without `"message"`, an undeclared `$NAME$`, placeholders that differ from the default locale's, a missing or wrong `ui_locale` (it must be the folder's language as a tag: `pt-BR` for `pt_BR`) | error | error | error |
+| A message a locale lacks (plural forms its language uses included), or has on its own | warning | error | error |
 | `_locales/` without `"default_locale"` (browsers refuse it) | error | error | error |
 
 The build runs the checks before anything else, in `build` and `typecheck`. `check:locales` runs them alone, strictly: run it in CI, or before a release.

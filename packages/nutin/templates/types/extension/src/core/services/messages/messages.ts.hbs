@@ -7,8 +7,6 @@ import { escapeHtml } from '../../base-classes/base-component/helpers/security.h
 // the default locale's file. Read messages when they're used, not when a module loads.
 
 type Substitution = string | number;
-type MessageKey = keyof Nutin.Messages & string;
-type PluralBase = keyof Nutin.PluralMessages & string;
 // A message's substitutions: $1, $2... of its placeholders.
 type SubstitutionsOf<T> = T extends Substitution[] ? T : never;
 // A plural message's substitutions after the count ($1).
@@ -27,13 +25,13 @@ function message(key: string, substitutions: Substitution[]): string {
 }
 
 // A message as text: escaped when put in an html`` template.
-export function translate<K extends MessageKey>(key: K, ...substitutions: SubstitutionsOf<Nutin.Messages[K]>): string {
+export function translate<K extends Nutin.MessageKey>(key: K, ...substitutions: SubstitutionsOf<Nutin.Messages[K]>): string {
   return message(key, substitutions);
 }
 
 // A message holding markup (<code>, <kbd>, <strong>): rendered as markup, its substitutions escaped.
 // Like any raw(), it's sanitized and loses Nutin's binding attributes (data-event...).
-export function translateHtml<K extends MessageKey>(key: K, ...substitutions: SubstitutionsOf<Nutin.Messages[K]>): SafeHtml {
+export function translateHtml<K extends Nutin.MessageKey>(key: K, ...substitutions: SubstitutionsOf<Nutin.Messages[K]>): SafeHtml {
   return raw(message(key, (substitutions as Substitution[]).map(escapeHtml)));
 }
 
@@ -46,7 +44,7 @@ const pluralRules = new Map<string, Intl.PluralRules>();
  * A message with plural forms: `<base>_<category>` for `count`'s category in the page's language
  * (`items_one`: "$COUNT$ item"), else `<base>_other`. `count` is the first substitution ($1).
  */
-export function plural<B extends PluralBase>(base: B, count: number, ...more: RestOf<Nutin.PluralMessages[B]>): string {
+export function plural<B extends Nutin.PluralBase>(base: B, count: number, ...more: RestOf<Nutin.PluralMessages[B]>): string {
   const locale = pageLocale();
   let rules = pluralRules.get(locale);
   if (!rules) pluralRules.set(locale, rules = new Intl.PluralRules(locale));
@@ -70,14 +68,19 @@ export function joinList(parts: string[], style: 'and' | 'list' = 'and'): string
   return format.format(parts);
 }
 
+// The languages written right to left. Not @@bidi_dir: it follows the browser's language, which
+// may be one the extension doesn't have (an Arabic browser reading the default `en` messages).
+const RTL_LANGUAGES = ['ar', 'ckb', 'dv', 'fa', 'he', 'ps', 'sd', 'ug', 'ur', 'yi'];
+
 /**
- * The page in the language of its messages: <html lang> from the locale's own `ui_locale` message.
- * Call it before the first render. Without `_locales/`, index.html's lang stays.
+ * The page in the language of its messages: <html lang> from the locale's own `ui_locale` message,
+ * and `dir` from that language. Call it before the first render. Without `_locales/`, index.html's
+ * lang stays.
  */
 export function applyDocumentLocale(): void {
   const lang = getMessage('ui_locale');
   if (!lang) return;
   const root = document.documentElement;
   root.lang = lang;
-  root.dir = getMessage('@@bidi_dir') || 'ltr';
+  root.dir = RTL_LANGUAGES.includes(lang.split('-')[0]!.toLowerCase()) ? 'rtl' : 'ltr';
 }

@@ -119,3 +119,62 @@ test('resolveConfigConflicts: only the hunks it can resolve lose their markers',
   assert.equal(result.content.split('\n').filter((line) => line.startsWith(CONFLICT_MARKER)).length, 1);
   assert.match(result.content, /generateSEOFiles: true, {2}\/\/ Generate per-route HTML\n {2}trustedTypes: false, {5}\/\/ New comment/);
 });
+
+// Whether a merged nutin.config.js is valid JavaScript (an object literal once `export default` is dropped).
+const parses = (content) => {
+  try {
+    new Function(`return (${content.replace('export default', '').trim()});`);
+    return true;
+  } catch {
+    return false;
+  }
+};
+
+const NESTED = `export default {
+  a: 1,          // A
+  builder: {
+    b: 2,
+  },
+}
+`;
+
+test('resolveConfigConflicts: an option user added after a bracket line stays in its object', async () => {
+  const yours = NESTED.replace('a: 1, ', 'a: 10,').replace('  builder: {\n', '  builder: {\n    custom: 1,\n');
+  const theirs = NESTED.replace('// A', '// A2').replace('  builder: {\n', '  builder: {\n    added: 0,\n');
+  const result = await merge(yours, theirs, NESTED);
+  assert.equal(result.conflictCount, 0);
+  assert.equal(result.content, NESTED.replace('a: 1, ', 'a: 10,').replace('// A', '// A2').replace('  builder: {\n', '  builder: {\n    custom: 1,\n    added: 0,\n'));
+});
+
+test('resolveConfigConflicts: an option user added after a bracket line nutin changed keeps the markers', async () => {
+  const yours = NESTED.replace('a: 1, ', 'a: 10,').replace('  builder: {\n', '  builder: {\n    custom: 1,\n');
+  const theirs = NESTED.replace('// A', '// A2').replace('  builder: {', '  builder: { // Build pipeline');
+  const result = await merge(yours, theirs, NESTED);
+  assert.equal(result.gitConflicts, 1);
+  assert.equal(result.conflictCount, 1);
+});
+
+const LAST = `export default {
+  tailwind: false, // T
+  trustedTypes: false // old
+}
+`;
+
+test('resolveConfigConflicts: the comma nutin added after what was the last option is kept', async () => {
+  const yours = LAST.replace('// old', '// mine');
+  const theirs = LAST.replace('trustedTypes: false // old', 'trustedTypes: false, // old\n  widget: { a: 1 },');
+  const result = await merge(yours, theirs, LAST);
+  assert.equal(result.conflictCount, 0);
+  assert.match(result.content, /^ {2}trustedTypes: false, \/\/ mine\n {2}widget: \{ a: 1 \},$/m);
+  assert.ok(parses(result.content), result.content);
+});
+
+test('resolveConfigConflicts: an option user added last gets a comma before one nutin added', async () => {
+  const base = LAST.replace('trustedTypes: false // old', 'trustedTypes: false, // old\n  last: 0');
+  const yours = base.replace('  last: 0', '  last: 0,\n  mine: 2');
+  const theirs = base.replace('  last: 0', '  last: 0,\n  added: 3');
+  const result = await merge(yours, theirs, base);
+  assert.equal(result.conflictCount, 0);
+  assert.ok(parses(result.content), result.content);
+  assert.match(result.content, /mine: 2,/);
+});

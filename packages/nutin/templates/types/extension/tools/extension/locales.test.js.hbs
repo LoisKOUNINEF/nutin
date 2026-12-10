@@ -69,6 +69,21 @@ describe('checkLocaleSet', () => {
     expect(checkLocaleSet({ en: EN, pt_BR: { ...FR, ui_locale: { message: 'pt-BR' } } }, 'en').errors).toEqual([]);
   });
 
+  it('needs ui_locale to be a language tag, not the folder\'s name', () => {
+    expect(checkLocaleSet({ en: EN, pt_BR: { ...FR, ui_locale: { message: 'pt_BR' } } }, 'en').errors)
+      .toEqual(['pt_BR: "ui_locale" is "pt_BR", which isn\'t a language tag (write "pt-BR")']);
+  });
+
+  it('reports a plural form the language uses, and the default locale has, as a gap', () => {
+    const { items_one, ...noOne } = FR;
+    expect(checkLocaleSet({ en: EN, fr: noOne }, 'en').gaps).toEqual(['fr: "items_one" is missing (the browser would show en\'s)']);
+    // Japanese has no "one": its items_other is enough.
+    const ja = { ...FR, ui_locale: { message: 'ja' } };
+    delete ja.items_one;
+    delete ja.items_many;
+    expect(checkLocaleSet({ en: EN, ja }, 'en')).toEqual({ errors: [], gaps: [] });
+  });
+
   it('doesn\'t ask for ui_locale when the default locale has none', () => {
     const { ui_locale, ...en } = EN;
     const { ui_locale: _, ...fr } = FR;

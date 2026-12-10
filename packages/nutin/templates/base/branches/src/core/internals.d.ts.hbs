@@ -42,6 +42,10 @@ declare namespace Nutin {
   // Plural forms (`<base>_one`, `<base>_other`...) are reached through their base, in PluralMessages.
   interface Messages {}
   interface PluralMessages {}
+  // A key for translate()/translateHtml(), and a plural base for plural(): e.g. a typed map of
+  // labels, Record<Status, Nutin.MessageKey>.
+  type MessageKey = keyof Messages & string;
+  type PluralBase = keyof PluralMessages & string;
 {{/if}}
 
   interface EventMap extends FrameworkEventMap, AppEventMap {}

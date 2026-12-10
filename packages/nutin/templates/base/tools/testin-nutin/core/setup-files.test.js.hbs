@@ -1,7 +1,7 @@
 import fs from 'fs';
 import os from 'os';
 import path from 'path';
-import { setupPathsOf, findSetupError, isAppTestFile, loadSetupFiles } from './setup-files.js';
+import { setupPathsOf, findSetupError, isAppTestFile, setupFilesFor, loadSetupFiles } from './setup-files.js';
 
 describe('setup-files', () => {
   let root;
@@ -51,7 +51,14 @@ describe('setup-files', () => {
     expect(isAppTestFile(path.join('tools', 'a.test.js'))).toBeFalsy();
   });
 
-  it('loadSetupFiles runs each file and orders its hooks', async () => {
+  it('setupFilesFor gives an isolated file\'s worker the setup files only for an src/app test', () => {
+    const paths = ['src/app/testing/setup.js'];
+    expect(setupFilesFor(path.join(root, 'src', 'app', 'a.test.js'), paths, root)).toEqual(paths);
+    expect(setupFilesFor(path.join(root, 'src', 'core', 'a.test.js'), paths, root)).toEqual([]);
+    expect(setupFilesFor(path.join(root, 'tools', 'a.test.js'), paths, root)).toEqual([]);
+  });
+
+  it('loadSetupFiles runs each file and pairs its hooks', async () => {
     const calls = [];
     globalThis.__setupFilesTest = calls;
     try {
@@ -68,10 +75,12 @@ describe('setup-files', () => {
       write('none.js', `globalThis.__setupFilesTest.push('load none');`);
 
       const hooks = await loadSetupFiles(['one.js', 'none.js', 'two.js'], root);
-      hooks.beforeEach.forEach((fn) => fn());
-      hooks.afterEach.forEach((fn) => fn());
+      hooks.forEach(({ beforeEach }) => beforeEach());
+      hooks.forEach(({ afterEach }) => afterEach());
 
-      expect(calls).toEqual(['load one', 'load none', 'load two', 'before one', 'before two', 'after two', 'after one']);
+      // none.js exports no hook: it isn't in the list.
+      expect(hooks.length).toBe(2);
+      expect(calls).toEqual(['load one', 'load none', 'load two', 'before one', 'before two', 'after one', 'after two']);
     } finally {
       delete globalThis.__setupFilesTest;
     }

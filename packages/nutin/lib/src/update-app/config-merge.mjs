@@ -101,9 +101,11 @@ function resolveHunk(yoursLines, baseLines, theirsLines) {
   }
 
   const out = [];
+  let otherIndex = 0;
   for (const { raw, option } of theirs.entries) {
     if (!option) {
-      out.push({ raw });
+      // Its rank among the hunk's other lines: user's lines are placed after one by it.
+      out.push({ raw, other: otherIndex++ });
       continue;
     }
     const mine = yours.options.get(option.id);
@@ -120,25 +122,68 @@ function resolveHunk(yoursLines, baseLines, theirsLines) {
     // Neither: user removed it, nutin left it as it was.
   }
 
-  // Added by user: after the option that comes before it in their version, else at the top of the hunk.
+  // Added by user: after the nearest line before it in their version that the output has (an
+  // option, or a bracket, comment or blank line), else at the top of the hunk. User's other lines
+  // are base's (checked above); they're nutin's too only if nutin left them all as they were.
+  // Otherwise one can't be told apart in the output: the hunk keeps its markers rather than put
+  // the option in another object.
+  const othersKept = theirs.others.join('\n') === base.others.join('\n');
   let top = 0;
-  let previousId = null;
-  for (const { raw, option } of yours.entries) {
-    if (!option) continue;
-    if (!base.options.has(option.id) && !theirs.options.has(option.id)) {
-      const anchor = previousId === null ? -1 : out.findIndex(({ id }) => id === previousId);
-      if (anchor < 0) out.splice(top++, 0, { id: option.id, raw });
-      else out.splice(anchor + 1, 0, { id: option.id, raw });
+  for (let k = 0; k < yours.entries.length; k++) {
+    const { raw, option } = yours.entries[k];
+    if (!option || base.options.has(option.id) || theirs.options.has(option.id)) continue;
+
+    let anchor = null;
+    for (let j = k - 1; j >= 0 && anchor === null; j--) {
+      const previous = yours.entries[j];
+      if (previous.option) {
+        // An option the merge dropped: look further up.
+        const at = out.findIndex(({ id }) => id === previous.option.id);
+        if (at >= 0) anchor = at;
+      } else {
+        if (!othersKept) return null;
+        const rank = yours.entries.slice(0, j).filter((entry) => !entry.option).length;
+        anchor = out.findIndex(({ other }) => other === rank);
+      }
     }
-    previousId = option.id;
+    if (anchor === null) out.splice(top++, 0, { id: option.id, raw });
+    else out.splice(anchor + 1, 0, { id: option.id, raw });
   }
 
   return out.map(({ raw }) => raw);
 }
 
+// A property starts the line: `key:`.
+const PROPERTY_RE = /^\s*[A-Za-z_$][\w$]*\s*:/;
+
+// `line` with a comma after its value, the gap before its comment one space shorter to keep the
+// comment's column; as it is when it isn't an option line or already has one.
+function withComma(line) {
+  const option = parseOption(line);
+  if (!option) return line;
+  const { raw, valueEnd, commentStart } = option;
+  const after = commentStart < 0 ? raw.slice(valueEnd) : raw.slice(valueEnd, commentStart);
+  if (after.trimStart().startsWith(',')) return line;
+  if (commentStart < 0) return `${raw.slice(0, valueEnd)},${after}`;
+  return `${raw.slice(0, valueEnd)},${after.length > 1 ? after.slice(1) : after}${raw.slice(commentStart)}`;
+}
+
+// The lines of the resolved hunks that a property follows get the comma before it: a line can take
+// user's punctuation while nutin added an option after it, or an option user added can be followed
+// by one nutin added. A trailing comma is always valid in an object, so none is removed.
+function addMissingCommas(lines, resolved) {
+  for (const i of resolved) {
+    let next = i + 1;
+    while (next < lines.length && (lines[next].trim() === '' || lines[next].trim().startsWith('//'))) next++;
+    if (next < lines.length && PROPERTY_RE.test(lines[next])) lines[i] = withComma(lines[i]);
+  }
+}
+
 export function resolveConfigConflicts(content) {
   const lines = content.split('\n');
   const out = [];
+  // The indexes in `out` of the lines resolved hunks wrote.
+  const resolvedLines = [];
   let conflictCount = 0;
 
   for (let i = 0; i < lines.length; i++) {
@@ -158,7 +203,7 @@ export function resolveConfigConflicts(content) {
 
     const resolved = resolveHunk(lines.slice(i + 1, baseAt), lines.slice(baseAt + 1, separatorAt), lines.slice(separatorAt + 1, theirsAt));
     if (resolved) {
-      out.push(...resolved);
+      resolved.forEach((line) => resolvedLines.push(out.push(line) - 1));
     } else {
       out.push(...lines.slice(i, theirsAt + 1));
       conflictCount++;
@@ -166,5 +211,6 @@ export function resolveConfigConflicts(content) {
     i = theirsAt;
   }
 
+  addMissingCommas(out, resolvedLines);
   return { content: out.join('\n'), conflictCount };
 }

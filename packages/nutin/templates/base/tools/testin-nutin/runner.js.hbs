@@ -3,7 +3,7 @@ import {
   registerTestGlobals, getTestFiles, runQueuedTests, setCurrentTestFile, print,
   startCoverage, stopCoverage, buildCoverageReport, printCoverageReport, maybeWriteUncoveredReport,
   writeSummaryReport, setupJsdom, teardownJsdom, findChangedSinceBuild, formatError, hasOnlyTests,
-  startIsolatedFiles, findSetupError, setupPathsOf, isAppTestFile, loadSetupFiles,
+  startIsolatedFiles, findSetupError, setupPathsOf, setupFilesFor, isAppTestFile, loadSetupFiles,
 } from './core/index.js';
 import config from '#root/nutin.config.js';
 import { acquireBuildLock } from '../utils/build-lock.js';
@@ -153,7 +153,8 @@ async function runTests() {
   const isolated = startIsolatedFiles(isolatedFiles, {
     coverageDirs: measureCoverage ? coverageDirs : null,
     loadTimeout: isolateLoadTimeout,
-    setupFiles: setupPaths,
+    // An isolated src/app file's worker imports them too; a framework or tools one doesn't.
+    setupFilesOf: (file) => setupFilesFor(file, setupPaths),
   });
 
   // One DOM for importing every file (module-level code may use it); each suite

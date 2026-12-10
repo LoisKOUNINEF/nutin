@@ -4,8 +4,9 @@ import { pathToFileURL } from 'url';
 
 // testinNutin.setup (optional): files that prepare the app's own tests (src/app).
 // Their top-level code runs once, before the test files are imported (in the runner,
-// and in each isolated worker). Their exported beforeEach / afterEach run around every
-// src/app test, outside its suite's own hooks.
+// and in the worker of each isolated src/app file). Their exported beforeEach / afterEach
+// run around every src/app test, outside its suite's own beforeEach / afterEach (a suite's
+// beforeAll / afterAll run outside them: before the first test's, after the last one's).
 
 // testinNutin.setup as a list of paths: one path or several.
 export const setupPathsOf = (setup) => (setup === undefined ? [] : [].concat(setup));
@@ -26,18 +27,19 @@ export function findSetupError(setup, root = process.cwd()) {
 // Whether a test file (relative to the project root) is one of the app's own tests.
 export const isAppTestFile = (file) => file.split(path.sep).join('/').startsWith('src/app/');
 
+// The setup files an isolated test file's worker imports: none for a framework or tools test.
+export const setupFilesFor = (file, paths, root = process.cwd()) => (isAppTestFile(path.relative(root, file)) ? paths : []);
+
 /**
- * Imports the setup files, in order, and returns their hooks:
- * beforeEach in the files' order, afterEach in reverse (the last set up is the first undone).
+ * Imports the setup files, in order, and returns their hooks: [{ beforeEach, afterEach }], one per
+ * file that exports either, in the files' order. Each file's afterEach undoes its own beforeEach:
+ * executeQueue() runs it only once that beforeEach was reached, the last set up first.
  */
 export async function loadSetupFiles(paths, root = process.cwd()) {
-  const modules = [];
+  const hooks = [];
   for (const file of paths) {
-    modules.push(await import(pathToFileURL(path.resolve(root, file)).href));
+    const { beforeEach, afterEach } = await import(pathToFileURL(path.resolve(root, file)).href);
+    if (beforeEach || afterEach) hooks.push({ beforeEach, afterEach });
   }
-
-  return {
-    beforeEach: modules.map((module) => module.beforeEach).filter(Boolean),
-    afterEach: modules.map((module) => module.afterEach).filter(Boolean).reverse(),
-  };
+  return hooks;
 }
