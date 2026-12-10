@@ -73,8 +73,14 @@ export type ExtensionBrowser = typeof EXTENSION_BROWSERS[number];
 export const LANGUAGES = ['ts', 'js'] as const;
 export type Language = typeof LANGUAGES[number];
 
-export const ENCAPSULATIONS = ['light', 'shadow'] as const;
+// widget.encapsulation, as the configurator offers it: 'both' is ['light', 'shadow'] (widget.js and widget.shadow.js).
+export const ENCAPSULATIONS = ['light', 'shadow', 'both'] as const;
 export type Encapsulation = typeof ENCAPSULATIONS[number];
+
+// widget.encapsulation's value in nutin.config.js.
+export function encapsulationValue(encapsulation: Encapsulation): string | string[] {
+  return encapsulation === 'both' ? ['light', 'shadow'] : encapsulation;
+}
 
 // The nutin.config.js keys the configurator offers, with their generated value per type.
 // A key a type doesn't get is absent. An extension's nutin.config.js does have `trustedTypes: false`,

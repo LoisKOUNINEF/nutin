@@ -22,6 +22,7 @@ describe('summaries', () => {
       .toEqual(['Tailwind CSS', 'SEO files', 'Trusted Types', 'i18n: en, fr']);
     expect(sectionChoices({ ...withType(defaultState(), 'widget'), encapsulation: 'shadow', globalName: 'Shop', i18n: ['fr'] }, 'build'))
       .toEqual(['Shadow DOM', 'Global: Shop']);
+    expect(sectionChoices({ ...withType(defaultState(), 'widget'), encapsulation: 'both' }, 'build')).toEqual(['Light + Shadow DOM']);
     expect(sectionChoices({ ...withType(defaultState(), 'extension'), browsers: ['firefox'] }, 'build')).toEqual(['Firefox only']);
     expect(sectionChoices({ ...withType(defaultState(), 'extension'), browsers: [] }, 'build')).toEqual(['No browser']);
   });

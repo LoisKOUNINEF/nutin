@@ -38,6 +38,19 @@ describe('config-snippet', () => {
     ].join('\n'));
   });
 
+  it('widget: both encapsulations are the array the build reads', () => {
+    const widget = { ...withType(defaultState(), 'widget'), encapsulation: 'both' };
+    expect(buildConfigSnippet(widget)).toBe([
+      '// nutin.config.js: only the keys to change',
+      'export default {',
+      '  widget: {',
+      "    encapsulation: ['light', 'shadow'],",
+      '  },',
+      '  // …keep the other keys',
+      '}',
+    ].join('\n'));
+  });
+
   it('keys a type does not get are left out, even when set', () => {
     const extension = { ...withType(state({ i18n: ['fr'], generateSEOFiles: true, globalName: 'X', encapsulation: 'shadow' }), 'extension') };
     expect(buildConfigSnippet(extension)).toBe(null);

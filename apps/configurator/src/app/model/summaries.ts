@@ -37,6 +37,7 @@ export function sectionChoices(state: ConfiguratorState, section: Section): stri
   }
   if (offered.includes('i18n') && state.i18n.length) choices.push(`i18n: ${state.i18n.join(', ')}`);
   if (offered.includes('encapsulation') && state.encapsulation === 'shadow') choices.push('Shadow DOM');
+  if (offered.includes('encapsulation') && state.encapsulation === 'both') choices.push('Light + Shadow DOM');
   if (offered.includes('globalName') && state.globalName) choices.push(`Global: ${state.globalName}`);
   if (offered.includes('browsers') && state.browsers.length !== EXTENSION_BROWSERS.length) {
     choices.push(state.browsers.length ? `${state.browsers.map((browser) => BROWSER_LABELS[browser]).join(', ')} only` : 'No browser');

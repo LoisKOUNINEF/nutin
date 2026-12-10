@@ -23,6 +23,7 @@ export const LANGUAGE_LABELS: Record<Language, string> = {
 export const ENCAPSULATION_LABELS: Record<Encapsulation, { label: string; hint: string }> = {
   light: { label: 'Light DOM', hint: 'Styles scoped under the tag.' },
   shadow: { label: 'Shadow DOM', hint: 'The host page\'s styles can\'t reach in.' },
+  both: { label: 'Both', hint: 'Two files: widget.js (light DOM) and widget.shadow.js; a host page loads one.' },
 };
 
 export const PACKAGE_MANAGER_LABELS: Record<PackageManager, string> = {
