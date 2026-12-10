@@ -1,0 +1,197 @@
+import fs from 'fs';
+import os from 'os';
+import path from 'path';
+import { checkLocaleSet, checkProjectLocales, pluralBases, readLocales{{#unless (eq lang "js")}}, generateKeys, isGeneratedKeys{{/unless}} } from './locales.js';
+
+const COUNT = { count: { content: '$1' } };
+const EN = {
+  ext_name: { message: 'Demo' },
+  ui_locale: { message: 'en' },
+  greeting: { message: 'Hello $NAME$, $$5 left', placeholders: { name: { content: '$1' } } },
+  items_one: { message: '$COUNT$ item', placeholders: COUNT },
+  items_other: { message: '$COUNT$ items in $WHERE$', placeholders: { ...COUNT, where: { content: '$2' } } },
+  step_one: { message: 'First step' },
+};
+const FR = {
+  ext_name: { message: 'Démo' },
+  ui_locale: { message: 'fr' },
+  greeting: { message: 'Bonjour $NAME$', placeholders: { name: { content: '$1' } } },
+  items_one: { message: '$COUNT$ élément', placeholders: COUNT },
+  items_many: { message: '$COUNT$ d\'éléments', placeholders: COUNT },
+  items_other: { message: '$COUNT$ éléments dans $WHERE$', placeholders: { ...COUNT, where: { content: '$2' } } },
+  step_one: { message: 'Première étape' },
+};
+
+describe('pluralBases', () => {
+  it('lists the keys ending in _other, minus the suffix', () => {
+    expect(pluralBases(EN)).toEqual(['items']);
+  });
+});
+
+describe('checkLocaleSet', () => {
+  it('accepts matching locales, whatever plural categories each language has', () => {
+    expect(checkLocaleSet({ en: EN, fr: FR }, 'en')).toEqual({ errors: [], gaps: [] });
+  });
+
+  it('needs the default locale', () => {
+    expect(checkLocaleSet({ fr: FR }, 'en').errors[0]).toContain('_locales/en/messages.json is missing');
+  });
+
+  it('reports a key a locale lacks or has on its own as a gap', () => {
+    const { ext_name, ...rest } = FR;
+    const { errors, gaps } = checkLocaleSet({ en: EN, fr: { ...rest, extra: { message: 'x' } } }, 'en');
+    expect(errors).toEqual([]);
+    expect(gaps).toEqual(['fr: "ext_name" is missing', 'fr: "extra" isn\'t in en']);
+  });
+
+  it('reports invalid names, case clashes, missing messages and undeclared placeholders', () => {
+    const { errors } = checkLocaleSet({
+      en: { ...EN, 'bad-name': { message: 'x' }, Ext_Name: { message: 'x' }, empty: {}, typo: { message: '$NAM$' } },
+    }, 'en');
+    expect(errors).toEqual([
+      'en: "bad-name" isn\'t a valid name (letters, digits and _ only)',
+      'en: "Ext_Name" differs only in case from "ext_name" (browsers compare names case-insensitively)',
+      'en: "empty" has no "message" string',
+      'en: "typo" uses $NAM$, which it doesn\'t declare',
+    ]);
+  });
+
+  it('reports placeholders that differ from the default locale\'s', () => {
+    const { errors } = checkLocaleSet({ en: EN, fr: { ...FR, greeting: { message: 'Bonjour' } } }, 'en');
+    expect(errors).toEqual(['fr: "greeting" has placeholders (), en has (name)']);
+  });
+
+  it('needs each locale to name its own language in ui_locale', () => {
+    const { ui_locale, ...noTag } = FR;
+    expect(checkLocaleSet({ en: EN, fr: noTag }, 'en').errors).toEqual(['fr: "ui_locale" is missing (its language tag, "fr")']);
+    expect(checkLocaleSet({ en: EN, fr: { ...FR, ui_locale: { message: 'en' } } }, 'en').errors)
+      .toEqual(['fr: "ui_locale" is "en", not its folder\'s language ("fr")']);
+    expect(checkLocaleSet({ en: EN, pt_BR: { ...FR, ui_locale: { message: 'pt-BR' } } }, 'en').errors).toEqual([]);
+  });
+
+  it('doesn\'t ask for ui_locale when the default locale has none', () => {
+    const { ui_locale, ...en } = EN;
+    const { ui_locale: _, ...fr } = FR;
+    expect(checkLocaleSet({ en, fr }, 'en')).toEqual({ errors: [], gaps: [] });
+  });
+});
+{{#unless (eq lang "js")}}
+
+describe('generateKeys', () => {
+  it('types each message with its substitutions, and plurals through their base', () => {
+    expect(generateKeys(EN, 'en')).toBe([
+      '// Generated from public/_locales/en/messages.json by the build (tools/extension/locales.js): don\'t edit.',
+      '// Each message with its substitutions ($1, $2...), for translate() and translateHtml(); plural forms',
+      '// (`<base>_one`, `<base>_other`...) through their base, for plural().',
+      'declare namespace Nutin {',
+      '  interface Messages {',
+      '    "ext_name": [];',
+      '    "greeting": [name: string | number];',
+      '    "step_one": [];',
+      '    "ui_locale": [];',
+      '  }',
+      '  interface PluralMessages {',
+      '    "items": [count: string | number, where: string | number];',
+      '  }',
+      '}',
+      '',
+    ].join('\n'));
+  });
+
+  it('counts direct substitutions, and labels unnamed ones by number', () => {
+    const keys = generateKeys({
+      direct: { message: '$1 of $2, $$3' },
+      literal: { message: '$KEY$ then $2', placeholders: { key: { content: 'Ctrl' } } },
+      files_other: { message: 'Files' },
+    }, 'en');
+    expect(keys).toContain('"direct": [arg1: string | number, arg2: string | number];');
+    expect(keys).toContain('"literal": [arg1: string | number, arg2: string | number];');
+    expect(keys).toContain('"files": [count: string | number];');
+  });
+
+  it('writes empty interfaces as {}', () => {
+    expect(generateKeys({ ext_name: { message: 'Demo' } }, 'en')).toContain('  interface Messages {\n    "ext_name": [];\n  }\n  interface PluralMessages {}\n}');
+  });
+
+  it('marks its output as generated', () => {
+    expect(isGeneratedKeys(generateKeys(EN, 'en'))).toBe(true);
+    expect(isGeneratedKeys('declare namespace Nutin {}')).toBe(false);
+  });
+});
+{{/unless}}
+
+describe('readLocales and checkProjectLocales', () => {
+  let root;
+  const write = (file, content) => {
+    fs.mkdirSync(path.dirname(path.join(root, file)), { recursive: true });
+    fs.writeFileSync(path.join(root, file), typeof content === 'string' ? content : JSON.stringify(content));
+  };
+  const manifest = (extra = {}) => write('src/extension/manifest.json', { manifest_version: 3, name: 'demo', ...extra });
+
+  beforeEach(() => {
+    root = fs.mkdtempSync(path.join(os.tmpdir(), 'nutin-locales-'));
+  });
+
+  afterEach(() => {
+    fs.rmSync(root, { recursive: true, force: true });
+  });
+
+  it('reads each locale, and reports folders without a valid messages.json', () => {
+    write('public/_locales/en/messages.json', EN);
+    write('public/_locales/fr/messages.json', '{ nope');
+    fs.mkdirSync(path.join(root, 'public/_locales/de'), { recursive: true });
+    const { locales, errors } = readLocales(path.join(root, 'public/_locales'));
+    expect(Object.keys(locales)).toEqual(['en']);
+    expect(errors.length).toBe(2);
+    expect(errors.join('\n')).toContain('_locales/de/ has no messages.json');
+    expect(errors.join('\n')).toContain('_locales/fr/messages.json isn\'t valid JSON');
+  });
+
+  it('checks nothing without a default_locale', () => {
+    manifest();
+    expect(checkProjectLocales({ root })).toEqual({ errors: [], warnings: [], locales: [] });
+  });
+
+  it('refuses _locales/ without a default_locale', () => {
+    manifest();
+    write('public/_locales/en/messages.json', EN);
+    expect(checkProjectLocales({ root }).errors[0]).toContain('has no "default_locale"');
+  });
+
+  it('warns about gaps, and fails on them when strict', () => {
+    manifest({ default_locale: 'en' });
+    write('public/_locales/en/messages.json', EN);
+    const { ext_name, ...fr } = FR;
+    write('public/_locales/fr/messages.json', fr);
+    expect(checkProjectLocales({ root })).toEqual({ errors: [], warnings: ['fr: "ext_name" is missing'], locales: ['en', 'fr'] });
+    expect(checkProjectLocales({ root, strict: true })).toEqual({ errors: ['fr: "ext_name" is missing'], warnings: [], locales: ['en', 'fr'] });
+  });
+{{#unless (eq lang "js")}}
+
+  it('writes the typed keys, and removes them once the extension isn\'t translated', () => {
+    const keysFile = path.join(root, 'src/app/messages.d.ts');
+    manifest({ default_locale: 'en' });
+    write('public/_locales/en/messages.json', EN);
+    checkProjectLocales({ root });
+    expect(fs.readFileSync(keysFile, 'utf-8')).toBe(generateKeys(EN, 'en'));
+
+    manifest();
+    fs.rmSync(path.join(root, 'public/_locales'), { recursive: true });
+    checkProjectLocales({ root });
+    expect(fs.existsSync(keysFile)).toBe(false);
+  });
+
+  it('leaves a messages.d.ts of the project\'s own, and refuses to replace it', () => {
+    const own = 'declare namespace Nutin {}\n';
+    manifest();
+    write('src/app/messages.d.ts', own);
+    checkProjectLocales({ root });
+    expect(fs.readFileSync(path.join(root, 'src/app/messages.d.ts'), 'utf-8')).toBe(own);
+
+    manifest({ default_locale: 'en' });
+    write('public/_locales/en/messages.json', EN);
+    expect(checkProjectLocales({ root }).errors).toEqual(['src/app/messages.d.ts isn\'t the build\'s: rename it, the build writes the typed message keys there']);
+    expect(fs.readFileSync(path.join(root, 'src/app/messages.d.ts'), 'utf-8')).toBe(own);
+  });
+{{/unless}}
+});

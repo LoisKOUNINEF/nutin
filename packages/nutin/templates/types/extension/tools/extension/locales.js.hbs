@@ -1,0 +1,228 @@
+import fs from 'fs';
+import path from 'path';
+
+// public/_locales/: the extension's translations, which chrome.i18n reads (see
+// src/core/services/messages). Checked against the manifest's "default_locale" by the build
+// (lenient: key gaps are warnings) and by check:locales and validate:extension (strict).
+{{#unless (eq lang "js")}}
+// Also the source of src/app/messages.d.ts, the typed keys of translate() and plural().
+{{/unless}}
+
+export const MANIFEST_FILE = path.join('src', 'extension', 'manifest.json');
+export const LOCALES_DIR = path.join('public', '_locales');
+{{#unless (eq lang "js")}}
+export const KEYS_FILE = path.join('src', 'app', 'messages.d.ts');
+const KEYS_HEADER = '// Generated from public/_locales/';
+{{/unless}}
+
+// Intl.PluralRules' categories: `<base>_<category>` is a plural form of `<base>` when `<base>_other` exists.
+const PLURAL_FORM = /^(.+)_(zero|one|two|few|many|other)$/;
+const VALID_NAME = /^[A-Za-z0-9_]+$/;
+// In a message: $$ (a literal $), $NAME$ (a placeholder) or $1-$9 (a substitution, used directly).
+const MESSAGE_TOKEN = /\$\$|\$(\w+)\$|\$([1-9])/g;
+const SUBSTITUTION = /\$([1-9])/g;
+
+// The plural bases of a messages file: the keys ending in _other, minus the suffix.
+export function pluralBases(messages) {
+  return Object.keys(messages)
+    .map((key) => PLURAL_FORM.exec(key))
+    .filter((match) => match?.[2] === 'other')
+    .map((match) => match[1]);
+}
+
+// `<base>` when `key` is a plural form of one of `bases`, else null.
+function pluralBaseOf(key, bases) {
+  const form = PLURAL_FORM.exec(key);
+  return form && bases.has(form[1]) ? form[1] : null;
+}
+
+// The language tag a locale folder stands for: pt_BR → pt-br (compared case-insensitively).
+const tagOf = (locale) => locale.replace('_', '-').toLowerCase();
+
+// What's wrong with one messages file on its own.
+function checkFile(locale, messages) {
+  const errors = [];
+  const seen = new Map();
+
+  for (const [key, entry] of Object.entries(messages)) {
+    const where = `${locale}: "${key}"`;
+    if (!VALID_NAME.test(key)) errors.push(`${where} isn't a valid name (letters, digits and _ only)`);
+    const lower = key.toLowerCase();
+    if (seen.has(lower)) errors.push(`${where} differs only in case from "${seen.get(lower)}" (browsers compare names case-insensitively)`);
+    seen.set(lower, key);
+
+    if (typeof entry?.message !== 'string') {
+      errors.push(`${where} has no "message" string`);
+      continue;
+    }
+    const declared = new Set(Object.keys(entry.placeholders ?? {}).map((name) => name.toLowerCase()));
+    for (const [, name] of entry.message.matchAll(MESSAGE_TOKEN)) {
+      if (name && !declared.has(name.toLowerCase())) errors.push(`${where} uses $${name}$, which it doesn't declare`);
+    }
+  }
+  return errors;
+}
+
+const placeholderNames = (entry) => Object.keys(entry?.placeholders ?? {}).map((name) => name.toLowerCase()).sort().join(', ');
+
+/**
+ * Every problem with a set of locales ({ en: messages, fr: messages, ... }), compared with the
+ * default one. `errors` break the extension or its types; `gaps` are keys a locale lacks or has
+ * on its own: the browser falls back to the default locale key by key, so they only fail the
+ * strict checks.
+ */
+export function checkLocaleSet(locales, defaultLocale) {
+  const errors = [];
+  const gaps = [];
+  const reference = locales[defaultLocale];
+  if (!reference) return { errors: [`_locales/${defaultLocale}/messages.json is missing (the manifest's default_locale)`], gaps };
+
+  const bases = new Set(pluralBases(reference));
+  // Plural forms other than _other may differ: each language has its own categories.
+  const isOptionalForm = (key) => {
+    const form = PLURAL_FORM.exec(key);
+    return Boolean(form && form[2] !== 'other' && bases.has(form[1]));
+  };
+
+  for (const [locale, messages] of Object.entries(locales)) {
+    errors.push(...checkFile(locale, messages));
+
+    // Each file names its own language: a locale without it would read the default locale's.
+    if ('ui_locale' in reference) {
+      const tag = messages.ui_locale?.message;
+      if (tag === undefined) errors.push(`${locale}: "ui_locale" is missing (its language tag, "${locale.replace('_', '-')}")`);
+      else if (tagOf(tag) !== tagOf(locale)) errors.push(`${locale}: "ui_locale" is "${tag}", not its folder's language ("${locale.replace('_', '-')}")`);
+    }
+    if (locale === defaultLocale) continue;
+
+    Object.keys(reference)
+      .filter((key) => key !== 'ui_locale' && !(key in messages) && !isOptionalForm(key))
+      .forEach((key) => gaps.push(`${locale}: "${key}" is missing`));
+    Object.keys(messages)
+      .filter((key) => !(key in reference) && !isOptionalForm(key))
+      .forEach((key) => gaps.push(`${locale}: "${key}" isn't in ${defaultLocale}`));
+    Object.keys(messages)
+      .filter((key) => key in reference && placeholderNames(messages[key]) !== placeholderNames(reference[key]))
+      .forEach((key) => errors.push(`${locale}: "${key}" has placeholders (${placeholderNames(messages[key])}), ${defaultLocale} has (${placeholderNames(reference[key])})`));
+  }
+  return { errors, gaps };
+}
+
+/**
+ * public/_locales/ (or a package's _locales/) as { locales: { locale: messages }, errors }: a
+ * folder without messages.json, or with invalid JSON, is an error.
+ */
+export function readLocales(dir) {
+  const locales = {};
+  const errors = [];
+  if (!fs.existsSync(dir)) return { locales, errors };
+  for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+    if (!entry.isDirectory()) continue;
+    const file = path.join(dir, entry.name, 'messages.json');
+    if (!fs.existsSync(file)) {
+      errors.push(`_locales/${entry.name}/ has no messages.json`);
+      continue;
+    }
+    try {
+      locales[entry.name] = JSON.parse(fs.readFileSync(file, 'utf-8'));
+    } catch (err) {
+      errors.push(`_locales/${entry.name}/messages.json isn't valid JSON: ${err.message}`);
+    }
+  }
+  return { locales, errors };
+}
+{{#unless (eq lang "js")}}
+
+// The substitutions a message takes: $1... in its placeholders' contents and in its text.
+// [label, ...] by number, labelled with the placeholder whose content is exactly `$n`.
+function substitutionsOf(entry) {
+  const placeholders = Object.entries(entry?.placeholders ?? {});
+  const used = [
+    ...placeholders.flatMap(([, { content }]) => [...String(content ?? '').matchAll(SUBSTITUTION)]),
+    ...[...String(entry?.message ?? '').replace(/\$\$/g, '').matchAll(SUBSTITUTION)],
+  ].map((match) => Number(match[1]));
+  const count = Math.max(0, ...used);
+  return Array.from({ length: count }, (_, index) => {
+    const named = placeholders.find(([, { content }]) => content === `$${index + 1}`);
+    return named && /^[A-Za-z_]\w*$/.test(named[0]) ? named[0].toLowerCase() : `arg${index + 1}`;
+  });
+}
+
+// A tuple type: [name: string | number, ...], each label once.
+function tupleOf(labels) {
+  return `[${labels.map((label, index) => `${labels.indexOf(label) === index ? label : `arg${index + 1}`}: string | number`).join(', ')}]`;
+}
+
+// The source of src/app/messages.d.ts for the default locale's messages.
+export function generateKeys(messages, defaultLocale) {
+  const bases = new Set(pluralBases(messages));
+  const plain = Object.keys(messages).filter((key) => !pluralBaseOf(key, bases)).sort();
+  const plurals = [...bases].sort().map((base) => {
+    // The count is $1, whether or not a form shows it.
+    const forms = Object.keys(messages).filter((key) => pluralBaseOf(key, bases) === base).map((key) => substitutionsOf(messages[key]));
+    const labels = forms.reduce((longest, form) => (form.length > longest.length ? form : longest), []);
+    return [base, labels.length ? labels : ['count']];
+  });
+  const members = (entries) => (entries.length
+    ? `{${entries.map(([key, labels]) => `\n    ${JSON.stringify(key)}: ${tupleOf(labels)};`).join('')}\n  }`
+    : '{}');
+  return [
+    `${KEYS_HEADER}${defaultLocale}/messages.json by the build (tools/extension/locales.js): don't edit.`,
+    '// Each message with its substitutions ($1, $2...), for translate() and translateHtml(); plural forms',
+    '// (`<base>_one`, `<base>_other`...) through their base, for plural().',
+    'declare namespace Nutin {',
+    `  interface Messages ${members(plain.map((key) => [key, substitutionsOf(messages[key])]))}`,
+    `  interface PluralMessages ${members(plurals)}`,
+    '}',
+    '',
+  ].join('\n');
+}
+
+// Whether src/app/messages.d.ts is the build's (not a file of the project's own).
+export const isGeneratedKeys = (source) => source.startsWith(KEYS_HEADER);
+{{/unless}}
+
+/**
+ * Checks public/_locales/ against src/extension/manifest.json{{#unless (eq lang "js")}} and writes src/app/messages.d.ts{{/unless}}.
+ * `strict`: gaps are errors too. Returns { errors, warnings, locales } (locales: the checked ones).
+ * Without "default_locale" the extension isn't translated: nothing to check{{#unless (eq lang "js")}}, and a generated
+ * messages.d.ts left from before is removed{{/unless}}.
+ */
+export function checkProjectLocales({ strict = false, root = process.cwd() } = {}) {
+  const manifest = JSON.parse(fs.readFileSync(path.join(root, MANIFEST_FILE), 'utf-8'));
+  const defaultLocale = manifest.default_locale;
+  const dir = path.join(root, LOCALES_DIR);
+{{#unless (eq lang "js")}}
+  const keysFile = path.join(root, KEYS_FILE);
+  const current = fs.existsSync(keysFile) ? fs.readFileSync(keysFile, 'utf-8') : null;
+{{/unless}}
+
+  if (!defaultLocale) {
+{{#unless (eq lang "js")}}
+    if (current !== null && isGeneratedKeys(current)) fs.rmSync(keysFile);
+{{/unless}}
+    // Browsers refuse an extension with _locales/ and no default_locale.
+    const errors = fs.existsSync(dir) ? ['public/_locales/ is there, but src/extension/manifest.json has no "default_locale"'] : [];
+    return { errors, warnings: [], locales: [] };
+  }
+
+  const read = readLocales(dir);
+  const { errors, gaps } = checkLocaleSet(read.locales, defaultLocale);
+{{#unless (eq lang "js")}}
+  const reference = read.locales[defaultLocale];
+  if (current !== null && !isGeneratedKeys(current)) {
+    errors.push(`${KEYS_FILE.split(path.sep).join('/')} isn't the build's: rename it, the build writes the typed message keys there`);
+  } else if (reference) {
+    const source = generateKeys(reference, defaultLocale);
+    if (current !== source) {
+      fs.mkdirSync(path.dirname(keysFile), { recursive: true });
+      fs.writeFileSync(keysFile, source);
+    }
+  }
+{{/unless}}
+  return {
+    errors: [...read.errors, ...errors, ...(strict ? gaps : [])],
+    warnings: strict ? [] : gaps,
+    locales: Object.keys(read.locales).sort(),
+  };
+}

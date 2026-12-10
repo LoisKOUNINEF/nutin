@@ -4,6 +4,11 @@
 
 ### Changes
 
+- **Browser extensions:** translated text through `public/_locales/` and `chrome.i18n`, when the manifest has a `default_locale`.
+    - Core exports `translate(key, ...substitutions)`, `translateHtml()`, `plural(base, count, ...)`, `joinList()` and `applyDocumentLocale()`.
+    - The build generates `src/app/messages.d.ts` from the default locale: keys are typed, and so is the number of substitutions each message takes.
+    - The build checks `public/_locales/` against the default locale: names, placeholders, `ui_locale`. The new `check:locales` script and `validate:extension` fail on it.
+    - New extensions start translated (`public/_locales/en/messages.json`, a `__MSG_` manifest). See [Removing translation](https://nutin.dev/docs/cli/create-a-browser-extension#removing-translation)
 - **testin-nutin:** optional setup files for the app's own tests (`includeApp`). `testinNutin.setup: 'src/app/testing/setup.js'` (or an array) is imported before the test files. Its exported `beforeEach`/`afterEach` run around every `src/app` test, outside the suite's own hooks.
 
 ### Fixes

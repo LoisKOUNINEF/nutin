@@ -1,3 +1,4 @@
+import { applyDocumentLocale } from '../core/index.js';
 import { AppComponent } from './components/app/app.component.js';
 
 // The extension page has no router: it only ever shows index.html (as chrome-extension://<id>/index.html,
@@ -14,5 +15,8 @@ class App {
 }
 
 document.addEventListener('DOMContentLoaded', () => {
+  // <html lang> and dir from public/_locales/ (the browser's language, else the manifest's
+  // default_locale), before the first render reads them.
+  applyDocumentLocale();
   new App();
 });
