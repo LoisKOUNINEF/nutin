@@ -8,7 +8,7 @@ ogImage: /assets/images/og-covers/og-cover-tutorial.jpg
 ## Generate the service
 
 ```bash
-npm run generate service services/task
+<pm> run generate service services/task
 # Creates src/app/services/task/task.service.ts
 ```
 

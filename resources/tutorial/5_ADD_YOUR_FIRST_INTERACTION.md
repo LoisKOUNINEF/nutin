@@ -36,7 +36,7 @@ class TaskService extends Service<TaskService> {
 ## Generate the component
 
 ```bash
-npm run generate component components/new-task
+<pm> run generate component components/new-task
 # Creates src/app/components/new-task/new-task.component.ts|html|scss
 ```
 

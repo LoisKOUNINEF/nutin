@@ -20,7 +20,7 @@ export class TaskService extends Service<TaskService> {
 ## Generate the component
 
 ```bash
-npm run generate component components/task-action
+<pm> run generate component components/task-action
 # Creates src/app/components/task-action/task-action.component.ts|html|scss
 ```
 
