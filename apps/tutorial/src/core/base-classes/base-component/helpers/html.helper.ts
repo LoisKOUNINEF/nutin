@@ -24,7 +24,7 @@ export class SafeHtml {
   }
 }
 
-type Context = 'text' | 'tag' | 'attr-doublequoted' | 'attr-singlequoted' | 'attr-unquoted-start' | 'attr-unquoted' | 'rcdata';
+type Context = 'text' | 'tag-open' | 'tag' | 'attr-doublequoted' | 'attr-singlequoted' | 'attr-unquoted-start' | 'attr-unquoted' | 'rcdata';
 
 // Elements whose content is text: markup in them is never parsed as elements.
 const RCDATA_TAGS = new Set(['textarea', 'title']);
@@ -59,12 +59,19 @@ export function html(strings: TemplateStringsArray, ...values: unknown[]): SafeH
     for (const ch of chunk) {
       switch (ctx) {
         case 'text':
-          if (ch === '<') {
-            ctx = 'tag';
-            tagName = '';
-            inTagName = true;
-            attrName = '';
+          if (ch === '<') ctx = 'tag-open';
+          break;
+        // As in the HTML tokenizer, `<` starts a tag only before a letter, `/`, `!` or `?`:
+        // `1 < 2` and `x <= y` stay text.
+        case 'tag-open':
+          if (!/[a-z/!?]/i.test(ch)) {
+            if (ch !== '<') ctx = 'text';
+            break;
           }
+          ctx = 'tag';
+          tagName = ch.toLowerCase();
+          inTagName = true;
+          attrName = '';
           break;
         case 'tag':
           if (ch === '>') {
@@ -144,6 +151,12 @@ export function html(strings: TemplateStringsArray, ...values: unknown[]): SafeH
   scan(out);
   for (let i = 0; i < values.length; i++) {
     const value = values[i];
+    if (ctx === 'tag-open') {
+      // `<${x}`: data must never start a tag (a tag name, then attributes the render sanitizer
+      // doesn't see at 'trusted'). The `<` is text, as it is before anything but a letter, `/`, `!` or `?`.
+      out = `${out.slice(0, -1)}&lt;`;
+      ctx = 'text';
+    }
     const current = ctx;
     const inAttr = current.startsWith('attr');
     const fillsOptional = (value === null || value === undefined) && inAttr && OPTIONAL_VALUE.test(out);

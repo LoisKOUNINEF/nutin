@@ -100,6 +100,102 @@ describe('executeQueue', () => {
 });
 
 describe('test globals', () => {
+  // The setup files' hooks (testinNutin.setup), around the src/app tests.
+  const APP_FILE = 'src/app/a.test.js';
+  const runWithSetup = (tests, setupHooks) => executeQueue({ queue: queueOf(tests), windowPerSuite: false, setupHooks });
+  const logging = (calls) => [
+    { beforeEach: () => calls.push('setup before 1'), afterEach: () => calls.push('setup after 1') },
+    {
+      beforeEach: async () => { await flushPromises(); calls.push('setup before 2'); },
+      afterEach: async () => { await flushPromises(); calls.push('setup after 2'); },
+    },
+  ];
+
+  it('runs the setup hooks around an src/app test, outside its suite\'s hooks', async () => {
+    const calls = [];
+    const hooks = { beforeEach: () => calls.push('suite before'), afterEach: () => calls.push('suite after') };
+    const outcome = await runWithSetup([
+      { suiteName: 'S', testName: 'a', file: APP_FILE, hooks, testFn: () => calls.push('test') },
+    ], logging(calls));
+    expect(calls).toEqual(['setup before 1', 'setup before 2', 'suite before', 'test', 'suite after', 'setup after 2', 'setup after 1']);
+    expect(statuses(outcome)).toEqual(['a:passed']);
+  });
+
+  it('runs no setup hook around a framework or tools test', async () => {
+    const calls = [];
+    await runWithSetup([
+      { suiteName: 'S', testName: 'core', file: 'src/core/a.test.js', testFn: () => calls.push('core') },
+      { suiteName: 'T', testName: 'tools', file: 'tools/a.test.js', testFn: () => calls.push('tools') },
+    ], logging(calls));
+    expect(calls).toEqual(['core', 'tools']);
+  });
+
+  it('runs no setup hook around a skipped or todo test', async () => {
+    const calls = [];
+    await runWithSetup([
+      { suiteName: 'S', testName: 'a', file: APP_FILE, isSkipped: true },
+      { suiteName: 'S', testName: 'b', file: APP_FILE, isTodo: true },
+    ], logging(calls));
+    expect(calls).toEqual([]);
+  });
+
+  it('fails the test without running it when a setup beforeEach throws, and runs only the afterEach hooks it reached', async () => {
+    const calls = [];
+    const outcome = await runWithSetup([
+      {
+        suiteName: 'S', testName: 'a', file: APP_FILE, testFn: () => calls.push('test'),
+        hooks: { beforeEach: () => calls.push('suite before'), afterEach: () => calls.push('suite after') },
+      },
+    ], [
+      { beforeEach: () => calls.push('setup before 1'), afterEach: () => calls.push('setup after 1') },
+      { beforeEach: () => { throw new Error('setup broke'); }, afterEach: () => calls.push('setup after 2') },
+      { beforeEach: () => calls.push('setup before 3'), afterEach: () => calls.push('setup after 3') },
+    ]);
+    // The second file's afterEach undoes what its beforeEach did before throwing; the third file
+    // and the suite never set up, so they have nothing to undo.
+    expect(calls).toEqual(['setup before 1', 'setup after 2', 'setup after 1']);
+    expect(statuses(outcome)).toEqual(['a:failed']);
+    expect(outcome.results[0].error).toContain('setup broke');
+  });
+
+  it('still runs the suite\'s afterEach when its own beforeEach throws', async () => {
+    const calls = [];
+    const outcome = await runWithSetup([
+      {
+        suiteName: 'S', testName: 'a', file: APP_FILE, testFn: () => calls.push('test'),
+        hooks: { beforeEach: () => { throw new Error('suite broke'); }, afterEach: () => calls.push('suite after') },
+      },
+    ], logging(calls));
+    expect(calls).toEqual(['setup before 1', 'setup before 2', 'suite after', 'setup after 2', 'setup after 1']);
+    expect(statuses(outcome)).toEqual(['a:failed']);
+  });
+
+  it('runs a setup file\'s afterEach without a beforeEach, and the suite\'s beforeAll outside the setup hooks', async () => {
+    const calls = [];
+    await runWithSetup([
+      {
+        suiteName: 'S', testName: 'a', file: APP_FILE, testFn: () => calls.push('test'),
+        hooks: { beforeAll: () => calls.push('suite beforeAll'), afterAll: () => calls.push('suite afterAll') },
+      },
+    ], [{ afterEach: () => calls.push('setup after') }]);
+    expect(calls).toEqual(['suite beforeAll', 'test', 'setup after', 'suite afterAll']);
+  });
+
+  it('reports a failing setup afterEach, and still runs the others', async () => {
+    const calls = [];
+    const outcome = await runWithSetup([
+      { suiteName: 'S', testName: 'a', file: APP_FILE, testFn: () => calls.push('test') },
+      { suiteName: 'S', testName: 'b', file: APP_FILE, testFn: () => calls.push('test b') },
+    ], [
+      { afterEach: () => calls.push('setup after') },
+      { afterEach: () => { throw new Error('undo broke'); } },
+    ]);
+    expect(calls).toEqual(['test', 'setup after', 'test b', 'setup after']);
+    expect(statuses(outcome)).toEqual(['a:passed', 'a (setup afterEach):failed', 'b:passed', 'b (setup afterEach):failed']);
+    expect(outcome.results[1].error).toContain('undo broke');
+    expect([outcome.passed, outcome.failed]).toEqual([2, 2]);
+  });
+
   it('test is it, with its skip, only and todo', () => {
     expect(test).toBe(it);
     expect(typeof test.skip).toBe('function');

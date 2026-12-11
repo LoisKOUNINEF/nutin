@@ -11,3 +11,4 @@ export * from './coverage/collect-coverage.js';
 export * from './coverage/compute-coverage.js';
 export * from './coverage/write-uncovered-report.js';
 export * from './coverage/write-summary-report.js';
+export * from './setup-files.js';

@@ -20,9 +20,11 @@ const emptyRun = () => ({ results: [], todo: 0, skipped: 0, passed: 0, failed: 0
  * coverageDirs: the dirs whose coverage the workers collect, or null for none.
  * loadTimeout: ms a worker may take to import its file; past it, it's stopped and its file
  * reported as one that failed to load.
+ * setupFilesOf(file): the testinNutin.setup files a file's worker imports before it (see
+ * setup-files.js): none by default.
  */
-export function startIsolatedFiles(files, { coverageDirs = null, loadTimeout = LOAD_TIMEOUT } = {}) {
-  const workers = files.map((file) => startWorker(file, coverageDirs, loadTimeout));
+export function startIsolatedFiles(files, { coverageDirs = null, loadTimeout = LOAD_TIMEOUT, setupFilesOf = () => [] } = {}) {
+  const workers = files.map((file) => startWorker(file, coverageDirs, loadTimeout, setupFilesOf(file)));
 
   return {
     loaded: Promise.all(workers.map((worker) => worker.loaded)),
@@ -30,11 +32,11 @@ export function startIsolatedFiles(files, { coverageDirs = null, loadTimeout = L
   };
 }
 
-function startWorker(file, coverageDirs, loadTimeout) {
+function startWorker(file, coverageDirs, loadTimeout, setupFiles) {
   const displayFile = path.relative(process.cwd(), file);
   // Forwarded so that --verbose applies in the worker too.
   const worker = new Worker(WORKER_ENTRY, {
-    workerData: { file, coverageDirs },
+    workerData: { file, coverageDirs, setupFiles },
     argv: process.argv.slice(2),
   });
 

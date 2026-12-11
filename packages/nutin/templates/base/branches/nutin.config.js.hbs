@@ -8,7 +8,7 @@ export default {
   generateSEOFiles: false, // Generate per-route HTML, robots.txt and sitemap.xml; configure SEO data in config/seo.json
 {{/if}}
 {{#if widget}}
-  trustedTypes: true,      // Parse HTML through a Trusted Types policy named "{{widgetTag}}": a host page whose CSP has `require-trusted-types-for 'script'`
+  trustedTypes: true,      // Parse HTML through a Trusted Types policy named "{{widgetTag}}": a host page whose CSP has `require-trusted-types-for 'script'` lists it in `trusted-types`
 {{else}}
   trustedTypes: false,     // Parse HTML through a Trusted Types policy named "nutin", for a CSP with `require-trusted-types-for 'script'`. An array also turns it on, and adds the page's other policies to the Docker CSP
 {{/if}}

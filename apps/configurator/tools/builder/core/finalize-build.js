@@ -9,6 +9,7 @@ function finalizeBuild() {
   if (builderConfig.isProd) removeFoldersAfterBundle();
   if (builderConfig.isProd) removeNutinConfig();
   writeBuildStamp();
+  writeWidgetModes();
   replaceDir(PATHS.temp, PATHS.build);
 }
 
@@ -16,6 +17,13 @@ function finalizeBuild() {
 // Outside dist/src, so it's never served.
 function writeBuildStamp() {
   fs.writeFileSync(path.join(PATHS.temp, '.build-time'), `${new Date().toISOString()}\n`);
+}
+
+// dist/.widget-modes.json: the "widget.encapsulation" modes this build wrote a bundle for. validate:widget
+// compares them with nutin.config.js, so a build from before a change of modes isn't released as it is.
+// Outside dist/src, so it's never served.
+function writeWidgetModes() {
+  fs.writeFileSync(path.join(PATHS.temp, '.widget-modes.json'), `${JSON.stringify(builderConfig.widget.modes)}\n`);
 }
 
 // Only used during the build: compile-ts's tsconfig, merge-templates' template map.

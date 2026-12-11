@@ -42,14 +42,22 @@ runScript(path.join(scriptsDir, 'html-templates', 'process-html-templates.js'), 
 runScript(path.join(scriptsDir, 'app', 'compile-ts.js'), 'Compiling TypeScript...');
 runScript(path.join(scriptsDir, 'html-templates', 'minify-templates.js'), 'Minifying HTML templates...');
 
-runScript(path.join(scriptsDir, 'styles', 'sass.js'), 'Compiling styles...');
-if (builderConfig.tailwind) runScript(path.join(scriptsDir, 'styles', 'tailwind.js'), 'Compiling Tailwind CSS...');
-runScript(path.join(scriptsDir, 'widget', 'check-widget-css.js'), 'Checking widget styles...');
-
-runScript(path.join(scriptsDir, 'prod-bundle', 'esbuild.js'), 'Running esbuild...');
+// One pass per mode in nutin.config.js "widget.encapsulation", light first: each one compiles the
+// styles for its mode and bundles them (widget.js, and widget.shadow.js with both modes).
+const { modes } = builderConfig.widget;
+for (const mode of modes) {
+  // Read by builder.config.js in each step (runScript forwards the env).
+  process.env.NUTIN_WIDGET_MODE = mode;
+  const label = modes.length > 1 ? ` (${mode} DOM)` : '';
+  runScript(path.join(scriptsDir, 'styles', 'sass.js'), `Compiling styles${label}...`);
+  if (builderConfig.tailwind) runScript(path.join(scriptsDir, 'styles', 'tailwind.js'), `Compiling Tailwind CSS${label}...`);
+  runScript(path.join(scriptsDir, 'widget', 'check-widget-css.js'), `Checking widget styles${label}...`);
+  runScript(path.join(scriptsDir, 'prod-bundle', 'esbuild.js'), `Running esbuild${label}...`);
+}
+delete process.env.NUTIN_WIDGET_MODE;
 
 if (builderConfig.isProd) {
-  // widget.js keeps its name: host pages link to it.
+  // widget.js (and widget.shadow.js) keep their names: host pages link to them.
   runScript(path.join(scriptsDir, 'prod-bundle', 'compress-files.js'), 'Compressing files...');
 }
 

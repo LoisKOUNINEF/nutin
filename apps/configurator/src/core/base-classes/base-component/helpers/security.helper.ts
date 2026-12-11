@@ -16,7 +16,10 @@ function trustedHtml(markup: string): string {
   return (trustedPolicy ? trustedPolicy.createHTML(markup) : markup) as string;
 }
 
-const STRIPPED_TAGS = new Set(['script', 'style', 'link', 'base', 'meta']);
+// noscript: the inert <template> document has no scripting, so its content parses as elements,
+// while a page with scripting reads it as raw text up to the first </noscript>. Its content never
+// shows with scripting on anyway.
+const STRIPPED_TAGS = new Set(['script', 'style', 'link', 'base', 'meta', 'noscript']);
 const STRICT_STRIPPED_TAGS = new Set(['iframe', 'object', 'embed', 'frame']);
 
 // A data: document in a frame runs its own scripts (opaque origin): only allowed at 'trusted'.
@@ -45,6 +48,12 @@ const BINDING_ATTRS = [
 
 // SVG <animate>/<set> can rewrite an attribute after sanitization: drop those targeting a URL attribute.
 const ATTR_ANIMATION_TAGS = new Set(['animate', 'set']);
+
+// An attribute value holding a raw-text closing tag is inert text once parsed, but if the cleaned
+// DOM is serialized without escaping `<` (linkedom in SEO prerendering, older browsers) and parsed
+// again inside a <noscript>/<style>/… context, it ends that element and the rest becomes markup.
+// Dropping such values protects any reparse, whatever the serializer escapes.
+const CLOSES_RAW_TEXT = /<\/(?:script|style|title|textarea|xmp|iframe|noembed|noframes|noscript|plaintext)\b/i;
 
 // javascript: is stripped from 'normal' up; data: only under 'strict' (data: images are legitimate).
 const SCRIPT_URL_SCHEME = /^javascript:/i;
@@ -224,6 +233,7 @@ function parseInContext(source: string, parent: Node | null): ParentNode {
 function isAllowedRawAttribute(name: string, value: string): boolean {
   if (!/^[a-z_:][-a-z0-9_:.]*$/.test(name)) return false;
   if (name.startsWith('on') || name === 'srcdoc' || BINDING_ATTRS.includes(name)) return false;
+  if (CLOSES_RAW_TEXT.test(value)) return false;
   return !isScriptUrl(name, value);
 }
 
@@ -249,6 +259,7 @@ function sanitizeNode(root: ParentNode, trustLevel: Nutin.TrustLevel): void {
       const name = attr.name.toLowerCase();
       // srcdoc is parsed as a same-origin document: escaped markup in it is decoded and runs.
       if ((name.startsWith('on') || name === 'srcdoc')
+        || CLOSES_RAW_TEXT.test(attr.value)
         || (URL_ATTRS.has(name) && isDangerousUrl(attr.value, trustLevel))
         || (FRAME_TAGS.has(tag) && FRAME_URL_ATTRS.has(name) && isDangerousUrl(attr.value, 'strict'))) {
         SafeDom.removeAttr(el, attr.name);
