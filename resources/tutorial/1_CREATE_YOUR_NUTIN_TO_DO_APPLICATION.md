@@ -15,7 +15,7 @@ We are going to build a basic CRUD application in the form of a to-do list.
 
 ## Install the CLI
 
-Nutin requires Node.js 24 or later. Supports npm, pnpm, yarn and bun.
+Nutin requires `Node.js` 24 or later. You can use `npm`, `pnpm`, `yarn` or `bun`.
 
 ```bash
 <pm> install -g @nutin/cli
@@ -31,8 +31,8 @@ nutin-new nutin-todo
 
 ```bash
 cd nutin-todo
-<pm> run serve # http://localhost:9090 - pass --port to change it
-# <pm> run dev: for watch mode
+<pm> run serve # http://localhost:9090. Pass --port to change it
+# <pm> run dev: watch mode
 ```
 
 ## Project structure
