@@ -120,3 +120,19 @@ AppHttpClient.addResponseInterceptor((response) => console.log('←', response.s
 ```
 
 The request interceptor fires once per call, right before `fetch`, with the final URL and request options (`options.headers` is a `Headers` object). The response interceptor fires right after `fetch` resolves, **before** error-status validation, so it sees failed (4xx/5xx) responses too. Each response interceptor gets its own `response.clone()`: reading its body doesn't consume the response the client parses.
+
+Both return a function that removes that interceptor. `AppHttpClient` is a singleton, so an interceptor added by a component or view stays after it's destroyed, and one more is added each time it's created again: remove it in `onBeforeDestroy()`.
+
+```ts
+export class ActivityView extends View {
+  #removeInterceptor = AppHttpClient.addRequestInterceptor((url) => console.log('→', url));
+
+  constructor() {
+    super({ template, viewName: 'activity' });
+  }
+
+  protected override onBeforeDestroy(): void {
+    this.#removeInterceptor();
+  }
+}
+```

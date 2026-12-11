@@ -60,11 +60,24 @@ export function getKeepableElements(registry: ChildRegistry): HTMLElement[] {
 }
 
 export function destroyChildren(registry: ChildRegistry): void {
-  registry.rebuilt.forEach(child => child.destroy());
-  registry.keepable.forEach(({ instance }) => instance.destroy());
+  const children = [...registry.rebuilt, ...Array.from(registry.keepable.values(), ({ instance }) => instance)];
   registry.rebuilt = [];
   registry.keepable.clear();
   registry.kept = [];
+  destroyEach(children);
+}
+
+// Every one is destroyed even if one's hook throws; the first error is rethrown after.
+function destroyEach(components: BaseComponent[]): void {
+  const errors: unknown[] = [];
+  components.forEach(component => {
+    try {
+      component.destroy();
+    } catch (error) {
+      errors.push(error);
+    }
+  });
+  if (errors.length) throw errors[0];
 }
 
 function matchPlaceholders(
@@ -114,14 +127,15 @@ function canKeep(previous: KeepableChild, config: KeepableComponentConfig): bool
 function destroyUnkept(registry: ChildRegistry, placements: Placement[]): void {
   const keptIds = new Set(placements.filter(({ kept }) => kept).map(({ id }) => id));
 
-  registry.rebuilt.forEach(child => child.destroy());
+  const unkept = registry.rebuilt;
   registry.rebuilt = [];
   registry.kept = [];
   registry.keepable.forEach((entry, id) => {
     if (keptIds.has(id)) return;
-    entry.instance.destroy();
+    unkept.push(entry.instance);
     registry.keepable.delete(id);
   });
+  destroyEach(unkept);
 }
 
 function keep({ config, placeholder, kept }: Placement, registry: ChildRegistry): void {
@@ -132,9 +146,14 @@ function keep({ config, placeholder, kept }: Placement, registry: ChildRegistry)
 
 function create({ config, placeholder, id }: Placement, registry: ChildRegistry): void {
   const child = config.factory(placeholder);
+  // Tracked before it renders: if its render() throws, the parent still destroys it.
+  // It becomes keepable only once rendered, so one that failed is recreated, never kept.
+  registry.rebuilt.push(child);
   child.render();
-  if (id === undefined) registry.rebuilt.push(child);
-  else registry.keepable.set(id, { instance: child, keepIf: config.keepIf });
+  if (id !== undefined) {
+    registry.rebuilt.splice(registry.rebuilt.indexOf(child), 1);
+    registry.keepable.set(id, { instance: child, keepIf: config.keepIf });
+  }
 }
 
 function shallowEqual(a: unknown, b: unknown): boolean {

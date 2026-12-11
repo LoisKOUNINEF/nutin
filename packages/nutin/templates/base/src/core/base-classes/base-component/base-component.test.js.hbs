@@ -270,6 +270,77 @@ describe('BaseComponent', () => {
     }
   });
 
+  it('a child whose render() threw is destroyed with its parent', () => {
+    class BrokenChild extends BaseComponent {
+      constructor(options) {
+        super(options);
+        this.listen('user-login', () => { this.received = true; });
+      }
+      generateTemplate() { throw new Error('bad child'); }
+    }
+    let child;
+    class Parent extends BaseComponent {
+      generateTemplate() { return '<div data-component="child"></div>'; }
+      registerChildren() {
+        return [{ selector: 'child', factory: (el) => { child = new BrokenChild({ mountTarget: el }); return child; } }];
+      }
+    }
+    const parent = new Parent({});
+    let error;
+    silenceConsole('error', () => {
+      try { parent.render(); } catch (err) { error = err; }
+    });
+    expect(error?.message).toBe('bad child');
+
+    parent.destroy();
+    AppEventBus.emit('user-login', {});
+
+    expect(child.isDestroyed).toBe(true);
+    expect(child.received).toBe(undefined);
+  });
+
+  it('a keepable child whose render() threw is recreated on the next render, not kept', () => {
+    const created = [];
+    class FlakyChild extends BaseComponent {
+      constructor(options, fail) {
+        super(options);
+        this.fail = fail;
+      }
+      generateTemplate() {
+        if (this.fail) throw new Error('flaky child');
+        return '<span>ok</span>';
+      }
+    }
+    class Parent extends BaseComponent {
+      generateTemplate() { return '<div data-component="child"></div>'; }
+      registerChildren() {
+        return [{
+          selector: 'child',
+          keep: 'same',
+          factory: (el) => {
+            const child = new FlakyChild({ mountTarget: el }, created.length === 0);
+            created.push(child);
+            return child;
+          },
+        }];
+      }
+    }
+    const parent = new Parent({});
+    let error;
+    silenceConsole('error', () => {
+      try { parent.render(); } catch (err) { error = err; }
+    });
+    expect(error?.message).toBe('flaky child');
+
+    parent.render();
+
+    expect(created.length).toBe(2);
+    expect(created[0].isDestroyed).toBe(true);
+    expect(parent.getElement().contains(created[1].getElement())).toBe(true);
+    parent.destroy();
+    expect(created[1].isDestroyed).toBe(true);
+  });
+
   it('isDestroyed is false until destroy() runs', () => {
     const component = new TestComponent();
     expect(component.isDestroyed).toBe(false);
@@ -317,6 +388,62 @@ describe('BaseComponent', () => {
 
     expect(component.calls.filter(c => c === 'onBeforeDestroy').length).toBe(1);
     expect(component.calls.filter(c => c === 'onAfterDestroy').length).toBe(1);
+  });
+
+  it('destroy() still releases the component when onBeforeDestroy() throws, then rethrows', () => {
+    class Child extends BaseComponent {}
+    class Failing extends BaseComponent {
+      generateTemplate() { return '<div data-component="child"></div><button data-event="click:_click">b</button>'; }
+      registerChildren() { return [{ selector: 'child', factory: (el) => { this.child = new Child({ mountTarget: el }); return this.child; } }]; }
+      _click() { this.clicks = (this.clicks ?? 0) + 1; }
+      onBeforeDestroy() { throw new Error('hook failed'); }
+      onAfterDestroy() { this.afterDestroy = true; }
+    }
+    const component = new Failing({});
+    component.render();
+    const button = component.getElement().querySelector('button');
+    let received = 0;
+    component.listen('user-login', () => { received++; });
+
+    expect(() => component.destroy()).toThrow('hook failed');
+
+    AppEventBus.emit('user-login', {});
+    button.click();
+    expect(received).toBe(0);
+    expect(component.clicks).toBe(undefined);
+    expect(component.getElement().isConnected).toBe(false);
+    expect(component.child.isDestroyed).toBe(true);
+    expect(component.afterDestroy).toBe(undefined);
+    expect(component.isDestroyed).toBe(true);
+    expect(() => component.destroy()).not.toThrow();
+  });
+
+  it('destroy() destroys every child when one child\'s onBeforeDestroy() throws, then rethrows its error', () => {
+    class Failing extends BaseComponent {
+      onBeforeDestroy() { throw new Error('child hook failed'); }
+    }
+    class Plain extends BaseComponent {}
+    class Parent extends BaseComponent {
+      generateTemplate() { return '<div data-component="a"></div><div data-component="b"></div>'; }
+      registerChildren() {
+        return [
+          { selector: 'a', factory: (el) => { this.failing = new Failing({ mountTarget: el }); return this.failing; } },
+          { selector: 'b', factory: (el) => { this.plain = new Plain({ mountTarget: el }); return this.plain; } },
+        ];
+      }
+    }
+    const parent = new Parent({});
+    parent.render();
+    let received = 0;
+    parent.plain.listen('user-login', () => { received++; });
+
+    expect(() => parent.destroy()).toThrow('child hook failed');
+
+    AppEventBus.emit('user-login', {});
+    expect(received).toBe(0);
+    expect(parent.failing.isDestroyed).toBe(true);
+    expect(parent.plain.isDestroyed).toBe(true);
+    expect(parent.getElement().isConnected).toBe(false);
   });
 
   it('listen() after destroy() is ignored with a warning and does not subscribe', () => {
