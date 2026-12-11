@@ -40,6 +40,7 @@ describe('HomeBuildComponent', () => {
       expect(ts).toContain('class HomeView extends View {');
       expect(code('html')[1]).toContain('<!-- views/home/home.view.html -->');
       expect(code('bash')[1]).toContain('npm run dev');
+      expect(code('bash')[1]).toContain('Pass -- --port');
     } finally {
       component.destroy();
     }
@@ -93,6 +94,8 @@ describe('HomeBuildComponent', () => {
       AppEventBus.emit('home:project', project({ packageManager: 'pnpm' }));
       expect(code('bash')[0].trim()).toBe('pnpm run generate component components/hello-world');
       expect(code('bash')[1]).toContain('pnpm run dev');
+      expect(code('bash')[1]).toContain('Pass --port');
+      expect(code('bash')[1]).not.toContain('-- --port');
 
       AppEventBus.emit('home:project', project({ type: 'extension', packageManager: 'bun' }));
       expect(code('bash')[0].trim()).toBe('bun run generate component components/hello-world');

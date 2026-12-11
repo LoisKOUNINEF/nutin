@@ -31,7 +31,7 @@ nutin-new nutin-todo
 
 ```bash
 cd nutin-todo
-<pm> run serve # http://localhost:9090. Pass --port to change it
+<pm> run serve # http://localhost:9090. Pass --port to change it (npm: -- --port)
 # <pm> run dev: watch mode
 ```
 

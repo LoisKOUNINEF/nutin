@@ -33,6 +33,11 @@ function listOf(names: readonly string[]): string {
   return names.length < 2 ? names.join('') : `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}`;
 }
 
+// npm passes a script its arguments only after `--`.
+function argsSeparator(state: ConfiguratorState): string {
+  return state.packageManager === 'npm' ? ' --' : '';
+}
+
 // Markdown and Tailwind need packages the project doesn't install at creation: the first build asks for them.
 function installNote(state: ConfiguratorState): string[] {
   const packages = [
@@ -40,7 +45,7 @@ function installNote(state: ConfiguratorState): string[] {
     ...(state.tailwind ? OPT_IN_PACKAGES.tailwind : []),
   ];
   if (packages.length === 0) return [];
-  return [`# The first build asks to install ${listOf(packages)}:\n# answer yes, or run "${state.packageManager} run build -- -y".`];
+  return [`# The first build asks to install ${listOf(packages)}:\n# answer yes, or run "${state.packageManager} run build${argsSeparator(state)} -y".`];
 }
 
 // The type's next steps: commands as they are, explanations as shell comments.

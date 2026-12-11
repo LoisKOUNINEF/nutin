@@ -30,7 +30,7 @@ export const INCOMPATIBLE_FEATURES: Record<ProjectType, Partial<Record<Feature, 
   },
 };
 
-// The packages a project's first build installs (it asks first, or `build -- -y` installs them without asking).
+// The packages a project's first build installs (it asks first, or `build -y` installs them without asking; npm needs `build -- -y`).
 // From the ensureDeps() calls in templates/features/markdown/.../generate-markdown-pages.js.hbs and
 // templates/base/branches/tools/builder/core/styles/tailwind.js.hbs.
 export const OPT_IN_PACKAGES = {

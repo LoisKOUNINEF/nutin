@@ -87,7 +87,7 @@ describe('build-commands', () => {
       SERVE(),
     ]);
     const both = buildCommands(state({ features: ['markdown'], tailwind: true, packageManager: 'pnpm' })).run;
-    expect(both[0]).toBe('# The first build asks to install marked, gray-matter, tailwindcss and @tailwindcss/cli:\n# answer yes, or run "pnpm run build -- -y".');
+    expect(both[0]).toBe('# The first build asks to install marked, gray-matter, tailwindcss and @tailwindcss/cli:\n# answer yes, or run "pnpm run build -y".');
     const widget = buildCommands(withType(state({ tailwind: true }), 'widget')).run;
     expect(widget.some((line) => line.includes('tailwindcss and @tailwindcss/cli'))).toBe(true);
     expect(buildCommands(state({ features: ['docker'] })).run.some((line) => line.includes('asks to install'))).toBe(false);
