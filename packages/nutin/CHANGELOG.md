@@ -1,5 +1,25 @@
 # Changelog
 
+## 3.3.0
+
+### Changes
+
+- **Browser extensions:** translated text through `public/_locales/` and `chrome.i18n`, when the manifest has a `default_locale`.
+    - Core exports `translate(key, ...substitutions)`, `translateHtml()`, `plural(base, count, ...)`, `joinList()` and `applyDocumentLocale()`.
+    - The build generates `src/app/messages.d.ts` from the default locale: keys are typed, and so is the number of substitutions each message takes. Types: `Nutin.MessageKey` / `Nutin.PluralBase`.
+    - The build checks `public/_locales/` against the default locale: names, placeholders, `ui_locale` (a language tag, `pt-BR`), the plural forms each language uses. The new `check:locales` script and `validate:extension` fail on it.
+    - New extensions start translated (`public/_locales/en/messages.json`, a `__MSG_` manifest). `nutin-update` doesn't add them to existing extensions. See [Removing translation](https://nutin.dev/docs/cli/create-a-browser-extension#removing-translation)
+- **testin-nutin:** optional setup files for the app's own tests (`includeApp`). `testinNutin.setup: 'src/app/testing/setup.js'` (or an array) is imported before the test files. Its exported `beforeEach`/`afterEach` run around every `src/app` test, outside the suite's own `beforeEach`/`afterEach` (its `beforeAll`/`afterAll` run outside them).
+- **HttpClient:** `addRequestInterceptor()` and `addResponseInterceptor()` return a closure function, like `EventBus` facades do. testin-nutin's `MockHttpClient` returns a no-op one.
+
+### Fixes
+
+- **`nutin-update`** merges `nutin.config.js` option by option. Line by line, a value you changed next to an option nutin added, or next to a comment it reworded, ended in conflict markers on almost every update. Now your values, the options you added and your own comments are kept, and nutin's new options and comments are added. Markers are left only where both changed the same option, or around lines that aren't single-line `key: value` options (such as a multi-line array).
+- **Sanitizer:** `<noscript>` is stripped, and so is an attribute whose value closes a raw-text element, from the `'normal'` trust level up. Both could turn sanitized `raw()` content into running markup once serialized and parsed again in older browsers. SEO prerendering gets a similar fix.
+- **`html`:** a `<` in a template's text that doesn't start a tag (`1 < 2`, `x <= y`) no longer turns the values after it into attributes.
+- **Components:** `destroy()` releases the component (listeners, `listen()` subscriptions, children, element) even when `onBeforeDestroy()` throws, and a child whose hook throws no longer keeps its siblings alive. The error is still thrown.
+- **Components:** a child component whose `render()` throws is destroyed with its parent (before, its `listen()` subscriptions outlived it).
+
 ## 3.2.1
 
 ### Changes

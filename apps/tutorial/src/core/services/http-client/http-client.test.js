@@ -387,6 +387,35 @@ describe('HttpClient', () => {
     expect(seen).toEqual([{ id: 1 }, { id: 1 }]);
   });
 
+  it('stops calling an interceptor once its remover is called, and the remover is idempotent', async () => {
+    const api = clientClass().getInstance();
+    const calls = [];
+    const interceptor = (url) => calls.push(url);
+    const removeFirst = api.addRequestInterceptor(interceptor);
+    api.addRequestInterceptor(interceptor);
+    const removeResponse = api.addResponseInterceptor(() => calls.push('response'));
+
+    removeFirst();
+    removeFirst();
+    removeResponse();
+    await api.get('https://api.example.com/users');
+
+    // The same function registered twice: only the removed registration is gone.
+    expect(calls).toEqual(['https://api.example.com/users']);
+  });
+
+  it('calls every interceptor of a request even if one removes itself while it runs', async () => {
+    const api = clientClass().getInstance();
+    const calls = [];
+    const removeSelf = api.addRequestInterceptor(() => { calls.push('a'); removeSelf(); });
+    api.addRequestInterceptor(() => calls.push('b'));
+
+    await api.get('https://api.example.com/users');
+    await api.get('https://api.example.com/users');
+
+    expect(calls).toEqual(['a', 'b', 'b']);
+  });
+
   it('should report its own timeout as "Request timed out"', async () => {
     fetchMock.on('https://api.example.com/slow', () => new Promise(() => {}));
 

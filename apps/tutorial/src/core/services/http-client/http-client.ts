@@ -40,13 +40,19 @@ export class HttpClient extends Service<HttpClient> {
     return this.#request<T>('DELETE', endpoint, undefined, config);
   }
 
-  public addRequestInterceptor(fn: (url: string, options: RequestInit) => void): void {
-    this.#requestInterceptors.push(fn);
+  // Both return a function that removes this one registration (safe to call twice). The list is
+  // replaced rather than changed, so a request already calling interceptors calls them all.
+  public addRequestInterceptor(fn: (url: string, options: RequestInit) => void): () => void {
+    const entry = (url: string, options: RequestInit): void => fn(url, options);
+    this.#requestInterceptors.push(entry);
+    return () => { this.#requestInterceptors = this.#requestInterceptors.filter((other) => other !== entry); };
   }
 
   // Each interceptor gets its own clone, so reading the body there doesn't consume it.
-  public addResponseInterceptor(fn: (response: Response) => void): void {
-    this.#responseInterceptors.push(fn);
+  public addResponseInterceptor(fn: (response: Response) => void): () => void {
+    const entry = (response: Response): void => fn(response);
+    this.#responseInterceptors.push(entry);
+    return () => { this.#responseInterceptors = this.#responseInterceptors.filter((other) => other !== entry); };
   }
 
   protected override onDestroy(): void {

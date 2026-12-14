@@ -31,7 +31,8 @@ export const PROJECT_TYPES = {
   extension: {
     label: 'browser extension',
     // Its page only ever shows index.html, which no route matches, and needs the browser's extension APIs:
-    // no router, no i18n or SEO (its build refuses both), no dev server, no compressed files.
+    // no router, no URL-based i18n or SEO, no dev server, no compressed files. Its text is translated
+    // through public/_locales/ and chrome.i18n instead (check:locales).
     capabilities: { router: false, i18n: false, seo: false, dev: false },
     // `extension`: the surface (the meta's, else the default).
     context: (source) => ({ extension: source.extension || EXTENSION_SURFACES[0] }),
@@ -43,6 +44,7 @@ export const PROJECT_TYPES = {
       "package:extension:chrome": 'node tools/builder/builder.js --prod && node tools/extension/package-extension.js --browser chrome',
       "package:extension:firefox": 'node tools/builder/builder.js --prod && node tools/extension/package-extension.js --browser firefox',
       "validate:extension": 'node tools/extension/validate-extension.js',
+      "check:locales": 'node tools/extension/check-locales.js',
       "lint:extension": 'web-ext lint --source-dir dist/firefox',
     },
     nextSteps: (packageManager) => [

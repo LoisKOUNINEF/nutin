@@ -242,6 +242,28 @@ describe('SecurityHelper', () => {
     expect(result).toBe('<svg><circle r="1"></circle></svg>');
   });
 
+  it('sanitizeTemplate "normal" and "strict" levels strip <noscript>', () => {
+    const template = '<noscript><p>no js</p></noscript><p>ok</p>';
+    expect(SecurityHelper.sanitizeTemplate(template, 'normal')).toBe('<p>ok</p>');
+    expect(SecurityHelper.sanitizeTemplate(template, 'strict')).toBe('<p>ok</p>');
+  });
+
+  ['script', 'style', 'title', 'textarea', 'xmp', 'iframe', 'noembed', 'noframes', 'noscript', 'plaintext', 'STYLE'].forEach((tag) => {
+    it(`sanitizeTemplate "normal" level drops an attribute whose value closes a raw-text <${tag}>`, () => {
+      const result = SecurityHelper.sanitizeTemplate(`<p class="k" title="</${tag}><img src=x onerror=alert(1)>">x</p>`, 'normal');
+      expect(result).toBe('<p class="k">x</p>');
+    });
+  });
+
+  it('sanitizeTemplate keeps an attribute that only mentions a raw-text tag', () => {
+    const result = SecurityHelper.sanitizeTemplate('<p title="use <style> sparingly, </styles> too">x</p>', 'normal');
+    expect(result).toContain('title=');
+  });
+
+  it('sanitizeAttributes drops an attribute whose value closes a raw-text element', () => {
+    expect(SecurityHelper.sanitizeAttributes('title="</noscript><img src=x onerror=alert(1)>" class="k"')).toBe('class="k"');
+  });
+
   it('sanitizeTemplate "normal" level strips data: and javascript: documents from frames but keeps https ones', () => {
     const result = SecurityHelper.sanitizeTemplate(
       '<iframe src="data:text/html,x"></iframe><object data="data:text/html,x"></object>' +

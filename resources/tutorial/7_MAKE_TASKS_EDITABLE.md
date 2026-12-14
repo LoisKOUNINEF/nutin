@@ -22,7 +22,7 @@ export class TaskService extends Service<TaskService> {
 ## Generate the component
 
 ```bash
-npm run generate component components/task-inputs
+<pm> run generate component components/task-inputs
 # Creates src/app/components/task-inputs/task-inputs.component.ts|html|scss
 ```
 

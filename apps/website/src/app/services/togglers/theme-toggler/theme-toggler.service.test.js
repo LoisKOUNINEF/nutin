@@ -32,11 +32,30 @@ describe('ThemeToggler', () => {
     expect(ThemeTogglerService).toBeInstanceOf(ThemeToggler);
   });
 
-  it('initTheme applies the stored theme and the transition class', () => {
+  it('applies the stored theme on load without the transition class', () => {
     localStorage.setItem(STORAGE_KEY, 'dark');
-    ThemeTogglerService.initTheme();
+    toggler = freshToggler();
     expect(bodyThemes()).toEqual(['dark-theme']);
+    expect(document.body.classList.contains('theme-transition')).toBe(false);
+  });
+
+  it('adds the transition class when the theme is toggled', () => {
+    localStorage.setItem(STORAGE_KEY, 'dark');
+    toggler = freshToggler();
+    toggler.toggleTheme();
     expect(document.body.classList.contains('theme-transition')).toBe(true);
+  });
+
+  it('falls back to the system preference when storage is blocked', () => {
+    const getItemSpy = spyOn(Storage.prototype, 'getItem').andCallFake(() => { throw new Error('blocked'); });
+    const matchMediaSpy = spyOn(window, 'matchMedia').andReturn({ matches: true });
+    try {
+      toggler = freshToggler();
+    } finally {
+      getItemSpy.restore();
+      matchMediaSpy.restore();
+    }
+    expect(bodyThemes()).toEqual(['dark-theme']);
   });
 
   it('starts in light theme when light is stored', () => {

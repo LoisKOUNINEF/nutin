@@ -85,8 +85,15 @@
 }
 
 .nutin-configurator__group {
+  // Two columns, for the fields: labels (as wide as the section's widest, wrapping past 45%), then inputs.
+  // Everything else (checkboxes, links, the Reset line) spans both.
+  grid-template-columns: fit-content(45%) minmax(0, 1fr);
   align-content: start;
-  gap: 12px;
+  gap: 12px 8px;
+}
+
+.nutin-configurator__group > * {
+  grid-column: 1 / -1;
 }
 
 .nutin-configurator__choices {
@@ -100,7 +107,18 @@
 
 .nutin-configurator__field {
   display: grid;
-  gap: 4px;
+  grid-template-columns: subgrid;
+  align-items: center;
+  gap: 4px 8px;
+}
+
+// The label on the input's line; hints, problems and links under both, full width.
+.nutin-configurator__field > .nutin-configurator__input {
+  grid-column: 2;
+}
+
+.nutin-configurator__field > :not(.nutin-configurator__label, .nutin-configurator__input) {
+  grid-column: 1 / -1;
 }
 
 .nutin-configurator__choice {

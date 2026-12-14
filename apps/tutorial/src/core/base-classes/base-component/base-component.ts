@@ -81,15 +81,27 @@ export abstract class BaseComponent<T extends HTMLElement = HTMLElement> {
   public destroy(): void {
     if (this.#destroyed) return;
     this.#destroyed = true;
-    this.onBeforeDestroy();
+    // A hook that throws still gets its error reported, but the component is released either
+    // way: destroyed can't be undone, so a second destroy() would never clean up.
+    try {
+      this.onBeforeDestroy();
+    } finally {
+      this.#release();
+    }
+    this.onAfterDestroy();
+  }
+
+  #release(): void {
     EventHelper.destroyEvents(this.eventListeners);
     this.#busSubscriptions.forEach(([event, callback]) => {
       AppEventBus.off(event, callback);
     });
     this.#busSubscriptions = [];
-    ChildrenHelper.destroyChildren(this.#children);
-    this.element.remove();
-    this.onAfterDestroy();
+    try {
+      ChildrenHelper.destroyChildren(this.#children);
+    } finally {
+      this.element.remove();
+    }
   }
 
   // Lifecycle hooks — override in subclasses as needed

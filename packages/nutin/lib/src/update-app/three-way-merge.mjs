@@ -6,6 +6,10 @@ import { execFileAsync } from '../common/git.mjs';
 const fs = fsExtra.default;
 
 export const CONFLICT_MARKER = '<<<<<<< yours';
+// The other diff3 marker lines' prefixes: the old nutin version (merge base), the separator, the new version.
+export const BASE_MARKER = '|||||||';
+export const SEPARATOR_MARKER = '=======';
+export const THEIRS_MARKER = '>>>>>>>';
 
 // Merges nutin's changes (base -> theirs) into user file with `git merge-file`, which needs the git
 // binary but no repository. Overlapping edits get diff3 markers: user's, the old nutin version, the new one.

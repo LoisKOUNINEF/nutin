@@ -30,6 +30,12 @@ export function parseSnippetArgs(argv) {
   return { url: parseHttpUrl(value), sri, placeholder: false };
 }
 
+// Another file in the folder of `url` (the widget's: assets/ resolve against it), such as widget.shadow.js
+// next to widget.js. The query and hash are dropped.
+export function siblingUrl(url, file) {
+  return new URL(file, url).href;
+}
+
 function parseHttpUrl(value) {
   let url;
   try {

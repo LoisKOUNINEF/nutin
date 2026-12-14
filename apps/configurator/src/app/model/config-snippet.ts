@@ -1,4 +1,4 @@
-import { CONFIG_DEFAULTS } from './cli-options.js';
+import { CONFIG_DEFAULTS, encapsulationValue } from './cli-options.js';
 import type { ConfiguratorState } from './configurator-state.js';
 
 type Value = boolean | string | string[];
@@ -38,7 +38,7 @@ export function buildConfigSnippet(state: ConfiguratorState): string | null {
   ]);
   const widget = block('widget', changedKeyLines([
     ['globalName', state.globalName, defaults.widget?.globalName],
-    ['encapsulation', state.encapsulation, defaults.widget?.encapsulation],
+    ['encapsulation', encapsulationValue(state.encapsulation), defaults.widget && encapsulationValue(defaults.widget.encapsulation)],
   ]));
   const extension = block('extension', changedKeyLines([
     ['browsers', state.browsers, defaults.extension?.browsers],

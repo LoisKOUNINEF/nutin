@@ -24,6 +24,13 @@ const FIXTURES = {
     });
   `,
   'broken.test.js': `throw new Error('broken fixture');`,
+  // testinNutin.setup files: their top-level code runs in the worker before its file.
+  'setup.js': `globalThis.setUpWithWindow = Boolean(globalThis.document);`,
+  'broken-setup.js': `throw new Error('broken setup');`,
+  'setup-probe.test.js': `
+    const setUpAtImport = globalThis.setUpWithWindow;
+    describe('Setup', () => { it('ran before this file', () => { expect(setUpAtImport).toBe(true); }); });
+  `,
   // Its import never finishes: a top-level await still pending while a timer keeps the worker alive
   // (without one, Node ends the worker with exit code 13 instead).
   'hangs.test.mjs': `setInterval(() => {}, 1000); await new Promise(() => {}); describe('Never', () => { it('runs', () => {}); });`,
@@ -55,6 +62,8 @@ const statuses = (run) => run.results.map(({ name, status }) => `${name}:${statu
 let withoutOnly;
 let withOnly;
 let hanging;
+let withSetup;
+let withBrokenSetup;
 
 describe('startIsolatedFiles', () => {
   beforeAll(() => {
@@ -63,6 +72,8 @@ describe('startIsolatedFiles', () => {
     withoutOnly = startIsolatedFiles(['realm.test.js', 'broken.test.js'].map(fixture));
     withOnly = startIsolatedFiles([fixture('only.test.js')]);
     hanging = startIsolatedFiles([fixture('hangs.test.mjs')], { loadTimeout: 1000 });
+    withSetup = startIsolatedFiles([fixture('setup-probe.test.js')], { setupFilesOf: () => [fixture('setup.js')] });
+    withBrokenSetup = startIsolatedFiles([fixture('setup-probe.test.js')], { setupFilesOf: () => [fixture('broken-setup.js')] });
   });
 
   afterAll(() => {
@@ -93,6 +104,23 @@ describe('startIsolatedFiles', () => {
     expect(loaded.loadError).toContain('didn\'t finish loading within 1 s');
 
     const [run] = await hanging.run(false);
+    expect([run.passed, run.failed, run.results.length]).toEqual([0, 0, 0]);
+  });
+
+  it('imports the setup files in the worker, with its window, before its file', async () => {
+    const [loaded] = await withSetup.loaded;
+    expect(loaded.loadError).toBe(null);
+
+    const [run] = await withSetup.run(false);
+    expect(statuses(run)).toEqual(['ran before this file:passed']);
+  });
+
+  it('reports a setup file that fails as its file\'s load error, without importing the file', async () => {
+    const [loaded] = await withBrokenSetup.loaded;
+    expect(loaded.loadError).toContain('testinNutin.setup file');
+    expect(loaded.loadError).toContain('broken setup');
+
+    const [run] = await withBrokenSetup.run(false);
     expect([run.passed, run.failed, run.results.length]).toEqual([0, 0, 0]);
   });
 

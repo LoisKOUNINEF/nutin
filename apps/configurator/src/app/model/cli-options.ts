@@ -30,7 +30,7 @@ export const INCOMPATIBLE_FEATURES: Record<ProjectType, Partial<Record<Feature, 
   },
 };
 
-// The packages a project's first build installs (it asks first, or `build -- -y` installs them without asking).
+// The packages a project's first build installs (it asks first, or `build -y` installs them without asking; npm needs `build -- -y`).
 // From the ensureDeps() calls in templates/features/markdown/.../generate-markdown-pages.js.hbs and
 // templates/base/branches/tools/builder/core/styles/tailwind.js.hbs.
 export const OPT_IN_PACKAGES = {
@@ -73,8 +73,14 @@ export type ExtensionBrowser = typeof EXTENSION_BROWSERS[number];
 export const LANGUAGES = ['ts', 'js'] as const;
 export type Language = typeof LANGUAGES[number];
 
-export const ENCAPSULATIONS = ['light', 'shadow'] as const;
+// widget.encapsulation, as the configurator offers it: 'both' is ['light', 'shadow'] (widget.js and widget.shadow.js).
+export const ENCAPSULATIONS = ['light', 'shadow', 'both'] as const;
 export type Encapsulation = typeof ENCAPSULATIONS[number];
+
+// widget.encapsulation's value in nutin.config.js.
+export function encapsulationValue(encapsulation: Encapsulation): string | string[] {
+  return encapsulation === 'both' ? ['light', 'shadow'] : encapsulation;
+}
 
 // The nutin.config.js keys the configurator offers, with their generated value per type.
 // A key a type doesn't get is absent. An extension's nutin.config.js does have `trustedTypes: false`,

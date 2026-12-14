@@ -8,7 +8,7 @@ ogImage: /assets/images/og-covers/og-cover-tutorial.jpg
 ## Generate the view
 
 ```bash
-npm run generate view views/task-catalog
+<pm> run generate view views/task-catalog
 # Creates src/app/views/task-catalog/task-catalog.view.ts|html|scss
 ```
 

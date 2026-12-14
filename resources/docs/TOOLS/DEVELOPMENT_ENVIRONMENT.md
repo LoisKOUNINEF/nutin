@@ -28,4 +28,4 @@ Nutin's own server (`tools/dev/serve.js`, no dependency) listens on `127.0.0.1`.
 
 `dev` rebuilds when a file in `src/`, `config/` or `public/` (or `nutin.config.js`, or a markdown source folder) is changed, added or deleted. A failed rebuild is reported and the watcher keeps running.
 
-The watcher doesn't install an opt-in feature's dependencies (Tailwind, `markdown`) on its own: run `<pm> run build -- -y` once first.
+The watcher doesn't install an opt-in feature's dependencies (Tailwind, `markdown`) on its own: run `<pm> run build -y` once first (npm: `npm run build -- -y`).
