@@ -60,7 +60,53 @@ export class A11yDemoComponentsComponent extends Component {
     }
     this.setUpReorder();
     this.setUpTrees();
+    this.setUpToolbarSizeMenu();
     super.onAfterRender();
+  }
+
+  // The size menu portals itself to <body> once its chunk defines it (possibly during
+  // this render), so it's looked up in the whole document and its clicks are handled
+  // here rather than through data-event. Its items' aria-checked is the page's to keep.
+  private setUpToolbarSizeMenu(): void {
+    const menu = this.toolbarSizeMenu();
+    if (!menu) return;
+    const onClick = (event: Event): void => {
+      const item = (event.target as HTMLElement).closest<HTMLElement>('[role="menuitemradio"]');
+      if (!item) return;
+      for (const radio of menu.querySelectorAll('[role="menuitemradio"]')) radio.setAttribute('aria-checked', String(radio === item));
+      this.toolbarNote()?.classList.toggle('a11y-demo__toolbar-note--large', item.dataset.size === 'large');
+    };
+    menu.addEventListener('click', onClick);
+    this.eventListeners.push([menu, 'click', onClick]);
+  }
+
+  // A portaled menu lives outside this.element, so destroy() wouldn't remove it.
+  protected override onBeforeDestroy(): void {
+    this.toolbarSizeMenu()?.remove();
+    super.onBeforeDestroy();
+  }
+
+  private toolbarSizeMenu(): HTMLElement | null {
+    return document.getElementById('a11y-demo-toolbar-size-menu');
+  }
+
+  private toolbarNote(): HTMLElement | null {
+    return this.element.querySelector('#a11y-demo-toolbar-note');
+  }
+
+  private toggleFormat(format: string, button: HTMLElement): void {
+    const pressed = button.getAttribute('aria-pressed') !== 'true';
+    button.setAttribute('aria-pressed', String(pressed));
+    this.toolbarNote()?.classList.toggle(`a11y-demo__toolbar-note--${format}`, pressed);
+  }
+
+  // The attribute rather than the property: it also works before the element is upgraded.
+  private toggleToolbarOrientation(button: HTMLElement): void {
+    const vertical = button.getAttribute('aria-pressed') !== 'true';
+    button.setAttribute('aria-pressed', String(vertical));
+    const toolbar = this.element.querySelector('#a11y-demo-toolbar');
+    if (vertical) toolbar?.setAttribute('orientation', 'vertical');
+    else toolbar?.removeAttribute('orientation');
   }
 
   // <a11y-reorder> never moves the items itself: render each order it reports

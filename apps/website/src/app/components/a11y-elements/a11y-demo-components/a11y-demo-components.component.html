@@ -335,6 +335,28 @@
   </section>
 
   <section class="a11y-demo__section">
+    <h2><code>&lt;a11y-toolbar&gt;</code></h2>
+    <p data-i18n="a11y-demo-components.toolbar-desc"></p>
+    <div class="a11y-demo__stage a11y-demo__stage--column">
+      <a11y-toolbar id="a11y-demo-toolbar" aria-label="${translate('toolbar-label')}" aria-controls="a11y-demo-toolbar-note">
+        <button type="button" class="a11y-demo__button" aria-pressed="false" data-event="click:toggleFormat:bold,@target">${translate('toolbar-bold')}</button>
+        <button type="button" class="a11y-demo__button" aria-pressed="false" data-event="click:toggleFormat:italic,@target">${translate('toolbar-italic')}</button>
+        <button type="button" class="a11y-demo__button" id="a11y-demo-toolbar-size">${translate('toolbar-size')}</button>
+        <button type="button" class="a11y-demo__button" aria-disabled="true">${translate('toolbar-link')}</button>
+        <button type="button" class="a11y-demo__button" disabled>${translate('toolbar-clear')}</button>
+      </a11y-toolbar>
+      <a11y-dropdown id="a11y-demo-toolbar-size-menu" anchor="a11y-demo-toolbar-size" placement="bottom-start">
+        <div role="menuitemradio" aria-checked="true" data-size="normal">${translate('toolbar-size-normal')}</div>
+        <div role="menuitemradio" aria-checked="false" data-size="large">${translate('toolbar-size-large')}</div>
+      </a11y-dropdown>
+      <textarea id="a11y-demo-toolbar-note" class="a11y-demo__native-input a11y-demo__toolbar-note" name="a11y-demo-toolbar-note" rows="3" aria-label="${translate('toolbar-note-label')}">${translate('toolbar-note')}</textarea>
+      <p>
+        <button type="button" class="a11y-demo__button" aria-pressed="false" data-event="click:toggleToolbarOrientation:@target" data-i18n="a11y-demo-components.toolbar-vertical"></button>
+      </p>
+    </div>
+  </section>
+
+  <section class="a11y-demo__section">
     <h2><code>&lt;a11y-tree&gt;</code></h2>
     <p data-i18n="a11y-demo-components.tree-desc"></p>
     <div class="a11y-demo__stage a11y-demo__trees">
