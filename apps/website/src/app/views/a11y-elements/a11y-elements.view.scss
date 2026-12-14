@@ -279,6 +279,34 @@ body {
         outline: 2px solid var(--primary);
         outline-offset: 2px;
     }
+    &[aria-pressed="true"] {
+        background: var(--primary);
+        color: var(--background);
+    }
+    &:disabled,
+    &[aria-disabled="true"] {
+        border-color: var(--border);
+        background: var(--disabled-bg);
+        color: var(--disabled-text);
+        cursor: not-allowed;
+    }
+}
+
+// The note the <a11y-toolbar> demo formats.
+.a11y-demo__toolbar-note {
+    resize: vertical;
+}
+
+.a11y-demo__toolbar-note--bold {
+    font-weight: 700;
+}
+
+.a11y-demo__toolbar-note--italic {
+    font-style: italic;
+}
+
+.a11y-demo__toolbar-note--large {
+    font-size: 1.25rem;
 }
 
 .a11y-demo__link-button {

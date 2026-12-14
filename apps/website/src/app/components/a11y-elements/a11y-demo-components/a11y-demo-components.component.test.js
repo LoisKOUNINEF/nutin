@@ -4,7 +4,7 @@ import { Navigation } from '#root/dist/src/core/index.js';
 const ELEMENTS = [
   'a11y-anchor', 'a11y-avatar', 'a11y-card-link', 'a11y-checkbox', 'a11y-checkbox-group', 'a11y-file-input', 'a11y-focusable',
   'a11y-input', 'a11y-label', 'a11y-live-region', 'a11y-picture', 'a11y-progress', 'a11y-radio-group', 'a11y-reorder',
-  'a11y-select', 'a11y-skeleton', 'a11y-spinner', 'a11y-switch', 'a11y-tabs', 'a11y-textarea', 'a11y-tree',
+  'a11y-select', 'a11y-skeleton', 'a11y-spinner', 'a11y-switch', 'a11y-tabs', 'a11y-textarea', 'a11y-toolbar', 'a11y-tree',
   'a11y-visually-hidden',
 ];
 
@@ -271,5 +271,65 @@ describe('A11yDemoComponentsComponent', () => {
     expect(announced.length).toBe(3);
     expect(announced[2]).toBe(announced[1]);
     component.destroy();
+  });
+
+  it('toggles the toolbar formats as pressed buttons on the note', () => {
+    const component = mount();
+    const note = component.element.querySelector('#a11y-demo-toolbar-note');
+    const bold = component.element.querySelector('[data-event="click:toggleFormat:bold,@target"]');
+    const italic = component.element.querySelector('[data-event="click:toggleFormat:italic,@target"]');
+
+    bold.click();
+    expect(bold.getAttribute('aria-pressed')).toBe('true');
+    expect(italic.getAttribute('aria-pressed')).toBe('false');
+    expect(note.classList.contains('a11y-demo__toolbar-note--bold')).toBe(true);
+    expect(note.classList.contains('a11y-demo__toolbar-note--italic')).toBe(false);
+
+    bold.click();
+    expect(bold.getAttribute('aria-pressed')).toBe('false');
+    expect(note.classList.contains('a11y-demo__toolbar-note--bold')).toBe(false);
+    component.destroy();
+  });
+
+  it('switches the toolbar orientation through its attribute', () => {
+    const component = mount();
+    const toolbar = component.element.querySelector('#a11y-demo-toolbar');
+    const button = component.element.querySelector('[data-event="click:toggleToolbarOrientation:@target"]');
+    expect(toolbar.hasAttribute('orientation')).toBe(false);
+
+    button.click();
+    expect(toolbar.getAttribute('orientation')).toBe('vertical');
+    expect(button.getAttribute('aria-pressed')).toBe('true');
+
+    button.click();
+    expect(toolbar.hasAttribute('orientation')).toBe(false);
+    expect(button.getAttribute('aria-pressed')).toBe('false');
+    component.destroy();
+  });
+
+  it('checks the picked size in the toolbar menu and resizes the note', () => {
+    const component = mount();
+    const menu = document.getElementById('a11y-demo-toolbar-size-menu');
+    const note = component.element.querySelector('#a11y-demo-toolbar-note');
+    const [normal, large] = menu.querySelectorAll('[role="menuitemradio"]');
+
+    large.click();
+    expect(large.getAttribute('aria-checked')).toBe('true');
+    expect(normal.getAttribute('aria-checked')).toBe('false');
+    expect(note.classList.contains('a11y-demo__toolbar-note--large')).toBe(true);
+
+    normal.click();
+    expect(normal.getAttribute('aria-checked')).toBe('true');
+    expect(large.getAttribute('aria-checked')).toBe('false');
+    expect(note.classList.contains('a11y-demo__toolbar-note--large')).toBe(false);
+    component.destroy();
+  });
+
+  it('removes the toolbar size menu on destroy, even once portaled to <body>', () => {
+    const component = mount();
+    // What the dropdown does once its chunk defines it.
+    document.body.appendChild(document.getElementById('a11y-demo-toolbar-size-menu'));
+    component.destroy();
+    expect(document.getElementById('a11y-demo-toolbar-size-menu')).toBe(null);
   });
 });
