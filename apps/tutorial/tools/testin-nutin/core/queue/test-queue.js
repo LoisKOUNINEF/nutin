@@ -2,8 +2,10 @@ import path from 'path';
 import Queue from './queue.js';
 import { printStart, printSummary, printResults, restoreRealConsole, formatError } from '../index.js';
 import { setupJsdom, teardownJsdom, restoreDocument } from '../globals/jsdom-setup.js';
+import { isAppTestFile } from '../setup-files.js';
 
 const testQueue = new Queue();
+const NO_SETUP_HOOKS = [];
 let onlyQueued = false;
 let currentTestFile = '';
 
@@ -27,8 +29,10 @@ export function hasOnlyTests() {
  * - windowPerSuite: each suite gets a fresh jsdom window.
  *   When false, the suites sharethe window already set up (an isolated file's):
  *   each one after the first gets the document back as it was loaded (restoreDocument()).
+ * - setupHooks: the testinNutin.setup files' [{ beforeEach, afterEach }] (see loadSetupFiles()),
+ *   run around each src/app test, outside its suite's own beforeEach / afterEach.
  */
-export async function executeQueue({ queue = testQueue, onlyActive = false, windowPerSuite = true } = {}) {
+export async function executeQueue({ queue = testQueue, onlyActive = false, windowPerSuite = true, setupHooks = NO_SETUP_HOOKS } = {}) {
   const testAmount = queue.length;
   const results = [];
   let todo = 0;
@@ -125,8 +129,18 @@ export async function executeQueue({ queue = testQueue, onlyActive = false, wind
       }
     }
 
+    const setup = isAppTestFile(test.file) ? setupHooks : NO_SETUP_HOOKS;
+    // How far the beforeEach chain got: an afterEach runs only once its own beforeEach was
+    // reached (even if it threw, to undo what it did), never for one a failure before it skipped.
+    let setupReached = 0;
+    let suiteReached = false;
     let testError = null;
     try {
+      for (const { beforeEach } of setup) {
+        setupReached++;
+        if (beforeEach) await beforeEach();
+      }
+      suiteReached = true;
       if (test.hooks?.beforeEach) await test.hooks.beforeEach();
       await test.testFn();
     } catch (err) {
@@ -135,9 +149,19 @@ export async function executeQueue({ queue = testQueue, onlyActive = false, wind
 
     let afterEachError = null;
     try {
-      if (test.hooks?.afterEach) await test.hooks.afterEach();
+      if (suiteReached && test.hooks?.afterEach) await test.hooks.afterEach();
     } catch (err) {
       afterEachError = err;
+    }
+
+    // The last set up first. Each one runs, even after another one failed.
+    let setupAfterEachError = null;
+    for (const { afterEach } of setup.slice(0, setupReached).reverse()) {
+      try {
+        if (afterEach) await afterEach();
+      } catch (err) {
+        setupAfterEachError ??= err;
+      }
     }
 
     if (testError) {
@@ -166,6 +190,16 @@ export async function executeQueue({ queue = testQueue, onlyActive = false, wind
         error: formatError(afterEachError)
       });
     }
+
+    if (setupAfterEachError) {
+      failed++;
+      results.push({
+        suiteName: test.suiteName,
+        status: 'failed',
+        name: `${test.testName} (setup afterEach)`,
+        error: formatError(setupAfterEachError)
+      });
+    }
   }
 
   if (previousSuiteKey !== null) {
@@ -179,9 +213,9 @@ export async function executeQueue({ queue = testQueue, onlyActive = false, wind
 /**
  * Runs the queued tests, adds the runs done elsewhere, then prints the report.
  */
-export async function runQueuedTests({ onlyActive = false, extraRuns = [] } = {}) {
+export async function runQueuedTests({ onlyActive = false, extraRuns = [], setupHooks } = {}) {
   printStart();
-  const runs = [await executeQueue({ onlyActive }), ...(await extraRuns)];
+  const runs = [await executeQueue({ onlyActive, setupHooks }), ...(await extraRuns)];
   const total = (key) => runs.reduce((sum, run) => sum + run[key], 0);
   const results = runs.flatMap((run) => run.results);
   const todo = total('todo');

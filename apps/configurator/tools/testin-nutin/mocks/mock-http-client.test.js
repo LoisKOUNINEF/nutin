@@ -21,6 +21,14 @@ describe('MockHttpClient', () => {
     expect(client.addResponseInterceptor).toHaveBeenCalledWith(interceptor);
   });
 
+  it('returns a callable remover from the interceptor methods, as HttpClient does, also after reset()', () => {
+    const client = new MockHttpClient();
+    expect(typeof client.addRequestInterceptor(() => {})).toBe('function');
+    client.reset();
+    const remove = client.addResponseInterceptor(() => {});
+    expect(() => remove()).not.toThrow();
+  });
+
   it('reset() clears calls and configured return values on every method', () => {
     const client = new MockHttpClient();
     client.get.mockReturnValue('cached');

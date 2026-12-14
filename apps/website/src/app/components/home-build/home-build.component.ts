@@ -11,6 +11,9 @@ type PackageManager = HomeProject['packageManager'];
 // What "Start building" shows until the configurator reports a project, and in SSR: the default commands' project.
 export const DEFAULT_PROJECT: HomeProject = { type: 'webapp', lang: 'ts', packageManager: 'npm' };
 
+// npm passes a script its arguments only after `--`.
+const argsSeparator = (packageManager: PackageManager) => (packageManager === 'npm' ? ' --' : '');
+
 // Where each project type registers its first component: the files, the class line (typed or not),
 // the import's path from there, and how to see it running (an extension has no dev server).
 const ENTRIES: Record<HomeProjectType, { path: string; classLine: Record<Lang, string>; importFrom: string; run: (packageManager: PackageManager) => string }> = {
@@ -18,7 +21,7 @@ const ENTRIES: Record<HomeProjectType, { path: string; classLine: Record<Lang, s
     path: 'views/home/home.view',
     classLine: { ts: 'class HomeView extends View {', js: 'class HomeView extends View {' },
     importFrom: '../../components/hello-world/hello-world.component.js',
-    run: (packageManager) => `${packageManager} run dev # http://localhost:9090 - watch mode. Pass --port to use another port.`,
+    run: (packageManager) => `${packageManager} run dev # http://localhost:9090 - watch mode. Pass${argsSeparator(packageManager)} --port to use another port.`,
   },
   extension: {
     path: 'components/app/app.component',
@@ -30,7 +33,7 @@ const ENTRIES: Record<HomeProjectType, { path: string; classLine: Record<Lang, s
     path: 'components/greet/greet.component',
     classLine: { ts: 'class GreetComponent extends WidgetComponent<GreetConfig> {', js: 'class GreetComponent extends WidgetComponent {' },
     importFrom: '../hello-world/hello-world.component.js',
-    run: (packageManager) => `${packageManager} run dev # http://localhost:9090 - watch mode. Pass --port to use another port.`,
+    run: (packageManager) => `${packageManager} run dev # http://localhost:9090 - watch mode. Pass${argsSeparator(packageManager)} --port to use another port.`,
   },
 };
 

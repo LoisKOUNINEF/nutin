@@ -27,7 +27,8 @@ These four files are patched: your own changes to them, such as routes you added
 The compiler's dependencies (`marked`, `gray-matter`) are installed on your first build, as dev dependencies. You are asked first - pass `-y` to accept without a prompt:
 
 ```bash
-<pm> run build -- -y
+npm run build -- -y   # npm passes flags to the script only after --
+<pm> run build -y     # yarn, pnpm, bun
 ```
 
 In a non-interactive shell (CI, the `dev` watcher, ...), the build stops instead of installing them, unless `-y` is passed (or `NUTIN_ASSUME_YES=1` is set). A production build never installs them: install them beforehand.

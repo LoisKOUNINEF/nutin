@@ -145,3 +145,111 @@ describe('renderRoute (SSR prerender route guards)', () => {
     });
   });
 });
+
+// A stand-in for the app bundle whose one route renders a data-bind-style <textarea> (its value
+// set on the DOM, as data-binding.helper does) holding a closing tag.
+const TEXTAREA_BUNDLE = `
+export const appRoutes = {
+  '/form': {
+    view: () => ({
+      render() {
+        const el = document.createElement('section');
+        const textarea = document.createElement('textarea');
+        textarea.value = '</textarea><img src=x onerror=alert(1)>';
+        el.append(textarea);
+        document.getElementById('app').append(el);
+        return el;
+      },
+    }),
+  },
+};
+export const RouteGuardsManager = {
+  async processRouteGuards(routeConfig) {
+    return { allowed: true, viewConstructor: routeConfig.view };
+  },
+};
+export const SecurityHelper = { stripBindingsFrom() {} };
+export const registerPipes = () => {};
+export class Service { static async destroyAll() {} }
+`;
+
+const renderModuleUrl = () => pathToFileURL(path.join(ssrDir, 'ssr-render.js')).href;
+
+describe('escapeForReparse (SSR output parsed again by the browser)', () => {
+  it('escapes closing tags in attribute values and in <title>/<textarea> text', () => {
+    const output = runNode(`
+      import { parseHTML } from 'linkedom';
+      const { escapeForReparse } = await import(${JSON.stringify(renderModuleUrl())});
+      const { document } = parseHTML('<!doctype html><html><body><div id="root" data-x="</noscript><img src=x onerror=alert(1)>">' +
+        '<noscript><p title="</noscript><img src=x onerror=alert(1)>"></p></noscript>' +
+        '<p><title>&lt;/title&gt;&lt;img src=x onerror=alert(1)&gt;</title></p>' +
+        '<textarea id="ta"></textarea>' +
+        '<template><b title="</style><img src=x onerror=alert(1)>"></b></template>' +
+        '</div></body></html>');
+      document.getElementById('ta').value = '</textarea><img src=x onerror=alert(1)>';
+      const root = document.getElementById('root');
+      escapeForReparse(root);
+      console.log(JSON.stringify(root.outerHTML));
+    `);
+    const html = JSON.parse(output.trim().split('\n').pop());
+
+    expect(html).not.toContain('<img');
+    expect(html).toContain('data-x="&lt;/noscript&gt;&lt;img src=x onerror=alert(1)&gt;"');
+    expect(html).toContain('title="&lt;/noscript&gt;&lt;img src=x onerror=alert(1)&gt;"');
+    expect(html).toContain('<title>&lt;/title>&lt;img src=x onerror=alert(1)></title>');
+    expect(html).toContain('<textarea id="ta">&lt;/textarea>&lt;img src=x onerror=alert(1)></textarea>');
+    expect(html).toContain('<template><b title="&lt;/style&gt;&lt;img src=x onerror=alert(1)&gt;"></b></template>');
+  });
+
+  it('leaves SVG <title> text, parsed <textarea> entities and plain values as they are', () => {
+    const output = runNode(`
+      import { parseHTML } from 'linkedom';
+      const { escapeForReparse } = await import(${JSON.stringify(renderModuleUrl())});
+      const { document } = parseHTML('<!doctype html><html><body><div id="root" title="a &amp; b">' +
+        '<svg><title>&lt;/title&gt;</title></svg><textarea>&lt;b&gt;</textarea>' +
+        '</div></body></html>');
+      const root = document.getElementById('root');
+      const before = root.outerHTML;
+      escapeForReparse(root);
+      console.log(JSON.stringify([before, root.outerHTML]));
+    `);
+    const [before, after] = JSON.parse(output.trim().split('\n').pop());
+
+    expect(after).toBe(before);
+    expect(after).toContain('<svg><title>&lt;/title&gt;</title></svg><textarea>&lt;b&gt;</textarea>');
+  });
+});
+
+describe('renderRoute (SSR prerender output parsed again by the browser)', () => {
+  let tmpDir;
+  let bundleUrl;
+
+  beforeEach(() => {
+    tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'nutin-ssr-escape-'));
+    const bundlePath = path.join(tmpDir, 'ssr-bundle.mjs');
+    fs.writeFileSync(bundlePath, TEXTAREA_BUNDLE);
+    bundleUrl = pathToFileURL(bundlePath).href;
+  });
+
+  afterEach(() => {
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  });
+
+  it('prerenders a textarea value holding </textarea> as text', () => {
+    const output = runNode(`
+      const { renderRoute } = await import(${JSON.stringify(renderModuleUrl())});
+      const result = await renderRoute({
+        bundleUrl: ${JSON.stringify(bundleUrl)},
+        appRoutesKey: '/form',
+        lang: 'en',
+        pageUrl: 'http://localhost/form',
+        i18nEnabled: false,
+      });
+      console.log(JSON.stringify(result));
+    `);
+
+    expect(JSON.parse(output.trim().split('\n').pop())).toEqual({
+      html: '<section><textarea>&lt;/textarea>&lt;img src=x onerror=alert(1)></textarea></section>',
+    });
+  });
+});

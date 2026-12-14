@@ -1,0 +1,28 @@
+{
+  "ext_name": {
+    "message": "{{projectName}}",
+    "description": "The extension's name: the browser's extensions page, the store, and the page's heading."
+  },
+  "ext_description": {
+    "message": "{{projectName}}, a browser extension built with Nutin.",
+    "description": "The extension's description, on the browser's extensions page and the store."
+  },
+  "ext_action_title": {
+    "message": "{{projectName}}",
+    "description": "Tooltip of the toolbar button{{#if (eq extension "side-panel")}}, and the title of Firefox's sidebar{{/if}}."
+  },
+{{#if (eq extension "side-panel")}}
+  "command_open": {
+    "message": "Open {{projectName}}",
+    "description": "The keyboard shortcut's name, in the browser's shortcut settings."
+  },
+{{/if}}
+  "ui_locale": {
+    "message": "en",
+    "description": "This file's own language tag (en, fr, pt-BR...): the page's <html lang>, which dates, plurals and lists follow. Not a sentence."
+  },
+  "app_intro": {
+    "message": "Edit <code>src/app/components/app/app.component.html</code>, run the build, then reload the extension.",
+    "description": "The starter page's text. Keep the <code> tags and the file path as they are."
+  }
+}

@@ -99,7 +99,8 @@ export function clientDefine(config) {
     'globalThis.__NUTIN_TRUSTED_TYPES__': config.trustedTypes ? JSON.stringify(TRUSTED_TYPES_POLICY) : 'false',
     // nutin.config.js "widget.globalName", or false: then entry.ts's mount() global is left out.
     'globalThis.__NUTIN_WIDGET_GLOBAL__': config.widget?.globalName ? JSON.stringify(config.widget.globalName) : 'false',
-    // nutin.config.js "widget.encapsulation" is 'shadow': the shell's light or shadow code is left out.
+    // This build pass's "widget.encapsulation" mode is 'shadow' (builder.config.js): the shell's light or
+    // shadow code is left out.
     'globalThis.__NUTIN_WIDGET_SHADOW__': JSON.stringify(config.widget?.encapsulation === 'shadow'),
   };
 }

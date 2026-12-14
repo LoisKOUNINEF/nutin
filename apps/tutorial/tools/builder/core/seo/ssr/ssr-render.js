@@ -82,6 +82,7 @@ export async function renderRoute({ bundleUrl, appRoutesKey, mockParams, mockFet
     // Nothing binds a prerendered page (the app re-renders it on load): Nutin's binding
     // attributes (data-event, data-i18n, ...) are dropped, on the DOM so text is untouched.
     SecurityHelper.stripBindingsFrom(element);
+    escapeForReparse(element);
 
     return { html: element.outerHTML };
   } catch (err) {
@@ -99,6 +100,31 @@ export async function renderRoute({ bundleUrl, appRoutesKey, mockParams, mockFet
         print.grayError(`[ssr] destroyAll cleanup failed: ${cleanupErr.message}`);
       }
     }
+  }
+}
+
+/**
+ * Makes linkedom's serialization safe to parse again in a browser, in place. linkedom writes
+ * attribute values without escaping `<`/`>`, and the text of an HTML <title>/<textarea> as it is.
+ * Data in them that holds a closing tag (`<noscript><p title="</noscript><img onerror=…>">`, a
+ * data-bind textarea value `</textarea><img onerror=…>`) would end that element in the
+ * prerendered page and turn the rest into markup, at every trust level.
+ * linkedom writes what this sets as it is, and the browser decodes it back to the same value.
+ * `&` is left alone: linkedom keeps a parsed <textarea>'s entities undecoded, so escaping it would
+ * show `&lt;` as text. Walks childNodes, which also reaches linkedom's <template> children.
+ */
+export function escapeForReparse(el) {
+  for (const { name, value } of Array.from(el.attributes)) {
+    if (/[<>]/.test(value)) el.setAttribute(name, value.replace(/</g, '&lt;').replace(/>/g, '&gt;'));
+  }
+  // An SVG <title> is an SVGElement, whose text linkedom already escapes: told apart the way
+  // linkedom's serializer does.
+  if ((el.localName === 'title' || el.localName === 'textarea') && !('ownerSVGElement' in el)) {
+    if (el.textContent.includes('<')) el.textContent = el.textContent.replace(/</g, '&lt;');
+    return;
+  }
+  for (const child of el.childNodes) {
+    if (child.nodeType === 1) escapeForReparse(child);
   }
 }
 

@@ -58,6 +58,10 @@ describe('ConfiguratorFormComponent', () => {
       input(field('encapsulation'));
       expect(last().encapsulation).toBe('shadow');
       expect(hint('encapsulation')).toBe('The host page\'s styles can\'t reach in.');
+      field('encapsulation').value = 'both';
+      input(field('encapsulation'));
+      expect(last().encapsulation).toBe('both');
+      expect(hint('encapsulation')).toBe('Two files: widget.js (light DOM) and widget.shadow.js; a host page loads one.');
       root.querySelector('[data-event="click:_reset:all"]').click();
       expect([field('type').value, hint('type'), field('encapsulation').value, hint('encapsulation')])
         .toEqual(['webapp', 'Router, views, i18n and SEO pages.', 'light', 'Styles scoped under the tag.']);

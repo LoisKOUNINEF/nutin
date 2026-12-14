@@ -20,6 +20,9 @@ const FULLY_EXCLUDED_PATTERNS = [
   /^src\/assets(\/|$)/,
   // Extension projects: the manifest and the background script are starters, like src/app.
   /^src\/extension(\/|$)/,
+  // And the text they translate: an update must never add a locale next to a manifest it doesn't
+  // touch (a _locales/ without "default_locale" fails the build, and browsers refuse it).
+  /^public\/_locales(\/|$)/,
 ];
 
 // Like FULLY_EXCLUDED_PATTERNS, but only for files that already existed before this update.
@@ -32,7 +35,7 @@ function toPosixPath(relPath) {
   return relPath.split(path.sep).join('/');
 }
 
-function excludeUserOwnedPaths(oldTree, newTree) {
+export function excludeUserOwnedPaths(oldTree, newTree) {
   for (const relPath of new Set([...oldTree.keys(), ...newTree.keys()])) {
     const posixPath = toPosixPath(relPath);
     const fullyExcluded = FULLY_EXCLUDED_PATTERNS.some((re) => re.test(posixPath));

@@ -12,7 +12,7 @@ export default {
 ```
 
 - New projects start with `i18n: []`: i18n is off.
-- Browser extensions have no `i18n` option: it puts the language in the URL, and an extension's page has one fixed URL. They translate with `_locales/` and `chrome.i18n`, see [How do I create a browser extension?](../CLI/HOWDOI_CREATE_A_BROWSER_EXTENSION.md).
+- Browser extensions have no `i18n` option: it puts the language in the URL, and an extension's page has one fixed URL. They translate with `public/_locales/` and `chrome.i18n`, through core's `translate()` and `plural()`: see [Translating](../CLI/HOWDOI_CREATE_A_BROWSER_EXTENSION.md#translating).
 - Language codes use letters, digits and `-` only (e.g. `en`, `pt-BR`), each listed once. The build refuses any other value.
 - `i18n: true` and `i18n: false` still work. `true` lists no language, so it means English only, and the build warns about it.
 

@@ -48,11 +48,11 @@ src/app/
 ## Run the tests
 
 ```bash
-npm run testin-nutin          # Builds, then runs the tests once
-npm run testin-nutin task     # Only runs test files whose path contains "task"
-npm run testin-nutin:only     # Runs the tests without rebuilding
-npm run testin-nutin:watch    # Re-runs the tests on file changes
-npm run testin-nutin:verbose  # Logs test suites & individual tests
+<pm> run testin-nutin          # Builds, then runs the tests once
+<pm> run testin-nutin task     # Only runs test files whose path contains "task"
+<pm> run testin-nutin:only     # Runs the tests without rebuilding
+<pm> run testin-nutin:watch    # Re-runs the tests on file changes
+<pm> run testin-nutin:verbose  # Logs test suites & individual tests
 ```
 
 ## Test the service

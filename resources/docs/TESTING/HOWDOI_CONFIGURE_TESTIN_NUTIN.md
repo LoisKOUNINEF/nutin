@@ -38,4 +38,52 @@ and the rest of the run goes on.
 
 `isolate` can also be the files alone: `isolate: []`. It then uses the default timeout (30s).
 
+## Setup file
+
+If your app's own tests (`includeApp: true`) all need the same setup, put it in one file instead of
+repeating it in each test file. Add `setup` to the `testinNutin` block (it isn't there by default):
+
+```js
+testinNutin: {
+    setup: 'src/app/testing/setup.js', // or an array of files, run in order
+    // ...
+}
+```
+
+```js
+// src/app/testing/setup.js
+import { installFakeChrome, uninstallFakeChrome } from '#root/tools/testin-nutin/mocks/fake-chrome.js';
+
+// Around every test in src/app.
+export function beforeEach() {
+  installFakeChrome();
+}
+
+export function afterEach() {
+  uninstallFakeChrome();
+}
+```
+
+- Paths are relative to the project root.
+- Its top-level code runs once, before the test files are imported, with a jsdom window in place.
+  Isolated files (`isolate.files`) run in their own worker, so it runs again in the worker of each
+  isolated `src/app` file (not in those of the framework's or the tools' files).
+- Each suite gets a new window, so anything that depends on the window goes in `beforeEach`.
+- The two exports it reads are `beforeEach` and `afterEach` (sync or async). They run only around
+  the tests in `src/app`, never the framework's or the tools' tests. For each test, the order is:
+  every setup file's `beforeEach`, in the listed order; the suite's own `beforeEach`; the test;
+  the suite's `afterEach`; every setup file's `afterEach`, in reverse order.
+- A suite's `beforeAll` and `afterAll` run outside them, as in Jest: `beforeAll` before the first
+  test's setup `beforeEach`, `afterAll` after the last test's setup `afterEach`. So a `beforeAll`
+  doesn't have what a setup `beforeEach` installs: set that up in the `beforeAll` itself
+  (e.g. `installFakeChrome()` there), or in the setup file's top-level code.
+- If a `beforeEach` throws, the test fails without running. The `afterEach` hooks still run, but only
+  those whose `beforeEach` was reached, the throwing one's included (to undo what it did): when a
+  setup `beforeEach` throws, the later setup files' and the suite's own `afterEach` don't run.
+  A setup `afterEach` that throws fails as `<test name> (setup afterEach)`.
+- A test that needs something else calls the same helper itself, e.g. `installFakeChrome({ url })`,
+  which replaces the setup's fake for that test.
+- The setup files are loaded only when the run includes an `src/app` test. A setup file that fails
+  to load stops the run.
+
 See [How do I run tests?](HOWDOI_RUN_TESTS.md).

@@ -1,5 +1,5 @@
 {
-  "version": "3.2.0",
+  "version": "3.3.0",
   "packageManager": "npm",
   "lang": "ts",
   "type": "widget",
@@ -8,5 +8,6 @@
   "features": {
     "docker": true,
     "markdown": false
-  }
+  },
+  "unmergedFiles": []
 }

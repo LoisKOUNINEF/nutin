@@ -1,0 +1,14 @@
+import { errorExit, print } from '../../../utils/index.js';
+import { checkProjectLocales } from '../../../extension/locales.js';
+
+// public/_locales/ against the manifest's default locale, before the sources are copied{{#unless (eq lang "js")}}: it
+// writes src/app/messages.d.ts, which the type-check reads{{/unless}}. A key a locale lacks, or has on its own,
+// is only a warning here (the browser falls back to the default locale, key by key): `check:locales`
+// and `validate:extension` fail on them.
+try {
+  const { errors, warnings } = checkProjectLocales();
+  warnings.forEach((warning) => print.warn(`  ${warning}`));
+  if (errors.length) errorExit(`Locales aren't valid:\n  - ${errors.join('\n  - ')}`, 'check-locales');
+} catch (err) {
+  errorExit(err, 'check-locales');
+}

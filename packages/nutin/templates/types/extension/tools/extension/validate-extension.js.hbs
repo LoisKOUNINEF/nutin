@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 
-// Checks a packaged extension before it's released: its manifest, the store ZIP's contents and
-// that the versions agree. Runs after package-extension.js, on dist/<browser> and its ZIP;
+// Checks a packaged extension before it's released: its manifest and locales, the store ZIP's
+// contents and that the versions agree. Runs after package-extension.js, on dist/<browser> and its ZIP;
 // `--browser chrome|firefox` checks one, `--tag vX.Y.Z` also checks a release tag.
 import fs from 'fs';
 import path from 'path';
@@ -9,6 +9,7 @@ import { spawnSync } from 'child_process';
 import config from '#root/nutin.config.js';
 import { print } from '../utils/index.js';
 import { archiveName, selectBrowsers, checkManifest, checkContents, checkVersions, ExtensionError, reportError } from './helpers.js';
+import { checkLocaleSet, readLocales } from './locales.js';
 
 const DIST = path.resolve('dist');
 
@@ -25,10 +26,11 @@ function validateExtension() {
     }
     const manifest = JSON.parse(fs.readFileSync(path.join(DIST, browser, 'manifest.json'), 'utf-8'));
     const entries = listEntries(archive);
-    const { messages, error } = readMessages(path.join(DIST, browser), manifest.default_locale);
+    const { locales, errors: localeErrors } = readLocales(path.join(DIST, browser, '_locales'));
     const errors = [
-      ...(error ? [error] : []),
-      ...checkManifest(manifest, entries, { browser, geckoId: config.extension.geckoId, messages }),
+      ...localeErrors,
+      ...checkManifest(manifest, entries, { browser, geckoId: config.extension.geckoId, messages: locales[manifest.default_locale] }),
+      ...checkTranslations(manifest, locales),
       ...checkContents(entries),
       ...checkVersions(manifest, pkg.version, tag),
     ];
@@ -38,16 +40,12 @@ function validateExtension() {
   if (failures.length) throw new ExtensionError(failures.join('\n'));
 }
 
-// The default locale's messages.json, for checkManifest(): none when the manifest has no
-// default_locale or the file is missing (checkManifest() reports that).
-function readMessages(dir, locale) {
-  const file = path.join(dir, '_locales', locale ?? '', 'messages.json');
-  if (!locale || !fs.existsSync(file)) return {};
-  try {
-    return { messages: JSON.parse(fs.readFileSync(file, 'utf-8')) };
-  } catch (err) {
-    return { error: `_locales/${locale}/messages.json isn't valid JSON: ${err.message}` };
-  }
+// Every locale against the default one, strictly: a released locale has all the default's
+// messages. checkManifest() reports a missing default locale.
+function checkTranslations(manifest, locales) {
+  if (!manifest.default_locale || !locales[manifest.default_locale]) return [];
+  const { errors, gaps } = checkLocaleSet(locales, manifest.default_locale);
+  return [...errors, ...gaps];
 }
 
 function listEntries(archive) {

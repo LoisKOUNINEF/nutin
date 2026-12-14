@@ -10,7 +10,7 @@ export default {
   widget: {
     globalName: false,     // A global for host pages that mount from script: window.<name>.mount(tag, element, config). false: none
     reset: true,           // Stop the host page's inherited styles on each element; false lets the host's fonts and styles apply
-    encapsulation: 'light', // 'shadow' renders each element in a shadow root: the host page's styles can't reach in
+    encapsulation: 'light', // 'light' | 'shadow' | ['light', 'shadow']. 'shadow' renders each element in a shadow root.
     budget: { min: 58000, gzip: 18200, brotli: 16400, include: ['css'] }, // validate:widget fails above it, in bytes: any of { min, gzip, brotli }, for the JS only; include: ['css', 'assets'] counts more. false: no limit.
   },
 

@@ -1,4 +1,5 @@
 import { Component, View, html, raw, trustedRaw, nutinIf, nutinFor, SafeHtml } from '#root/dist/src/core/index.js';
+import * as SecurityHelper from '#root/dist/src/core/base-classes/base-component/helpers/security.helper.js';
 
 class TestComponent extends Component {
   constructor(options = {}) {
@@ -248,6 +249,22 @@ describe('html', () => {
   it('html returns to text and tag states after an unquoted value', () => {
     expect(String(html`<a class=x>${'a b'}</a>`)).toBe('<a class=x>a b</a>');
     expect(String(html`<a class=x title=${'v w'}>t</a>`)).toBe('<a class=x title="v w">t</a>');
+  });
+
+  it('html keeps a value as text after a < that does not start a tag', () => {
+    const name = 'Ada Lovelace';
+    expect(String(html`<p>1 < 2, said ${name}</p>`)).toBe('<p>1 < 2, said Ada Lovelace</p>');
+    expect(String(html`<p>x <= y: ${name}</p>`)).toBe('<p>x <= y: Ada Lovelace</p>');
+    expect(String(html`<p>a << ${name}</p>`)).toBe('<p>a << Ada Lovelace</p>');
+    // A `<` right before a tag still opens it.
+    expect(String(html`<p>1 <<b ${'title="t"'}>x</b></p>`)).toBe('<p>1 <<b title="t">x</b></p>');
+  });
+
+  it('html never lets a value start a tag right after a <', () => {
+    expect(String(html`<p><${'img src=x onerror=alert(1)'}</p>`)).toBe('<p>&lt;img src=x onerror=alert(1)</p>');
+    expect(String(html`<p><${html`b`}>x</p>`)).toBe('<p>&lt;b>x</p>');
+    const fragment = SecurityHelper.sanitizeToFragment(html`<p><${'img src=x onerror=alert(1)'}</p>`, 'trusted');
+    expect(fragment.querySelector('img')).toBe(null);
   });
 
   it('html keeps plain attributes interpolated in tag position', () => {

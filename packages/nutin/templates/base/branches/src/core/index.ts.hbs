@@ -10,7 +10,7 @@ export * from './base-classes/index.js';
 {{#if router}}
 // EventBus and facades, global components, httpClient, i18n, pipeRegistry, router 
 {{else}}
-// EventBus and the Lifecycle facade, httpClient, pipeRegistry
+// EventBus and the Lifecycle facade, httpClient, pipeRegistry{{#if extension}}, messages (translate, plural...){{/if}}
 {{/if}}
 export * from './services/index.js';
 {{#if widget}}

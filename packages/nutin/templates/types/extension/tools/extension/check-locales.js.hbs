@@ -1,0 +1,19 @@
+#!/usr/bin/env node
+
+// `check:locales`: public/_locales/ against the manifest's default locale, strictly: a key a
+// locale lacks, or has on its own, fails too (the build only warns about those, for a locale
+// still being translated). For CI, or after editing the messages without a build.
+{{#unless (eq lang "js")}}
+// Also writes src/app/messages.d.ts, as the build does.
+{{/unless}}
+import { print } from '../utils/index.js';
+import { ExtensionError, reportError } from './helpers.js';
+import { checkProjectLocales } from './locales.js';
+
+try {
+  const { errors, locales } = checkProjectLocales({ strict: true });
+  if (errors.length) throw new ExtensionError(`Locales aren't valid:\n  - ${errors.join('\n  - ')}`);
+  print.boldSuccess(locales.length ? `Locales OK (${locales.join(', ')})` : 'No locales: the manifest has no "default_locale".');
+} catch (err) {
+  reportError(err, 'check-locales');
+}

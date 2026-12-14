@@ -1,6 +1,6 @@
 # Working on this project
 
-This project was generated with Nutin 3.2.0.
+This project was generated with Nutin 3.3.0.
 
 ## Architecture
 
@@ -10,7 +10,7 @@ src/
   assets/         images, fonts, … — copied as they are into dist/src/assets
   core/           Nutin framework internals — see "Nutin" section before editing
   styles/         project-level Sass
-  index.html      the demo host page, served by dev/serve (not shipped: only widget.js is)
+  index.html      the demo host page, served by dev/serve (not shipped: only widget.js is, and widget.shadow.js with both modes)
 public/           copied as it is to the root of dist/src (favicon, robots.txt, .well-known/, …)
 tools/            builder, dev server, generator, testin-nutin runner, docker (optional)
 nutin.config.js   build/feature config — see below
@@ -30,14 +30,14 @@ nutin.config.js   build/feature config — see below
   - Lists of plain markup: `.map((item) => html\`…\`)`. Use `nutinFor(items, …).nutinElse(…)` only for a list that can be empty and shows an empty state (never an `<option>` or a radio, which would be a pickable value). Lists of items with their own behaviour or s
 tate are catalogs.
   - Import `nutinIf`/`nutinFor` in the component's `.ts` with `// @ts-ignore : function used in HTML template`, as `raw` is.
-- One file ships: `dist/src/widget.js`, a classic script (IIFE) with the styles inside. A dynamic `import()` is bundled in, not split into a chunk. It keeps its name in prod builds (host pages link to it): version it in the URL (`/v1/widget.js`).
+- One file ships: `dist/src/widget.js`, a classic script (IIFE) with the styles inside (with `widget.encapsulation: ['light', 'shadow']`, `widget.shadow.js` too: one per mode). A dynamic `import()` is bundled in, not split into a chunk. It keeps its name in prod builds (host pages link to it): version it in the URL (`/v1/widget.js`).
 
 ## Commands
 
 - Serve: `npm run serve` (build + serve), `npm run serve:prod` (prod build + serve), `npm run serve:only` (no rebuild), `npm run dev` (watch mode, reloads the page after each rebuild). Port defaults to 9090; override with `-- --port <n>` or `PORT=<n>`.
 - Build: `npm run build` (dev) or `npm run build:prod` (production). Opt-in dependencies (Tailwind, `markdown`) are installed after a prompt in an interactive terminal (`-- -y` skips it). Outside one, a dev build installs them only with `-- -y` (or `NUTIN_ASSUME_YES`), and a prod build never does: install them first (CI, Docker).
 - Type check only: `npm run typecheck` (`tsc --noEmit` on the merged templates; `dist/` is left as it is). Use it in CI instead of a plain `tsc --noEmit`, which reports every template-only `data-event` handler as unused.
-- Release check: `npm run validate:widget` checks the prod build (no source maps, sources or dev build in `dist/src`), prints `widget.js`'s size (failing above `widget.budget` when set) and the `<script>` snippet for a host page (`-- --url <URL>`; `--sri` adds an integrity hash, only for a URL whose file never changes, like `/v1.2.0/widget.js`).
+- Release check: `npm run validate:widget` checks the prod build (no source maps, sources or dev build in `dist/src`), prints `widget.js`'s size (failing above `widget.budget` when set) and the `<script>` snippet for a host page, for `widget.shadow.js` too with both modes (`-- --url <URL>`: `widget.js`'s, `widget.shadow.js` is next to it; `--sri` adds an integrity hash, only for a URL whose file never changes, like `/v1.2.0/widget.js`).
 - Generate: `npm run generate ELEMENT ELEMENT_NAME` (`ELEMENT` = `component`/`service`; `ELEMENT_NAME` may be a nested path, generated in `src/app/<path>/`; fails if that folder already exists and isn't empty; `--dry-run` lists the files without writing them).
 - Test: `npm run testin-nutin` (build + run), `npm run testin-nutin:only` (no rebuild: it warns when sources changed after the last successful build, e.g. after a failed one), `npm run testin-nutin:watch`, `npm run testin-nutin:coverage`, `npm run testin-nutin:verbose`.
 - Update Nutin: `nutin-update` refuses to run unless the project is committed (no changes, no untracked files; `--allow-dirty` skips the check). Files edited here that also changed upstream are merged three-way; overlapping edits get `diff3` conflict markers, and the project won't build, nor will `nutin-update` run again, until they're resolved (listed in `.nutin-meta.json`'s `unmergedFiles` and `NUTIN-UPDATE-REPORT.md`).
@@ -58,11 +58,11 @@ tate are catalogs.
 - **`nutin.config.js` `widget` block:**
   - `globalName` (`false` by default): `window.<name>.mount(tag, parent, config)` appends the element inside `parent` with that config object as it is (no attributes), and returns `{ element, update(config), unmount() }`. `update()` merges into the config and goes through `onConfigChanged()`. After `mount()`, the first `ready`/`error` waits a microtask, for listeners added to `handle.element`.
   - `reset` (`true` by default): `false` drops the reset, so the host page's fonts and styles apply (islands on your own site). The styles stay under the tags.
-  - `encapsulation` (`'light'` by default): `'shadow'` renders each element in an open shadow root. Styles are compiled as written, with no leak check; every root adopts one shared stylesheet; the page gets the elements' reset and the `@font-face`/`@property` rules a shadow root ignores. Events need `composed: true` to get out; host pages style marked parts with `::part()`.
+  - `encapsulation` (`'light'` by default): `'shadow'` renders each element in an open shadow root. Styles are compiled as written, with no leak check; every root adopts one shared stylesheet; the page gets the elements' reset and the `@font-face`/`@property` rules a shadow root ignores. Events need `composed: true` to get out; host pages style marked parts with `::part()`. `['light', 'shadow']` builds both: `widget.js` (light DOM) and `widget.shadow.js` (shadow roots), next to each other, so they share `assets/`; each is the file a build in that one mode writes, and the host page picks one. The styles then follow the light-DOM rules, which are checked first: no `:host`, `html` or `body` rules, no Tailwind preflight. Theme through custom properties: `::part()` reaches only the shadow file's elements, so it can't be the only way to style something.
   - `budget` (`false` by default): `{ min?, gzip?, brotli? }` in bytes, for the JS only, or with `include: ['css', 'assets']`: `validate:widget` fails above it.
 - **The host page's CSP:** `script-src` allows the widget's origin, or the host gives the script tag a nonce (with `'strict-dynamic'`): the widget creates no scripts, so that tag is all it needs. No `style-src 'unsafe-inline'`: the styles go into a constructed stylesheet, or a `<style>` with the script tag's `nonce` where those are missing. With `require-trusted-types-for 'script'`, `trusted-types nutin-configurator` (the policy core parses HTML through, `trustedTypes: true`). `font-src`, `img-src`, `connect-src` for what it loads from its origin.
-- **Loaded twice** (two script tags, two versions): the first one wins, for the elements, the styles and the global.
-- **Develop and ship:** `src/index.html` is a host page for `dev`/`serve`, with the elements, attributes and listeners a real host would use; it isn't shipped. `npm run build:prod` writes `dist/src/widget.js`, then `npm run validate:widget`. With `nutin-add docker`, the image serves `widget.js` and `assets/` with CORS, and a plain 404 for anything else.
+- **Loaded twice** (two script tags, two versions, or `widget.js` and `widget.shadow.js`): the first one wins, for the elements, the styles and the global.
+- **Develop and ship:** `src/index.html` is a host page for `dev`/`serve`, with the elements, attributes and listeners a real host would use; it isn't shipped. With both modes, `?shadow` in the demo page's URL loads `widget.shadow.js`. `npm run build:prod` writes `dist/src/widget.js` (and `widget.shadow.js`), then `npm run validate:widget`. With `nutin-add docker`, the image serves `widget.js` (`widget.shadow.js`) and `assets/` with CORS, and a plain 404 for anything else.
 - **Tests:** custom elements are per window, and a test file's imports run in another: define the elements in `beforeAll()`, `registerWidgets(widgets)` (`#root/dist/src/core/widget/widget.js`, with `widgets` from `#root/dist/src/app/widgets.js`).
 
 ## Base classes
@@ -142,7 +142,7 @@ Only defaults that leave the page are cancelled: link clicks (`<a href>`, unless
   - For an API with its own base URL or headers, subclass it: `class ApiClient extends HttpClient` (constructor `(baseUrl, defaultHeaders, { trustedAPIs })`), used through `ApiClient.getInstance(…)`. Relative endpoints resolve against the page origin, or against the base URL, which rejects endpoints leaving it. Build paths from values with ``path`/users/${id}` `` (encoded `/` and `\` in paths are rejected unless the API is in the `trustedAPIs` option).
   - A followed redirect that ends outside the base URL (or the requested origin) throws. Custom headers (e.g. `X-Api-Key`, unlike `Authorization`) are forwarded on cross-origin redirects: pass `redirect: 'error'` to APIs using them.
   - FormData/Blob/`URLSearchParams` bodies are sent as-is, and `Content-Type: application/json` is only set for JSON bodies. 204/205 and empty bodies → `undefined`; `application/json` and `+json` responses are parsed.
-  - `addRequestInterceptor((url, options) => …)` / `addResponseInterceptor((response) => …)`: each response interceptor gets its own clone, so reading its body is safe.
+  - `addRequestInterceptor((url, options) => …)` / `addResponseInterceptor((response) => …)`: each response interceptor gets its own clone, so reading its body is safe. Both return a function that removes that interceptor: call it in `onBeforeDestroy()` when a component or view adds one, or it stays (the client is a singleton) and runs once more per instance.
 - `AppPipeRegistry` — `register(name, fn)` / `apply(name, value, args)`; backs `data-pipe`.
 
 ## Styling
@@ -172,10 +172,10 @@ Add your own with `AppPipeRegistry.register(name, (value, ...args) => string)`; 
 Central options/tools config (see the inline comments for details):
 - `tailwind` — top-level feature toggle (utilities compiled under the tags, see "Widget").
 - `trustedTypes` — on: core parses HTML through a Trusted Types policy named `nutin-configurator`.
-- `widget.{globalName, reset, encapsulation, budget}` — mounting from script, the style reset, light DOM or shadow roots, `validate:widget`'s size budget: see "Widget".
+- `widget.{globalName, reset, encapsulation, budget}` — mounting from script, the style reset, light DOM, shadow roots or both (two files), `validate:widget`'s size budget: see "Widget".
 - `dockerPorts`, `markdownSources` — options of the `docker`/`markdown` features, only present once added with `nutin-add <feature>`.
 - `builder.{sass.paths, esbuild}` — build pipeline behavior.
-- `testinNutin.{includeFramework, includeTools, includeApp, isolate, jsdomOptions}` — test discovery/environment (`isolate.files`: test files run each in their own worker and jsdom window, e.g. for custom elements; `isolate.loadTimeout`: seconds each may take to load; an array is the files alone).
+- `testinNutin.{includeFramework, includeTools, includeApp, isolate, setup, jsdomOptions}` — test discovery/environment (`isolate.files`: test files run each in their own worker and jsdom window, e.g. for custom elements; `isolate.loadTimeout`: seconds each may take to load; an array is the files alone; `setup`: optional, see "Testing").
 
 ## Security
 
@@ -185,7 +185,7 @@ For if/else in a template, use `nutinIf(condition, branch)` with an optional cha
 
 For lists, use `nutinFor(items, (item, index) => template)` with the same optional `.nutinElse(branch)` for the empty state (`import { html, nutinFor } from` core): `${nutinFor(task.tags, (tag) => html\`<li>${tag}</li>\`).nutinElse(html\`<li>No tags</li>\`)}`. `items` is any iterable (array, `Set`, `Map` entries, generator, `NodeList`); `null`/`undefined` are empty, and anything else (an object, a number, a string) warns in development and renders nothing. Each item renders exactly as an element of an array in a `${}` would, also when `nutinFor` is returned directly from `generateTemplate()`: a plain string item is escaped. The items are rebuilt on every render, like the rest of the template. A `render` that returns `undefined` (a forgotten `return`) warns in development.
 
-Every `render()` also sanitizes the template (`SecurityHelper.sanitizeToFragment()`) and inserts the resulting nodes directly — never re-parsed from a string. `trustLevel` (`'strict' | 'normal' | 'trusted'`, default `'normal'`) controls how much is stripped (`<script>`/`<style>`/`<link>`/`<base>`/`<meta>`, inline handlers, `srcdoc`, `javascript:` URLs, `data:` frames and SVG `<animate>`/`<set>` targeting URL attributes from `normal` up; `<iframe>`/`<object>`/`<embed>` and all `data:` URLs under `strict` only). Don't interpolate data into `data-event` args or `style`: use `data-x="${v}"` + `@dataset:x`. URL attributes (`href`, `src`, `action`, …) whose interpolated value makes them a `javascript:` URL get `about:invalid#nutin-blocked` instead, at every trust level. It is a second layer for `raw()` content, not a substitute for `html`.
+Every `render()` also sanitizes the template (`SecurityHelper.sanitizeToFragment()`) and inserts the resulting nodes directly — never re-parsed from a string. `trustLevel` (`'strict' | 'normal' | 'trusted'`, default `'normal'`) controls how much is stripped (`<script>`/`<style>`/`<link>`/`<base>`/`<meta>`/`<noscript>`, inline handlers, `srcdoc`, attributes whose value closes a raw-text element (`</style>`, `</noscript>`, …), `javascript:` URLs, `data:` frames and SVG `<animate>`/`<set>` targeting URL attributes from `normal` up; `<iframe>`/`<object>`/`<embed>` and all `data:` URLs under `strict` only). Don't interpolate data into `data-event` args or `style`: use `data-x="${v}"` + `@dataset:x`. URL attributes (`href`, `src`, `action`, …) whose interpolated value makes them a `javascript:` URL get `about:invalid#nutin-blocked` instead, at every trust level. It is a second layer for `raw()` content, not a substitute for `html`.
 
 ## Testing (testin-nutin)
 
@@ -199,6 +199,7 @@ Nutin's own hand-built test runner + jsdom - not Jest. Tests are plain JavaScrip
 - `silenceConsole(method | methods, fn)` runs `fn` with those `console` methods muted (sync or async). Use it in any test that triggers an expected warning/error.
 - `$(selector)`/`$$(selector)` — `document.querySelector`/`querySelectorAll` (as an array).
 - Test discovery/scope controlled by `nutin.config.js`'s `testinNutin.includeApp`/`includeFramework`.
+- Optional `testinNutin.setup: 'src/app/testing/setup.js'` (or an array of paths from the project root; not in `nutin.config.js` by default) for setup shared by the app's own tests. Its top-level code runs once before the test files are imported (again in the worker of each isolated `src/app` file), in the same process as the framework tests. Its exported `beforeEach`/`afterEach` run around every `src/app` test only: setup `beforeEach`s in order, the suite's `beforeEach`, the test, the suite's `afterEach`, setup `afterEach`s in reverse; an `afterEach` runs only if its `beforeEach` was reached. A suite's `beforeAll`/`afterAll` run outside them (before the first, after the last): set up what a `beforeAll` needs in it, not in a setup `beforeEach`. Other exports are ignored. Use it instead of repeating the same hooks in every app test file.
 - Tests run against the built `dist/src/index.html`, and the framework tests (`includeFramework`) mount into its `#app` element. An app without the router that has no `#app` keeps an empty `<div id="app"></div>` in `src/index.html` (not `hidden`: focus tests need it focusable), or sets `includeFramework: false`.
 
 ## Nutin
