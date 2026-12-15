@@ -1,5 +1,13 @@
 # Changelog
 
+## 3.3.1
+
+### Fixes
+
+- **Workspaces:** opt-in dependencies (Tailwind CSS, Markdown) that a workspace hoists to the root `node_modules` count as installed. They are looked up the way Node does, from the project's folder up. A dependency counts only if the project's own `package.json` lists it, so a copy in an unrelated parent folder doesn't. The package manager is read from the project's lock file, else from its workspace root's.
+- **Docker:** `docker:build` (and `--dry-run`) stops with an explanation when the project is part of a workspace whose lock file is at its root.
+- **`nutin-add`** uses the package manager recorded in `.nutin-meta.json`, as `nutin-update` does. It used to detect it from the lock file every time, which picked npm for a project whose lock file is elsewhere.
+
 ## 3.3.0
 
 ### Changes

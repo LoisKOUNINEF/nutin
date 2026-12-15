@@ -16,14 +16,41 @@ export function runScriptCommand(packageManager, script, flags = '') {
   return packageManager === 'npm' ? `npm run ${script} -- ${flags}` : `${packageManager} run ${script} ${flags}`;
 }
 
+// bun 1.x switched its default lockfile from the binary bun.lockb to a text-based bun.lock:
+// either can be there, depending on the bun version that created the project.
+const LOCK_FILES = [
+  ['pnpm-lock.yaml', 'pnpm'],
+  ['yarn.lock', 'yarn'],
+  ['bun.lock', 'bun'],
+  ['bun.lockb', 'bun'],
+  ['package-lock.json', 'npm'],
+];
+
+async function lockFileManager(dir) {
+  for (const [file, manager] of LOCK_FILES) {
+    if (await fs.pathExists(path.join(dir, file))) return manager;
+  }
+  return null;
+}
+
+// The nearest folder above the project that is a workspace root (package.json "workspaces",
+// or pnpm-workspace.yaml), or null. Same rule as the generated tools/utils/ensure-deps.js.
+export async function findWorkspaceRoot(projectPath) {
+  for (let dir = path.dirname(path.resolve(projectPath)); ; dir = path.dirname(dir)) {
+    if (await fs.pathExists(path.join(dir, 'pnpm-workspace.yaml'))) return dir;
+    const packageJson = await fs.readJSON(path.join(dir, 'package.json')).catch(() => null);
+    if (packageJson?.workspaces) return dir;
+    if (path.dirname(dir) === dir) return null;
+  }
+}
+
+// From the project's lock file, else its workspace root's; npm by default.
+// Lock files in other parent folders are ignored.
 export async function detectPackageManager(projectPath) {
-  if (await fs.pathExists(path.join(projectPath, 'pnpm-lock.yaml'))) return 'pnpm';
-  if (await fs.pathExists(path.join(projectPath, 'yarn.lock'))) return 'yarn';
-  // bun 1.x switched its default lockfile from the binary bun.lockb to a text-based bun.lock.
-  // check both since either can be present depending on the bun version that created the project.
-  if (await fs.pathExists(path.join(projectPath, 'bun.lock'))) return 'bun';
-  if (await fs.pathExists(path.join(projectPath, 'bun.lockb'))) return 'bun';
-  return 'npm';
+  const own = await lockFileManager(projectPath);
+  if (own) return own;
+  const workspaceRoot = await findWorkspaceRoot(projectPath);
+  return (workspaceRoot && (await lockFileManager(workspaceRoot))) ?? 'npm';
 }
 
 export async function installDependencies(projectPath, packageManager) {
