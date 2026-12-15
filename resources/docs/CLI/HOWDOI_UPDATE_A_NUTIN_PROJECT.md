@@ -68,6 +68,7 @@ A summary is printed before anything is written.
 - `config/*.json`.
 - `src/extension/**` (browser extension projects): the manifest and the background script.
 - `src/styles/**`: existing files are kept; only files new in this version are added.
+- `README.md` (from 3.4.0): your project's description. It's only written when the project is created.
 
 `package.json` and `tsconfig.json` aren't written by `nutin-update` either. The summary lists each `package.json` script and `devDependencies` entry, and each `tsconfig.json` option, that differs from what this Nutin version generates, so you can apply what you need by hand. `engines.node` isn't checked: see the changelog.
 

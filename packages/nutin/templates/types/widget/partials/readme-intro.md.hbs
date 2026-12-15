@@ -1,0 +1,31 @@
+## Embedding
+
+`widget.js` defines `<{{widgetTag}}>`. Copy it to your site, with `assets/` next to it when there is one, then add to the page:
+
+```html
+<script src="/vendor/{{projectName}}/widget.js" defer></script>
+<{{widgetTag}}></{{widgetTag}}>
+```
+
+- `manifest.json` has each file's sizes and this snippet with an `integrity` hash. The hash covers the file, not its URL: it stays valid wherever you serve it.
+- `widget.shadow.js`, when there is one, renders the same elements in shadow roots: load one of the two.
+- `index.html` is an example page. Serve the folder to try it: opened as a file, the browser blocks what the widget fetches.
+
+### Content Security Policy
+
+- `script-src` allows the origin `widget.js` is served from, or its script tag has a nonce.
+- No `'unsafe-inline'` in `style-src`: the styles come inside `widget.js`.
+- With `require-trusted-types-for 'script'`, add `trusted-types {{widgetTag}}`.
+
+### Self-hosting
+
+Let your server compress `widget.js`, or serve precompressed copies (nginx `brotli_static`/`gzip_static`, Caddy `precompressed`). Make those next to it, and again on every update: a server keeps serving an old `.br` next to a new `widget.js`.
+
+```sh
+brotli -q 11 widget.js
+gzip -9 -k widget.js
+```
+
+<!-- package:end -->
+<!-- Everything above package:end is the README customers get in package:widget's zip. -->
+

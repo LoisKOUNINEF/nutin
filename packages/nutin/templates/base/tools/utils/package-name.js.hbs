@@ -1,0 +1,4 @@
+// package.json's name without its scope (@shop/cart → cart): the name of the release archives.
+export function unscopedName(name) {
+  return name.replace(/^@[^/]+\//, '');
+}

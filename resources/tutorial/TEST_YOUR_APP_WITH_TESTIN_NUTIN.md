@@ -7,6 +7,8 @@ ogImage: /assets/images/og-covers/og-cover-tutorial.jpg
 
 Every Nutin application ships with **testin-nutin**, a built-in testing toolkit.
 
+You can use any tool you want to test your application (See [How to use Jest or Vitest for app tests?](https://nutin.dev/guides/jest-vitest)). If you want to see how you can use testin-nutin for that purpose, this tutorial is for you.
+
 ## Enable application tests
 
 ```js

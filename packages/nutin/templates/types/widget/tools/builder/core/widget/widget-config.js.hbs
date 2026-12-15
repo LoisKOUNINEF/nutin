@@ -1,6 +1,6 @@
 import { UserError } from '../../../utils/index.js';
 
-export const WIDGET_DEFAULTS = { globalName: false, reset: true, encapsulation: 'light', budget: false };
+export const WIDGET_DEFAULTS = { globalName: false, reset: true, encapsulation: 'light', budget: false, package: { files: ['README.md'] } };
 
 // In build order: a widget in both modes passes the light-DOM checks first.
 const ENCAPSULATION_MODES = ['light', 'shadow'];
@@ -19,6 +19,7 @@ export function resolveWidgetConfig(widget = {}) {
     reset = WIDGET_DEFAULTS.reset,
     encapsulation = WIDGET_DEFAULTS.encapsulation,
     budget = WIDGET_DEFAULTS.budget,
+    package: packageOptions = WIDGET_DEFAULTS.package,
   } = widget;
   if (globalName !== false && (typeof globalName !== 'string' || !/^[A-Za-z_$][\w$]*$/.test(globalName))) {
     throw new UserError(`nutin.config.js "widget.globalName" must be false or a JavaScript identifier, like "ShopWidgets" (got ${JSON.stringify(globalName)}).`);
@@ -29,7 +30,7 @@ export function resolveWidgetConfig(widget = {}) {
   const modes = encapsulationModes(encapsulation);
   checkBudget(budget);
   // encapsulation: the first mode (each build pass sets its own, see builder.config.js).
-  return { globalName, reset, encapsulation: modes[0], modes, budget };
+  return { globalName, reset, encapsulation: modes[0], modes, budget, package: resolvePackage(packageOptions) };
 }
 
 // "widget.encapsulation" as the modes the build writes a file for, light first: 'light' or 'shadow',
@@ -72,4 +73,34 @@ function checkBudget(budget) {
 function checkBudgetInclude(include) {
   if (Array.isArray(include) && include.every((item) => BUDGET_INCLUDES.includes(item))) return;
   throw new UserError(`nutin.config.js "widget.budget.include" must be an array of ${BUDGET_INCLUDES.map((item) => `'${item}'`).join(' and ')} (got ${JSON.stringify(include)}).`);
+}
+
+// "widget.package": what package:widget adds to the zip from the project's root, besides dist/src.
+// Each file is checked here as a path only: package:widget fails on one that's missing.
+function resolvePackage(options) {
+  const valid = 'an object with files, the paths package:widget adds from the project\'s root, like { files: [\'README.md\', \'LICENSE\'] }';
+  if (options === null || typeof options !== 'object' || Array.isArray(options)) {
+    throw new UserError(`nutin.config.js "widget.package" must be ${valid} (got ${JSON.stringify(options)}).`);
+  }
+  const { files = WIDGET_DEFAULTS.package.files, ...unknown } = options;
+  const [unknownKey] = Object.keys(unknown);
+  if (unknownKey !== undefined) {
+    throw new UserError(`nutin.config.js "widget.package" has an unknown key "${unknownKey}": it must be ${valid}.`);
+  }
+  if (!Array.isArray(files) || !files.every((file) => typeof file === 'string')) {
+    throw new UserError(`nutin.config.js "widget.package.files" must be an array of paths from the project's root, like ['README.md', 'LICENSE'] (got ${JSON.stringify(files)}).`);
+  }
+  files.forEach((file, index) => {
+    if (!isPackagePath(file)) {
+      throw new UserError(`nutin.config.js "widget.package.files" has ${JSON.stringify(file)}: each one is a path from the project's root, with "/" and without "." or ".." (like "docs/LICENSE").`);
+    }
+    if (files.indexOf(file) !== index) throw new UserError(`nutin.config.js "widget.package.files" lists "${file}" twice.`);
+  });
+  return { files: [...files] };
+}
+
+// A relative path inside the project, with "/": no absolute path, drive, backslash, "." or ".." segment.
+function isPackagePath(file) {
+  if (file === '' || file.includes('\\') || /^[A-Za-z]:/.test(file)) return false;
+  return file.split('/').every((segment) => segment !== '' && segment !== '.' && segment !== '..');
 }

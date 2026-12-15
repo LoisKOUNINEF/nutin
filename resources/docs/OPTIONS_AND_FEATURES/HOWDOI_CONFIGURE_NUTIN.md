@@ -7,7 +7,7 @@
 - `i18n` — supported languages, default first (`['en', 'fr']`); `[]` means disabled. *See [How do I use i18n](HOWDOI_USE_I18N.md)*
 - `tailwind`, `generateSEOFiles` — top-level option toggles.
 - `trustedTypes` — parse HTML through a Trusted Types policy named `nutin` (`false` by default). An array of the page's other policy names turns it on too, and adds them to the Docker CSP. *See [Trusted Types](../API/COMPONENTS/HOWDOI_CONTROL_HTML_SANITIZATION.md#trusted-types)*
-- `widget.{globalName, reset, encapsulation, budget}` — *widget projects*: mounting from script, the style reset, light DOM, shadow roots or both, `validate:widget`'s size budget. *See [How do I create a widget?](../CLI/HOWDOI_CREATE_A_WIDGET.md)*
+- `widget.{globalName, reset, encapsulation, budget, package}` — *widget projects*: mounting from script, the style reset, light DOM, shadow roots or both, `validate:widget`'s size budget, the files `package:widget` adds to its zip. *See [How do I create a widget?](../CLI/HOWDOI_CREATE_A_WIDGET.md)*
 - `extension.{browsers, geckoId}` — *browser extensions*: the browsers to build for, and Firefox's add-on id. *See [Configuration](../CLI/HOWDOI_CREATE_A_BROWSER_EXTENSION.md#configuration)*
 - `builder.{sass.paths, esbuild}` — build pipeline behavior.
 - `testinNutin.{includeFramework, includeTools, includeApp, isolate, coverage, jsdomOptions}` — built-in testing toolkit.

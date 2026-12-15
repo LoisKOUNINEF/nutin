@@ -16,6 +16,9 @@ import { META_FILE_NAME } from './package-data.mjs';
 // - contextExcludes(context): more excludes, from the template context (an extension's surface).
 // - incompatibleFeatures: features nutin-add refuses for this type, with the reason.
 // - offered: listed by --type's choices (a type in progress can stay unlisted).
+// tools/utils' release-archive helpers, with their tests: a web app ships no archive.
+const RELEASE_ARCHIVE_FILES = ['zip.js', 'zip.test.js', 'build-timestamp.js', 'build-timestamp.test.js', 'package-name.js', 'package-name.test.js'].map((file) => `tools/utils/${file}`);
+
 export const PROJECT_TYPES = {
   webapp: {
     label: 'web app',
@@ -24,7 +27,8 @@ export const PROJECT_TYPES = {
     appEntry: 'main',
     scripts: {},
     nextSteps: (packageManager) => [`${packageManager} run serve # http://localhost:9090`],
-    excludes: [],
+    // Release archives are for the other types (package:widget; package:extension's timestamps).
+    excludes: RELEASE_ARCHIVE_FILES,
     incompatibleFeatures: {},
     offered: true,
   },
@@ -76,8 +80,11 @@ export const PROJECT_TYPES = {
     }),
     metaKeys: ['widgetTag'],
     appEntry: 'widgets',
-    // The release check.
-    scripts: { "validate:widget": 'node tools/widget/validate-widget.js' },
+    // The release check, and the release archive customers get (a prod build first).
+    scripts: {
+      "validate:widget": 'node tools/widget/validate-widget.js',
+      "package:widget": 'node tools/builder/builder.js --prod && node tools/widget/package-widget.js',
+    },
     nextSteps: (packageManager) => [`${packageManager} run serve # http://localhost:9090`],
     // widget.js keeps its name (host pages link to it): nothing to content-hash.
     // No favicon: host pages have their own, and the demo page asks for none.

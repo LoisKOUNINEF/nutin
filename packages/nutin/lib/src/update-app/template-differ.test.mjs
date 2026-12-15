@@ -17,3 +17,16 @@ test('excludeUserOwnedPaths keeps the rest of public/', () => {
   excludeUserOwnedPaths(new Map(), newTree);
   assert.deepEqual([...newTree.keys()], ['public/favicon.ico', 'public/_localesque.txt']);
 });
+
+test('excludeUserOwnedPaths leaves README.md alone once it exists, and keeps updating AGENTS.md', () => {
+  const oldTree = tree(['README.md', 'AGENTS.md', 'docs/README.md']);
+  const newTree = tree(['README.md', 'AGENTS.md', 'docs/README.md']);
+  excludeUserOwnedPaths(oldTree, newTree);
+  assert.deepEqual([...oldTree.keys()], ['AGENTS.md', 'docs/README.md']);
+  assert.deepEqual([...newTree.keys()], ['AGENTS.md', 'docs/README.md']);
+
+  // A template that adds it (none so far) still adds it.
+  const added = tree(['README.md']);
+  excludeUserOwnedPaths(new Map(), added);
+  assert.deepEqual([...added.keys()], ['README.md']);
+});

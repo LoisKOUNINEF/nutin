@@ -1,0 +1,57 @@
+#!/usr/bin/env node
+
+// The release archive customers get: dist/<name>-<version>.zip plus a .sha256 (sha256sum's format).
+// Runs after a prod build (see the package:widget script), with validate:widget's checks first. The zip
+// holds dist/src (widget.js, widget.shadow.js with both modes, assets/, the demo page index.html), the
+// files in nutin.config.js "widget.package.files" and a manifest.json (sizes, integrity hashes, snippets),
+// under one <name>-<version>/ folder. Reproducible: the same sources give the same bytes
+// (SOURCE_DATE_EPOCH sets the entries' time).
+import fs from 'fs';
+import path from 'path';
+import crypto from 'crypto';
+import { print, errorExit, UserError } from '../utils/index.js';
+import { buildTimestamp } from '../utils/build-timestamp.js';
+import { readWidgetTags } from '../builder/core/widget/widget-tags.js';
+import { TRUSTED_TYPES_POLICY, trustedTypesPolicies } from '../builder/core/prod-bundle/bundle-options.js';
+import { createWidgetArchive, PACKAGE_END_MARKER } from './widget-archive.js';
+import nutinConfig from '../../nutin.config.js';
+
+function packageWidget() {
+  const args = process.argv.slice(2);
+  if (args.length) throw new UserError(`package:widget takes no options (got ${args.join(' ')}).`);
+  const root = process.cwd();
+  const pkg = JSON.parse(fs.readFileSync(path.join(root, 'package.json'), 'utf-8'));
+  const { baseName, zip, entries, manifest, unmarked } = createWidgetArchive({
+    root,
+    widget: nutinConfig.widget,
+    pkg,
+    tags: readWidgetTags(),
+    trustedTypesPolicy: trustedTypesPolicies(nutinConfig.trustedTypes).length ? TRUSTED_TYPES_POLICY : null,
+    mtime: buildTimestamp(process.env.SOURCE_DATE_EPOCH),
+  });
+
+  const archive = path.join(root, 'dist', `${baseName}.zip`);
+  fs.writeFileSync(archive, zip);
+  const checksum = crypto.createHash('sha256').update(zip).digest('hex');
+  fs.writeFileSync(`${archive}.sha256`, `${checksum}  ${path.basename(archive)}\n`);
+
+  for (const bundle of manifest.bundles) {
+    print.info(`${bundle.file}: ${bundle.bytes} B (minified) / ${bundle.gzip} B (gzip) / ${bundle.brotli} B (brotli)`);
+  }
+  print.boldSuccess(`Release archive: ${path.relative(root, archive)} (${entries.length} files, sha256 ${checksum})`);
+  // A README from before the marker ships whole, its Development and Build sections included.
+  for (const file of unmarked) {
+    print.warn(`${file} has no ${PACKAGE_END_MARKER} line, so all of it is in the zip. Put that line above what customers shouldn't get (Development, Build...).`);
+  }
+  for (const bundle of manifest.bundles) {
+    print.info(`\nFor a host page${manifest.bundles.length > 1 ? ` (${bundle.mode} DOM)` : ''}, with ${bundle.file} next to it:\n`);
+    console.log(bundle.snippet);
+  }
+  print.gray('\nThe integrity hash covers the file, not its URL: it stays valid wherever the host serves it.');
+}
+
+try {
+  packageWidget();
+} catch (err) {
+  errorExit(err, 'package-widget');
+}

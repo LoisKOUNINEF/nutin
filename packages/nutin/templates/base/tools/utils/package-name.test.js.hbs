@@ -1,0 +1,10 @@
+import { unscopedName } from './package-name.js';
+
+describe('package-name', () => {
+  it('unscopedName drops the scope, and only that', () => {
+    expect(unscopedName('@shop/cart')).toBe('cart');
+    expect(unscopedName('cart')).toBe('cart');
+    expect(unscopedName('@shop/')).toBe('');
+    expect(unscopedName('cart@1')).toBe('cart@1');
+  });
+});

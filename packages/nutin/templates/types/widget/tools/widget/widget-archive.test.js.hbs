@@ -1,0 +1,224 @@
+import fs from 'fs';
+import os from 'os';
+import path from 'path';
+import zlib from 'zlib';
+import crypto from 'crypto';
+import { createWidgetArchive, archiveIdentity, cutAtMarker, buildManifest } from './widget-archive.js';
+import { sizes } from './widget-budget.js';
+import { sriHash } from './embed-snippet.js';
+
+// The ZIP's entries, { name: Buffer }, from its central directory (test-only; zip.test.js checks the format).
+function unzip(zip) {
+  const end = zip.length - 22;
+  let at = zip.readUInt32LE(end + 16);
+  const entries = {};
+  for (let i = 0; i < zip.readUInt16LE(end + 10); i++) {
+    const nameLength = zip.readUInt16LE(at + 28);
+    const name = zip.subarray(at + 46, at + 46 + nameLength).toString('utf-8');
+    const local = zip.readUInt32LE(at + 42);
+    const start = local + 30 + zip.readUInt16LE(local + 26);
+    const data = zip.subarray(start, start + zip.readUInt32LE(at + 20));
+    entries[name] = zip.readUInt16LE(at + 10) === 8 ? zlib.inflateRawSync(data) : Buffer.from(data);
+    at += 46 + nameLength;
+  }
+  return entries;
+}
+
+describe('widget-archive', () => {
+  const WIDGET_JS = '(()=>{customElements.define("x-widget",class extends HTMLElement{});})();\n';
+  const SHADOW_JS = '(()=>{customElements.define("x-widget",class extends HTMLElement{constructor(){super();this.attachShadow({mode:"open"})} });})();\n';
+  const README = '# x-widget\n\nEmbed it.\n\n<!-- package:end -->\n\n## Development\n\nnpm run dev\n';
+  const MTIME = new Date('2026-01-01T00:00:00Z');
+  const PKG = { name: '@shop/x-widget', version: '1.2.0' };
+  let root;
+
+  function write(files) {
+    for (const [name, content] of Object.entries(files)) {
+      const file = path.join(root, name);
+      fs.mkdirSync(path.dirname(file), { recursive: true });
+      fs.writeFileSync(file, content);
+    }
+  }
+
+  // A light-DOM prod build, as the builder leaves dist/, with the project's README.md.
+  function lightProject(extra = {}) {
+    write({
+      'dist/src/widget.js': WIDGET_JS,
+      'dist/src/widget.js.gz': 'gz',
+      'dist/src/widget.js.br': 'br',
+      'dist/src/index.html': '<!DOCTYPE html><x-widget></x-widget>',
+      'dist/src/assets/logo.svg': '<svg/>',
+      'dist/src/robots.txt': 'User-agent: *\n',
+      'dist/src/assets/.DS_Store': 'os',
+      'dist/.widget-modes.json': '["light"]\n',
+      'README.md': README,
+      ...extra,
+    });
+  }
+
+  function archive(options = {}) {
+    return createWidgetArchive({ root, widget: {}, pkg: PKG, tags: ['x-widget', 'x-badge'], mtime: MTIME, ...options });
+  }
+
+  function errorOf(fn) {
+    try {
+      fn();
+    } catch (err) {
+      return err.message;
+    }
+    return null;
+  }
+
+  beforeEach(() => {
+    root = fs.mkdtempSync(path.join(os.tmpdir(), 'nutin-widget-archive-'));
+  });
+
+  afterEach(() => {
+    fs.rmSync(root, { recursive: true, force: true });
+  });
+
+  it('archiveIdentity: package.json\'s name without its scope, and a semver version', () => {
+    expect(archiveIdentity({ name: '@shop/x-widget', version: '1.2.0' })).toEqual({ name: 'x-widget', version: '1.2.0', baseName: 'x-widget-1.2.0' });
+    expect(archiveIdentity({ name: 'x-widget', version: '2.0.0-beta.1+build.5' }).baseName).toBe('x-widget-2.0.0-beta.1+build.5');
+    expect(() => archiveIdentity({ version: '1.0.0' })).toThrow('package.json needs a "name"');
+    expect(() => archiveIdentity({ name: '@shop/', version: '1.0.0' })).toThrow('(got "@shop/")');
+    expect(() => archiveIdentity({ name: 'x-widget' })).toThrow('package.json needs a semver "version"');
+    expect(() => archiveIdentity({ name: 'x-widget', version: '1.0' })).toThrow('(got "1.0")');
+    expect(() => archiveIdentity({ name: 'x-widget', version: 'v1.0.0' })).toThrow('(got "v1.0.0")');
+  });
+
+  it('cutAtMarker: drops the marker line and everything after it, the first one counts', () => {
+    expect(cutAtMarker(README)).toBe('# x-widget\n\nEmbed it.\n');
+    expect(cutAtMarker('# A\n')).toBe('# A\n');
+    expect(cutAtMarker('# A\r\n\r\n  <!-- package:end -->  \r\nprivate\r\n')).toBe('# A\r\n');
+    expect(cutAtMarker('# A\n<!-- package:end -->\nB\n<!-- package:end -->\nC\n')).toBe('# A\n');
+    // Only a whole line: a mention in the text stays.
+    expect(cutAtMarker('Put `<!-- package:end -->` on its own line.\n')).toBe('Put `<!-- package:end -->` on its own line.\n');
+  });
+
+  it('one mode: dist/src without .gz/.br/OS files, the README and the manifest, under <name>-<version>/', () => {
+    lightProject();
+    const { baseName, entries, zip } = archive();
+    expect(baseName).toBe('x-widget-1.2.0');
+    expect(entries).toEqual([
+      'x-widget-1.2.0/README.md',
+      'x-widget-1.2.0/assets/logo.svg',
+      'x-widget-1.2.0/index.html',
+      'x-widget-1.2.0/manifest.json',
+      'x-widget-1.2.0/robots.txt',
+      'x-widget-1.2.0/widget.js',
+    ]);
+    const files = unzip(zip);
+    expect(Object.keys(files).sort()).toEqual(entries);
+    expect(files['x-widget-1.2.0/widget.js'].toString()).toBe(WIDGET_JS);
+    expect(files['x-widget-1.2.0/README.md'].toString()).toBe('# x-widget\n\nEmbed it.\n');
+  });
+
+  it('both modes: widget.js and widget.shadow.js, each in the manifest with its mode', () => {
+    lightProject({ 'dist/src/widget.shadow.js': SHADOW_JS, 'dist/.widget-modes.json': '["light","shadow"]\n' });
+    const { entries, manifest } = archive({ widget: { encapsulation: ['light', 'shadow'] } });
+    expect(entries.includes('x-widget-1.2.0/widget.shadow.js')).toBe(true);
+    expect(manifest.bundles.map(({ file, mode }) => [file, mode])).toEqual([['widget.js', 'light'], ['widget.shadow.js', 'shadow']]);
+  });
+
+  it('manifest.json: sizes, integrity and snippets that match the bytes, a hash for every other file', () => {
+    lightProject();
+    const { zip, manifest } = archive({ trustedTypesPolicy: 'x-widget' });
+    const files = unzip(zip);
+    expect(JSON.parse(files['x-widget-1.2.0/manifest.json'].toString())).toEqual(manifest);
+    expect(manifest.name).toBe('x-widget');
+    expect(manifest.version).toBe('1.2.0');
+    expect(manifest.tags).toEqual(['x-widget', 'x-badge']);
+    expect(manifest.trustedTypesPolicy).toBe('x-widget');
+
+    const [bundle] = manifest.bundles;
+    const content = files['x-widget-1.2.0/widget.js'];
+    const { min, gzip, brotli } = sizes(content);
+    expect([bundle.bytes, bundle.gzip, bundle.brotli]).toEqual([min, gzip, brotli]);
+    expect(bundle.integrity).toBe(sriHash(content));
+    expect(bundle.snippet).toBe(`<script src="widget.js" integrity="${bundle.integrity}" crossorigin="anonymous" defer></script>\n<x-widget></x-widget>`);
+
+    expect(manifest.files.map(({ path: file }) => file)).toEqual(['README.md', 'assets/logo.svg', 'index.html', 'robots.txt']);
+    for (const { path: file, sha256 } of manifest.files) {
+      expect(sha256).toBe(crypto.createHash('sha256').update(files[`x-widget-1.2.0/${file}`]).digest('hex'));
+    }
+  });
+
+  it('buildManifest: on its own, from the bundles and the files as shipped', () => {
+    const content = Buffer.from(WIDGET_JS);
+    const files = new Map([['widget.js', content], ['index.html', Buffer.from('<p>')], ['LICENSE', Buffer.from('MIT\n')]]);
+    const manifest = buildManifest({
+      identity: { name: 'x-widget', version: '1.2.0' },
+      tags: ['x-widget'],
+      bundles: [{ file: 'widget.js', mode: 'light', content, sizes: { min: 1, gzip: 2, brotli: 3 } }],
+      files,
+    });
+    expect(manifest.name).toBe('x-widget');
+    expect('trustedTypesPolicy' in manifest).toBe(false);
+    expect(manifest.bundles).toEqual([{
+      file: 'widget.js', mode: 'light', bytes: 1, gzip: 2, brotli: 3, integrity: sriHash(content),
+      snippet: `<script src="widget.js" integrity="${sriHash(content)}" crossorigin="anonymous" defer></script>\n<x-widget></x-widget>`,
+    }]);
+    expect(manifest.files.map(({ path: file }) => file)).toEqual(['LICENSE', 'index.html']);
+    expect(manifest.files[0].sha256).toBe(crypto.createHash('sha256').update('MIT\n').digest('hex'));
+  });
+
+  it('manifest.json: no trustedTypesPolicy without Trusted Types', () => {
+    lightProject();
+    expect('trustedTypesPolicy' in archive().manifest).toBe(false);
+  });
+
+  it('widget.package.files: at their path, Markdown cut at the marker, the rest as they are', () => {
+    lightProject({ 'LICENSE': 'MIT\n<!-- package:end -->\n', 'docs/EULA.md': '# EULA\n' });
+    const { entries, zip } = archive({ widget: { package: { files: ['LICENSE', 'docs/EULA.md'] } } });
+    expect(entries.includes('x-widget-1.2.0/README.md')).toBe(false);
+    const files = unzip(zip);
+    expect(files['x-widget-1.2.0/LICENSE'].toString()).toBe('MIT\n<!-- package:end -->\n');
+    expect(files['x-widget-1.2.0/docs/EULA.md'].toString()).toBe('# EULA\n');
+  });
+
+  it('unmarked: the listed Markdown files shipped whole, for package:widget\'s hint', () => {
+    lightProject({ 'docs/EULA.md': '# EULA\n', 'LICENSE': 'MIT\n' });
+    expect(archive({ widget: { package: { files: ['README.md', 'docs/EULA.md', 'LICENSE'] } } }).unmarked).toEqual(['docs/EULA.md']);
+  });
+
+  it('refuses a manifest.json in dist/src (from public/), whatever its case: the generated one would replace it', () => {
+    for (const file of ['manifest.json', 'Manifest.JSON']) {
+      fs.rmSync(path.join(root, 'dist'), { recursive: true, force: true });
+      lightProject({ [`dist/src/${file}`]: '{"name":"mine"}' });
+      expect(() => archive()).toThrow(`dist/src has "${file}", where package:widget writes its manifest.json`);
+    }
+  });
+
+  it('widget.package.files: refuses a missing file, a folder, and a clash with an entry', () => {
+    lightProject({ 'docs/EULA.md': '# EULA\n', 'Index.html': '', 'assets': 'a file' });
+    expect(errorOf(() => archive({ widget: { package: { files: ['README.md', 'LICENSE'] } } })))
+      .toBe('nutin.config.js "widget.package.files" has "LICENSE", which doesn\'t exist in the project\'s root.');
+    expect(() => archive({ widget: { package: { files: ['docs'] } } })).toThrow('"docs", which isn\'t a file');
+    for (const file of ['Index.html', 'assets', 'manifest.json']) {
+      write({ [file]: 'x' });
+      expect(() => archive({ widget: { package: { files: [file] } } })).toThrow(`"${file}", which clashes with a file dist/src or the manifest puts in the zip`);
+    }
+  });
+
+  it('refuses what validate:widget refuses: a dev build, a missing mode, over budget', () => {
+    lightProject({ 'dist/src/widget.js': `${WIDGET_JS}//# sourceMappingURL=widget.js.map` });
+    expect(() => archive()).toThrow('widget.js is a dev build');
+
+    lightProject();
+    expect(() => archive({ widget: { encapsulation: ['light', 'shadow'] } })).toThrow('dist/ was built with "widget.encapsulation" \'light\'');
+    expect(() => archive({ widget: { budget: { min: 10 } } })).toThrow('Over budget (nutin.config.js "widget.budget")');
+    expect(() => archive({ pkg: { name: 'x-widget', version: 'next' } })).toThrow('package.json needs a semver "version"');
+  });
+
+  it('reproducible: the same bytes twice; another time changes only the entries\' time', () => {
+    lightProject();
+    const first = archive().zip;
+    expect(archive().zip.equals(first)).toBe(true);
+    const later = archive({ mtime: new Date('2026-06-15T13:45:30Z') }).zip;
+    expect(later.equals(first)).toBe(false);
+    const [a, b] = [unzip(first), unzip(later)];
+    expect(Object.keys(b)).toEqual(Object.keys(a));
+    for (const name of Object.keys(a)) expect(b[name].equals(a[name])).toBe(true);
+  });
+});

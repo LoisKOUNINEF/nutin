@@ -62,6 +62,20 @@ describe('ensure-deps', () => {
     }
   });
 
+  it('isInstalled counts dependencies, devDependencies and optionalDependencies, whatever the version, not peerDependencies', () => {
+    const { ws, app, write } = writeWorkspace();
+    try {
+      for (const field of ['dependencies', 'devDependencies', 'optionalDependencies']) {
+        write(path.join(app, 'package.json'), { name: 'app', [field]: { 'fake-dep': '' } });
+        expect(isInstalled('fake-dep', app)).toBe(true);
+      }
+      write(path.join(app, 'package.json'), { name: 'app', peerDependencies: { 'fake-dep': '^1.0.0' } });
+      expect(isInstalled('fake-dep', app)).toBe(false);
+    } finally {
+      fs.rmSync(ws, { recursive: true, force: true });
+    }
+  });
+
   it('detectPackageManager: the project\'s own lock file, else its workspace root\'s, else npm', () => {
     const { ws, app, write } = writeWorkspace();
     try {

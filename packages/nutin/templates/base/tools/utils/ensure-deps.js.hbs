@@ -39,14 +39,17 @@ export function packageDir(depName, root = process.cwd()) {
   }
 }
 
+// The package.json fields a project's own install always installs (peerDependencies aren't, everywhere).
+const INSTALLED_FIELDS = ['dependencies', 'devDependencies', 'optionalDependencies'];
+
 /**
- * Installed: listed in the project's package.json and found where Node looks (see packageDir).
- * A copy that's only in some parent folder's node_modules doesn't count:
- * the project's own install (Docker, CI) wouldn't have it.
+ * Installed: listed in the project's package.json (INSTALLED_FIELDS, whatever its version range) and
+ * found where Node looks (see packageDir). A copy that's only in some parent folder's node_modules
+ * doesn't count: the project's own install (Docker, CI) wouldn't have it.
  */
 export function isInstalled(depName, root = process.cwd()) {
   const pkg = readPackageJson(root);
-  const listed = Boolean(pkg?.dependencies?.[depName] ?? pkg?.devDependencies?.[depName]);
+  const listed = INSTALLED_FIELDS.some((field) => pkg?.[field]?.[depName] !== undefined);
   return listed && packageDir(depName, root) !== null;
 }
 

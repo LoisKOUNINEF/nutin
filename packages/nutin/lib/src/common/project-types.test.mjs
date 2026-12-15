@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { PROJECT_TYPES, OFFERED_TYPES, projectTypeOf, typeMetaOf, buildTypeContext, incompatibilityOf, widgetTagOf, isWidgetTag, RESERVED_ELEMENT_NAMES, typeName, typeScripts, nextStepsOf } from './project-types.mjs';
+import { PROJECT_TYPES, OFFERED_TYPES, projectTypeOf, typeMetaOf, buildTypeContext, incompatibilityOf, widgetTagOf, isWidgetTag, RESERVED_ELEMENT_NAMES, typeName, typeScripts, nextStepsOf, excludesOf } from './project-types.mjs';
 
 test('projectTypeOf: the meta\'s type, else the legacy extension key', () => {
   assert.equal(projectTypeOf({ type: 'widget' }), 'widget');
@@ -85,7 +85,7 @@ test('typeMetaOf: the type, and a widget\'s tag once known', () => {
 test('typeName, typeScripts, nextStepsOf: each type\'s own', () => {
   assert.equal(typeName('extension'), 'browser extension');
   assert.equal(typeName('unknown'), 'unknown');
-  assert.deepEqual(Object.keys(typeScripts('widget')), ['validate:widget']);
+  assert.deepEqual(Object.keys(typeScripts('widget')), ['validate:widget', 'package:widget']);
   assert.ok(Object.keys(typeScripts('extension')).includes('lint:extension'));
   assert.deepEqual(typeScripts('webapp'), {});
   assert.deepEqual(nextStepsOf('webapp', 'pnpm'), ['pnpm run serve # http://localhost:9090']);
@@ -94,4 +94,13 @@ test('typeName, typeScripts, nextStepsOf: each type\'s own', () => {
 
 test('typeMetaOf: only the type\'s own metaKeys', () => {
   assert.deepEqual(typeMetaOf({ type: 'extension', widgetTag: 'stray-tag' }), { type: 'extension' });
+});
+
+test('excludesOf: only a web app goes without the release-archive helpers', () => {
+  const archiveFiles = ['zip.js', 'zip.test.js', 'build-timestamp.js', 'build-timestamp.test.js', 'package-name.js', 'package-name.test.js'].map((file) => `tools/utils/${file}`);
+  assert.deepEqual(excludesOf(buildTypeContext({ type: 'webapp' })).filter((file) => file.startsWith('tools/utils/')), archiveFiles);
+  for (const type of ['extension', 'widget']) {
+    const excludes = excludesOf(buildTypeContext({ type, extension: 'popup' }));
+    assert.ok(!archiveFiles.some((file) => excludes.includes(file)), type);
+  }
 });
