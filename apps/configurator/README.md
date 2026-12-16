@@ -41,9 +41,9 @@ The website loads the script only when a visitor clicks "Customize those command
 ## Structure
 
 - `src/app/model/`: the logic, with no DOM.
-    - `cli-options.ts`: the CLI's facts: package managers, project types and surfaces, features and which types refuse them, the name rule, next steps, each type's `nutin.config.js` defaults.
+    - `cli-options.ts`: the CLI's facts: package managers, project types and surfaces, features, which types refuse them and which ones list packages to install, the name rule, next steps, each type's `nutin.config.js` defaults.
     - `configurator-state.ts`: the visitor's choices, their problems, switching type, resetting a section.
-    - `build-commands.ts`: the commands, in the website's "First steps" steps: create, add features (`cd` first), run (`cd` first when there's no feature). Features are `npx @nutin/cli add …` after a `git add -A && git commit` line, because `nutin-add` refuses a fresh project's uncommitted tree.
+    - `build-commands.ts`: the commands, in the website's "First steps" steps: create, add features (`cd` first), run (`cd` first when there's no feature). Features are `npx @nutin/cli add …` after a `git add -A && git commit` line, because `nutin-add` refuses uncommitted changes: a fresh project's, and each added feature's before the next `add` (`add all` when every feature the type takes is picked). Then `<pm> install` once, when an added feature lists packages in `package.json` (markdown, a11y). The run step says the first build asks to install Tailwind's packages.
     - `config-snippet.ts`: the `nutin.config.js` excerpt, with only the keys that differ from the generated file.
     - `summaries.ts`: the choices line under each section's title.
     - `labels.ts`: the configurator's words and docs paths.

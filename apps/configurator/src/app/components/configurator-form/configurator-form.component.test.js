@@ -88,13 +88,16 @@ describe('ConfiguratorFormComponent', () => {
     }
   });
 
-  it('switching to extension: its fields show, refused features are unchecked and disabled with the CLI\'s reason', () => {
-    const { field, input, last, shown, root, cleanup } = mount({ ...defaultState(), features: ['docker', 'markdown'] });
+  it('switching to extension: its fields show, refused features are unchecked and disabled with the CLI\'s reason, a11y stays', () => {
+    const { field, input, last, shown, root, cleanup } = mount({ ...defaultState(), features: ['docker', 'markdown', 'a11y'] });
     try {
       field('type').value = 'extension';
       input(field('type'));
       expect(last().type).toBe('extension');
-      expect(last().features).toEqual([]);
+      expect(last().features).toEqual(['a11y']);
+      expect(field('features', 'a11y').checked).toBe(true);
+      expect(field('features', 'a11y').disabled).toBe(false);
+      expect(root.querySelector('[data-feature-note="a11y"]').textContent).toBe('Accessible elements on the app\'s own sanitizer and Trusted Types policy.');
       expect(field('features', 'docker').checked).toBe(false);
       expect(field('features', 'docker').disabled).toBe(true);
       expect(root.querySelector('[data-feature-note="docker"]').textContent).toBe('Not for a browser extension: an extension has no server to containerize.');

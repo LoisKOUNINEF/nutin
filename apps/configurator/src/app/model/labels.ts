@@ -36,6 +36,7 @@ export const PACKAGE_MANAGER_LABELS: Record<PackageManager, string> = {
 export const FEATURE_LABELS: Record<Feature, { label: string; hint: string }> = {
   docker: { label: 'Docker', hint: 'An nginx image with security headers.' },
   markdown: { label: 'Markdown pages', hint: 'Pages compiled from Markdown folders at build time.' },
+  a11y: { label: 'a11y-elements', hint: 'Accessible elements on the app\'s own sanitizer and Trusted Types policy.' },
 };
 
 export const BROWSER_LABELS: Record<ExtensionBrowser, string> = {

@@ -48,19 +48,36 @@ describe('build-commands', () => {
     expect(run).toEqual(['cd my-nutin-app', SERVE('bun')]);
   });
 
-  it('features: cd, a commit, then one add each, or `add all` when the type takes them all; run has no cd then', () => {
+  it('features: cd, a commit, then one add each with a commit between, or `add all` when the type takes them all; run has no cd then', () => {
     expect(buildCommands(state({ features: ['docker'] }))).toEqual({
       create: ['npx @nutin/cli my-nutin-app -p npm'],
       features: ['cd my-nutin-app', COMMIT, 'npx @nutin/cli add docker'],
       run: [SERVE()],
     });
-    expect(buildCommands(state({ features: ['markdown'] })).features.slice(1)).toEqual([COMMIT, 'npx @nutin/cli add markdown']);
-    expect(buildCommands(state({ features: ['docker', 'markdown'] })).features.slice(1)).toEqual([COMMIT, 'npx @nutin/cli add all']);
+    expect(buildCommands(state({ features: ['docker', 'a11y'], packageManager: 'yarn' })).features.slice(1)).toEqual([
+      COMMIT, 'npx @nutin/cli add docker', 'git add -A && git commit -m "Add docker"', 'npx @nutin/cli add a11y', 'yarn install',
+    ]);
+    expect(buildCommands(state({ features: ['docker', 'markdown', 'a11y'] })).features.slice(1)).toEqual([COMMIT, 'npx @nutin/cli add all', 'npm install']);
   });
 
-  it('a widget takes docker alone, never `all`', () => {
+  it('markdown and a11y: one install after the adds; docker alone installs nothing', () => {
+    expect(buildCommands(state({ features: ['markdown'], packageManager: 'bun' })).features.slice(1)).toEqual([COMMIT, 'npx @nutin/cli add markdown', 'bun install']);
+    expect(buildCommands(state({ features: ['markdown', 'a11y'] })).features.slice(1)).toEqual([
+      COMMIT, 'npx @nutin/cli add markdown', 'git add -A && git commit -m "Add markdown"', 'npx @nutin/cli add a11y', 'npm install',
+    ]);
+    expect(buildCommands(state({ features: ['docker'] })).features.some((line) => line.endsWith(' install'))).toBe(false);
+  });
+
+  it('a widget takes docker and a11y: `all` when both are picked', () => {
     const widget = withType(state({ features: ['docker', 'markdown'] }), 'widget');
     expect(buildCommands(widget).features.slice(1)).toEqual([COMMIT, 'npx @nutin/cli add docker']);
+    const both = withType(state({ features: ['docker', 'markdown', 'a11y'] }), 'widget');
+    expect(buildCommands(both).features.slice(1)).toEqual([COMMIT, 'npx @nutin/cli add all', 'npm install']);
+  });
+
+  it('an extension takes a11y alone, never `all`', () => {
+    const extension = withType(state({ features: ['docker', 'markdown', 'a11y'] }), 'extension');
+    expect(buildCommands(extension).features.slice(1)).toEqual([COMMIT, 'npx @nutin/cli add a11y', 'npm install']);
   });
 
   it('features a type refuses are never added, even if left in the state', () => {
@@ -81,21 +98,22 @@ describe('build-commands', () => {
     expect(buildCommands({ ...defaultState('shop_2'), features: ['docker'] }).features[0]).toBe('cd shop_2');
   });
 
-  it('markdown and Tailwind: a comment in run says the first build asks to install their packages, and how to skip asking', () => {
-    expect(buildCommands(state({ features: ['markdown'] })).run).toEqual([
-      '# The first build asks to install marked and gray-matter:\n# answer yes, or run "npm run build -- -y".',
+  it('Tailwind: a comment in run says the first build asks to install its packages, and how to skip asking', () => {
+    expect(buildCommands(state({ tailwind: true })).run).toEqual([
+      'cd my-nutin-app',
+      '# The first build asks to install tailwindcss and @tailwindcss/cli:\n# answer yes, or run "npm run build -- -y".',
       SERVE(),
     ]);
-    const both = buildCommands(state({ features: ['markdown'], tailwind: true, packageManager: 'pnpm' })).run;
-    expect(both[0]).toBe('# The first build asks to install marked, gray-matter, tailwindcss and @tailwindcss/cli:\n# answer yes, or run "pnpm run build -y".');
+    const pnpm = buildCommands(state({ features: ['markdown'], tailwind: true, packageManager: 'pnpm' })).run;
+    expect(pnpm[0]).toBe('# The first build asks to install tailwindcss and @tailwindcss/cli:\n# answer yes, or run "pnpm run build -y".');
     const widget = buildCommands(withType(state({ tailwind: true }), 'widget')).run;
     expect(widget.some((line) => line.includes('tailwindcss and @tailwindcss/cli'))).toBe(true);
-    expect(buildCommands(state({ features: ['docker'] })).run.some((line) => line.includes('asks to install'))).toBe(false);
+    expect(buildCommands(state({ features: ['markdown'] })).run.some((line) => line.includes('asks to install'))).toBe(false);
   });
 
-  it('a markdown left in the state of a type that refuses it asks for no packages', () => {
-    const { run } = buildCommands({ ...state({ features: ['markdown'] }), type: 'widget' });
-    expect(run.some((line) => line.includes('asks to install'))).toBe(false);
+  it('a markdown left in the state of a type that refuses it installs nothing', () => {
+    const { features } = buildCommands({ ...state({ features: ['docker', 'markdown'] }), type: 'widget' });
+    expect(features.some((line) => line.endsWith(' install'))).toBe(false);
   });
 
   it('projectOutputOf: the commands and the snippet once, nothing while a field has a problem', () => {
