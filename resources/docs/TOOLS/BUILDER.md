@@ -80,6 +80,7 @@ The builder passes esbuild these `define`s (`tools/builder/core/prod-bundle/bund
 | `globalThis.__NUTIN_I18N__` | `i18n` is on | browser, SSR (web apps) | The i18n code is left out when i18n is off. |
 | `globalThis.__NUTIN_SEO__` | `generateSEOFiles` is on | browser, SSR (web apps) | The seo.json title lookup is left out without `generateSEOFiles`. |
 | `globalThis.__NUTIN_DATA_FILES__` | JSON string: each runtime JSON file's content-hashed URL (`{}` in dev) | browser, SSR (web apps) | `dataFileUrl()` and `fetchDataFile()` (see [Tabs left open across a deploy](#tabs-left-open-across-a-deploy)). |
+| `globalThis.__NUTIN_A11Y_TRUST_LEVEL__` | the a11y feature's `a11y.trustLevel`, only when it's set (`core/a11y-host.ts` uses `'normal'` otherwise) | browser, SSR, extension worker | The trust level a11y-elements' content is sanitized at (see [Trust level](../OPTIONS_AND_FEATURES/HOWDOI_USE_A11Y_FEATURE.md#trust-level)), so `a11y` itself stays out of the bundle. |
 | `globalThis.__NUTIN_MARKDOWN_SOURCES__` | JSON string: the markdown feature's `markdownSources.sourceFolders` | browser, SSR, extension worker | The markdown feature's runtime, so `markdownSources` itself stays out of the bundle. |
 | `process.env.NODE_ENV` | `"production"` in prod, `"development"` in dev | browser, SSR, extension worker | Libraries that read it. Core doesn't, and generated projects have no `@types/node` to type it: use `__NUTIN_PROD__` in app code. |
 
@@ -101,5 +102,5 @@ Two things decide whether esbuild can leave the code out:
     },
     ```
     The features are `class-field`, `class-static-field`, `class-private-field`, `class-private-method`, `class-private-accessor`, `class-private-static-field`, `class-private-static-method`, `class-private-static-accessor` and `class-private-brand-check`. An entry in esbuild's own `builder.esbuild.supported` takes precedence over it.
-- The browser bundle only gets the runtime part of `nutin.config.js`: the tooling-only keys (`builder`, `testinNutin`, `dockerPorts`, `markdownSources`, `extension`, `trustedTypes`, and `widget` in a widget project) are left out.
+- The browser bundle only gets the runtime part of `nutin.config.js`: the tooling-only keys (`builder`, `testinNutin`, `dockerPorts`, `markdownSources`, `a11y`, `extension`, `trustedTypes`, and `widget` in a widget project) are left out.
 - If you need new asset formats to be included in the built output, add them in `tools/builder/core/app/binary-extensions.js`.

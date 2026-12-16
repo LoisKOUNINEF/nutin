@@ -125,6 +125,36 @@ export function getMarkdownScripts() {
   };
 }
 
+// The packages each feature needs, by package.json section. nutin-add writes them, and buildPackageJson()
+// lists them so nutin-update compares them like the base devDependencies.
+// markdown's are build tools: its build step's ensureDeps() installs the same ranges ({{depVersion}}) if they're missing.
+// a11y's is the app's runtime library: tsc and the bundle need it, so it's in "dependencies".
+export const FEATURE_DEPENDENCIES = {
+  markdown: { devDependencies: { "marked": "^18.3.0", "gray-matter": "^4.0.3" } },
+  a11y: { dependencies: { "a11y-elements": "^1.5.0" } },
+};
+
+// { dependencies, devDependencies } of the features the context has on.
+export function getFeatureDependencies(context) {
+  const result = { dependencies: {}, devDependencies: {} };
+  for (const [feature, sections] of Object.entries(FEATURE_DEPENDENCIES)) {
+    if (!context[feature]) continue;
+    for (const [section, deps] of Object.entries(sections)) Object.assign(result[section], deps);
+  }
+  return result;
+}
+
+// A feature dependency's version range, for templates. Throws for an unknown package: a typo
+// in a template must fail generation, not write "undefined" into a project.
+export function featureDependencyVersion(name) {
+  for (const sections of Object.values(FEATURE_DEPENDENCIES)) {
+    for (const deps of Object.values(sections)) {
+      if (Object.hasOwn(deps, name)) return deps[name];
+    }
+  }
+  throw new Error(`No feature dependency named "${name}" (see FEATURE_DEPENDENCIES).`);
+}
+
 export function getAllScripts(context) {
   const { docker, markdown, lang, type, dev } = context;
   const build = 'node tools/builder/builder.js';

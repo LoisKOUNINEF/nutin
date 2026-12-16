@@ -6,6 +6,7 @@ import { PATHS } from '../../app/paths.js';
 import { builderConfig } from '../../../builder.config.js';
 import { sharedDefine } from '../../prod-bundle/bundle-options.js';
 import { readDataFilesMap } from '../../prod-bundle/data-files.js';
+import { a11yHostPlugin, a11yHostAdapter } from '../../prod-bundle/a11y-host-plugin.js';
 
 const SSR_DIR = path.join(PATHS.temp, '.ssr');
 const ENTRY_FILE = path.join(PATHS.tempApp, '__ssr-entry.ts');
@@ -43,6 +44,8 @@ export async function buildSsrBundle() {
       define: sharedDefine({ ...builderConfig, isProd: true, dataFiles: readDataFilesMap() }),
       entryPoints: [ENTRY_FILE],
       outfile: OUT_FILE,
+      // As in the client bundle: a11y-elements prerenders on core's sanitizer.
+      plugins: [a11yHostPlugin({ adapter: a11yHostAdapter(ENTRY_FILE) })],
       keepNames: true,
     });
   } finally {

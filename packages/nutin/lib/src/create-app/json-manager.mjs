@@ -1,6 +1,6 @@
 import path from 'path';
 import * as fsExtra from 'fs-extra';
-import { getAllScripts } from '../common/package-json-helper.mjs';
+import { getAllScripts, getFeatureDependencies } from '../common/package-json-helper.mjs';
 
 const fs = fsExtra.default;
 
@@ -22,6 +22,8 @@ export class JsonManager {
   buildPackageJson(context) {
     const { projectName, lang, extension, seo } = context;
 
+    // The features' packages (nutin-add writes them): compared by nutin-update like the rest.
+    const featureDeps = getFeatureDependencies(context);
     const devDependencies = {
       "chokidar": "^6.0.0",
       "esbuild": "^0.28.2",
@@ -35,7 +37,8 @@ export class JsonManager {
       ...(extension && lang !== 'js' ? { "@types/chrome": "^0.3.8" } : {}),
       // Mozilla's linter and signing tool (lint:extension, and the release workflow).
       // Exact: a new linter version can fail a release.
-      ...(extension ? { "web-ext": "10.8.0" } : {})
+      ...(extension ? { "web-ext": "10.8.0" } : {}),
+      ...featureDeps.devDependencies
     };
 
     const scripts = getAllScripts(context);
@@ -48,6 +51,8 @@ export class JsonManager {
         "#root/*.js": "./*.js"
       },
       scripts,
+      // Only with a feature that needs one (a11y): a new project has no runtime dependency.
+      ...(Object.keys(featureDeps.dependencies).length ? { dependencies: featureDeps.dependencies } : {}),
       devDependencies,
       "engines": {
         "node": ">=24"

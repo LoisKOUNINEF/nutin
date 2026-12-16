@@ -2,6 +2,10 @@
 // its own module graph, and one jsdom window for its import and all its suites.
 // A custom element package defined while it runs is then defined in the window its tests use.
 import { parentPort, workerData } from 'node:worker_threads';
+{{#if a11y}}
+// Hooks are per thread: this worker's imports of a11y-elements need it too.
+import '../../a11y-host-hook.js';
+{{/if}}
 import { pathToFileURL } from 'url';
 import {
   registerTestGlobals, setCurrentTestFile, setupJsdom, teardownJsdom, executeQueue,

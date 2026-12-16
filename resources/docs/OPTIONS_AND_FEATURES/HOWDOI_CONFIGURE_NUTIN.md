@@ -11,9 +11,9 @@
 - `extension.{browsers, geckoId}` — *browser extensions*: the browsers to build for, and Firefox's add-on id. *See [Configuration](../CLI/HOWDOI_CREATE_A_BROWSER_EXTENSION.md#configuration)*
 - `builder.{sass.paths, esbuild}` — build pipeline behavior.
 - `testinNutin.{includeFramework, includeTools, includeApp, isolate, coverage, jsdomOptions}` — built-in testing toolkit.
-- `dockerPorts`, `markdownSources` - Nutin features configuration (*only when related feature is present*). See [How do I use the Docker feature?](HOWDOI_USE_DOCKER_FEATURE.md) and [How do I use the Markdown feature?](HOWDOI_USE_MARKDOWN_FEATURE.md). `nutin-add` adds them to a single `// Nutin features` block.
+- `dockerPorts`, `markdownSources`, `a11y` - Nutin features configuration (*only when related feature is present*). See [How do I use the Docker feature?](HOWDOI_USE_DOCKER_FEATURE.md), [How do I use the Markdown feature?](HOWDOI_USE_MARKDOWN_FEATURE.md) and [How do I use the a11y feature?](HOWDOI_USE_A11Y_FEATURE.md). `nutin-add` adds them to a single `// Nutin features` block.
 
-The tooling-only keys (`builder`, `testinNutin`, `dockerPorts`, `markdownSources`, `extension`, `trustedTypes`, and `widget` in a widget project) aren't shipped in the browser bundle.
+The tooling-only keys (`builder`, `testinNutin`, `dockerPorts`, `markdownSources`, `a11y`, `extension`, `trustedTypes`, and `widget` in a widget project) aren't shipped in the browser bundle.
 
 ## Specialized configuration files
 

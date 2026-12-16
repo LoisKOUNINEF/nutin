@@ -5,23 +5,32 @@ From the project's root:
 ```bash
 nutin-add docker
 nutin-add markdown
-nutin-add all       # both
+nutin-add a11y
+nutin-add all       # every one the project type allows
 ```
 
 | Feature | Adds | Docs |
 |---|---|---|
 | `docker` | A Dockerfile and nginx config, and the `docker:build`/`docker:run` scripts | [How do I use the Docker feature?](../OPTIONS_AND_FEATURES/HOWDOI_USE_DOCKER_FEATURE.md) |
 | `markdown` | Markdown folders compiled into routed pages, and the `markdown:check` script | [How do I use the Markdown feature?](../OPTIONS_AND_FEATURES/HOWDOI_USE_MARKDOWN_FEATURE.md) |
+| `a11y` | a11y-elements on the app's own sanitizer and Trusted Types policy: `html` templates work in its `notify()`, `h()`, ... | [How do I use the a11y feature?](../OPTIONS_AND_FEATURES/HOWDOI_USE_A11Y_FEATURE.md) |
 
 A feature can only be removed by hand once it's added. See [What is the difference between options and features?](../OPTIONS_AND_FEATURES/WHATIS_THE_DIFFERENCE_BETWEEN_OPTIONS_AND_FEATURES.md)
 
 ## What it does
 
 1. **Adds the feature's files.** A file that already exists at the same path is kept, and listed as skipped.
-2. **Adds its scripts to `package.json`.** A script you already have under the same name is kept.
-3. **Adds its configuration to `nutin.config.js`**, under a `// Nutin features` comment: `dockerPorts` for docker, `markdownSources` for markdown. A key that's already there is kept.
+2. **Adds its scripts and packages to `package.json`.** A script you already have under the same name is kept, and so is a package you already list, in any section, at its version. When that version range allows versions older than the feature needs, it warns: change the range, then install.
+3. **Adds its configuration to `nutin.config.js`**, under a `// Nutin features` comment: `dockerPorts` for docker, `markdownSources` for markdown, `a11y` for a11y. A key that's already there is kept.
 4. **Updates the Nutin files that change with the feature** (e.g. `tools/builder/builder.js` gets the markdown build step). Your own edits to those files are kept. When a change can't be placed automatically, it's printed as a patch to apply by hand.
 5. **Records the feature in `.nutin-meta.json`,** so `nutin-update` updates its files too. Adding a feature that's already there does nothing.
+
+## Project version
+
+A feature is added from your Nutin CLI's templates, so the project has to be on the same version: `nutin-add` compares the version in `.nutin-meta.json` (or the one you give when that file is missing, see below) with its own before adding anything.
+
+- An older project: run [`nutin-update`](HOWDOI_UPDATE_A_NUTIN_PROJECT.md) first, then add the feature.
+- A newer project: install the latest CLI first.
 
 ## Undoing a feature
 
@@ -49,10 +58,11 @@ It doesn't ask for confirmation, and it runs even with uncommitted changes: it s
 
 ## Dependencies
 
-`nutin-add` doesn't install anything:
+`nutin-add` writes a feature's packages to `package.json`, but doesn't install them: run your package manager's install afterwards (it's in the next steps it prints).
 
 - docker needs no npm package. It needs Docker, to build and run the image.
-- markdown needs `marked` and `gray-matter`. The first dev build asks to install them; pass `-- -y` to install them without asking (`npm run build -- -y`), e.g. in CI. Production builds never install anything: they fail with the command to run.
+- markdown adds `marked` and `gray-matter` to `devDependencies`. If they aren't installed, the first dev build asks to install them; pass `-- -y` to install them without asking (`npm run build -- -y`), e.g. in CI. Production builds never install anything: they fail with the command to run.
+- a11y adds `a11y-elements` to `dependencies`: a runtime package, shipped in your bundle wherever you import its elements. `nutin-add all` adds it too.
 
 ## Projects without `.nutin-meta.json`
 

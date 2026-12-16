@@ -3,7 +3,9 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
-import { runScriptCommand, detectPackageManager, findWorkspaceRoot, getAllScripts, PACKAGE_MANAGERS } from './package-json-helper.mjs';
+import { runScriptCommand, detectPackageManager, findWorkspaceRoot, getAllScripts, PACKAGE_MANAGERS, getFeatureDependencies, featureDependencyVersion, FEATURE_DEPENDENCIES } from './package-json-helper.mjs';
+import { TemplateCompiler } from './template-compiler.mjs';
+import { JsonManager } from '../create-app/json-manager.mjs';
 import { buildTypeContext } from './project-types.mjs';
 
 test('runScriptCommand: npm needs "--" before flags, the others don\'t', () => {
@@ -78,4 +80,36 @@ test('getAllScripts: each type\'s own scripts, from its context flags', () => {
   assert.ok(widget.includes('dev') && widget.includes('validate:widget'));
   const extension = scriptsOf('extension');
   assert.ok(!extension.includes('dev') && extension.includes('validate:extension') && !extension.includes('validate:widget'));
+});
+
+test('getFeatureDependencies: the packages of the features that are on, by package.json section', () => {
+  assert.deepEqual(getFeatureDependencies({}), { dependencies: {}, devDependencies: {} });
+  assert.deepEqual(getFeatureDependencies({ markdown: true, docker: true }), {
+    dependencies: {},
+    devDependencies: FEATURE_DEPENDENCIES.markdown.devDependencies,
+  });
+  assert.deepEqual(getFeatureDependencies({ a11y: true, markdown: false }), {
+    dependencies: FEATURE_DEPENDENCIES.a11y.dependencies,
+    devDependencies: {},
+  });
+});
+
+test('featureDependencyVersion and {{depVersion}}: the range from FEATURE_DEPENDENCIES; an unknown name throws', () => {
+  assert.equal(featureDependencyVersion('marked'), FEATURE_DEPENDENCIES.markdown.devDependencies.marked);
+  assert.equal(featureDependencyVersion('a11y-elements'), FEATURE_DEPENDENCIES.a11y.dependencies['a11y-elements']);
+  assert.throws(() => featureDependencyVersion('markd'), /No feature dependency named "markd"/);
+  assert.equal(
+    new TemplateCompiler().compileString(`{ name: 'gray-matter', version: '{{depVersion "gray-matter"}}' }`, {}),
+    `{ name: 'gray-matter', version: '${FEATURE_DEPENDENCIES.markdown.devDependencies['gray-matter']}' }`,
+  );
+});
+
+test('buildPackageJson: a feature\'s packages, so nutin-update compares them; no "dependencies" without one', () => {
+  const json = new JsonManager();
+  const base = { projectName: 'app', ...buildTypeContext({ type: 'webapp' }, 'app') };
+  assert.equal('dependencies' in json.buildPackageJson(base), false);
+  const withFeatures = json.buildPackageJson({ ...base, a11y: true, markdown: true });
+  assert.deepEqual(withFeatures.dependencies, FEATURE_DEPENDENCIES.a11y.dependencies);
+  assert.equal(withFeatures.devDependencies.marked, FEATURE_DEPENDENCIES.markdown.devDependencies.marked);
+  assert.equal(withFeatures.devDependencies.esbuild, json.buildPackageJson(base).devDependencies.esbuild);
 });

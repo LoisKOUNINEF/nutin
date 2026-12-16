@@ -289,7 +289,8 @@ describe('A11yDemoOverlaysComponent', () => {
     enabled.click();
     disabled.click();
     document.getElementById('a11y-demo-dropdown').click();
-    expect(calls).toEqual([`${t('menu-selected')} ${enabled.textContent.trim()}`]);
+    // html``: the item's name in bold.
+    expect(calls.map((message) => message.value)).toEqual([`${t('menu-selected')} <strong>${enabled.textContent.trim()}</strong>`]);
     component.destroy();
   });
 

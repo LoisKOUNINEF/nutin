@@ -7,7 +7,7 @@ import { PACKAGE_VERSION as packageVersion, META_FILE_NAME, CHANGELOG_URL } from
 import { readProjectMeta, updateProjectMeta } from '../common/project-meta.mjs';
 import { typeMetaOf } from '../common/project-types.mjs';
 import { fetchOldTemplates } from './fetch-old-templates.mjs';
-import { parseVersion, compareVersions, assertValidVersion } from './version-compare.mjs';
+import { parseVersion, compareVersions, assertValidVersion } from '../common/version-compare.mjs';
 import { bootstrapProjectMeta } from '../common/meta-bootstrap-prompt.mjs';
 import { withWidgetTag, metaTypeOf } from '../common/project-detection.mjs';
 import { printUpdateSummary } from './update-summary-printer.mjs';

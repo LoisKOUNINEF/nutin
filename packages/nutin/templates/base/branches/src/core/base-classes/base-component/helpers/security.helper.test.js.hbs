@@ -229,6 +229,59 @@ describe('SecurityHelper', () => {
     expect(SecurityHelper.sanitizeToFragment(null).childNodes.length).toBe(0);
   });
 
+{{#if a11y}}
+  it('sanitizeToNodes sanitizes, and returns detached nodes without touching the parent', () => {
+    const parent = document.createElement('div');
+    parent.innerHTML = '<i>kept</i>';
+    const nodes = SecurityHelper.sanitizeToNodes('<p onclick="x()">a</p><script>x()</script>text', parent);
+    expect(nodes.length).toBe(2);
+    expect(nodes[0].outerHTML).toBe('<p>a</p>');
+    expect(nodes[1].textContent).toBe('text');
+    expect(nodes[0].parentNode === parent).toBe(false);
+    expect(parent.innerHTML).toBe('<i>kept</i>');
+  });
+
+  it('sanitizeToNodes parses in the context of the parent: table rows and SVG children', () => {
+    const tbody = document.createElement('table').createTBody();
+    const rows = SecurityHelper.sanitizeToNodes('<tr><td onclick="x()">1</td></tr>', tbody);
+    expect(rows.length).toBe(1);
+    expect(rows[0].localName).toBe('tr');
+    expect(rows[0].outerHTML).toBe('<tr><td>1</td></tr>');
+
+    const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    const [circle] = SecurityHelper.sanitizeToNodes('<circle r="1" onload="x()"></circle>', svg);
+    expect(circle.namespaceURI).toBe('http://www.w3.org/2000/svg');
+    expect(circle.hasAttribute('onload')).toBe(false);
+  });
+
+  it('sanitizeToNodes resolves raw() and html`` in context, stripping bindings and clobbering names from raw() only', () => {
+    const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    const [circle] = SecurityHelper.sanitizeToNodes(raw('<circle r="1" id="body" data-event="click:_x"></circle>'), svg);
+    expect(circle.namespaceURI).toBe('http://www.w3.org/2000/svg');
+    expect(circle.hasAttribute('id')).toBe(false);
+    expect(circle.hasAttribute('data-event')).toBe(false);
+
+    const parent = document.createElement('div');
+    const [p] = SecurityHelper.sanitizeToNodes(html`<p id="title"><b>${'<i>'}</b>${raw('<a href="javascript:x()" name="createElement">a</a>')}</p>`, parent);
+    expect(p.outerHTML).toBe('<p id="title"><b>&lt;i&gt;</b><a>a</a></p>');
+  });
+
+  it('sanitizeToNodes honours the trust level', () => {
+    const markup = '<iframe src="https://example.com"></iframe><img src="data:image/png;base64,AA" onerror="x()">';
+    const normal = SecurityHelper.sanitizeToNodes(markup, null);
+    expect(normal.map((node) => node.outerHTML).join('')).toBe('<iframe src="https://example.com"></iframe><img src="data:image/png;base64,AA">');
+    const strict = SecurityHelper.sanitizeToNodes(markup, null, 'strict');
+    expect(strict.map((node) => node.outerHTML).join('')).toBe('<img>');
+    const trusted = SecurityHelper.sanitizeToNodes('<b onclick="x()">b</b>', null, 'trusted');
+    expect(trusted[0].getAttribute('onclick')).toBe('x()');
+  });
+
+  it('sanitizeToNodes returns nothing for null and undefined', () => {
+    expect(SecurityHelper.sanitizeToNodes(null, null).length).toBe(0);
+    expect(SecurityHelper.sanitizeToNodes(undefined, document.createElement('div')).length).toBe(0);
+  });
+
+{{/if}}
   it('sanitizeTemplate "normal" level strips style, link, base and meta elements', () => {
     const result = SecurityHelper.sanitizeTemplate(
       '<style>p{}</style><link rel="stylesheet" href="/x.css"><base href="/x/"><meta http-equiv="refresh" content="0"><p>ok</p>',

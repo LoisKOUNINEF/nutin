@@ -112,7 +112,8 @@ export class A11yDemoOverlaysComponent extends Component {
     }
 
     const item = target.closest('[role="menuitem"]');
-    if (item && item.getAttribute('aria-disabled') !== 'true') this.notify(`${translate('menu-selected')} ${item.textContent?.trim() ?? ''}`);
+    // html``: a11y-elements runs on core's sanitizer (nutin-add a11y), so the item's name is bold, and escaped.
+    if (item && item.getAttribute('aria-disabled') !== 'true') this.notify(html`${translate('menu-selected')} <strong>${item.textContent?.trim() ?? ''}</strong>`);
   }
 
   // The modal's switch toggles non-dismissible while it's open: since 0.7.0 the
@@ -182,7 +183,7 @@ export class A11yDemoOverlaysComponent extends Component {
 
   // Every toast on the page follows the snackbar's position and max-stack
   // pickers, not only the snackbar section's own: they share one region.
-  private notify(message: string, options?: NotifyOptions): void {
+  private notify(message: Parameters<SnackbarElement['notify']>[0], options?: NotifyOptions): void {
     const position = this.selectedPosition<SnackbarPosition>('a11y-demo-snackbar-position');
     const maxStack = this.selectedMaxStack('a11y-demo-snackbar-max-stack');
     (this.overlay('a11y-demo-snackbar') as SnackbarElement | null)?.notify?.(message, { position, maxStack, ...options });

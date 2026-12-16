@@ -1,7 +1,7 @@
 import { execFileSync } from 'child_process';
 import * as fs from 'fs';
 import path from 'path';
-import { ensureDeps, errorExit, UserError } from '../../../utils/index.js';
+import { ensureDeps, packageDir, errorExit, UserError } from '../../../utils/index.js';
 import { PATHS } from '../app/paths.js';
 import { builderConfig } from '../../builder.config.js';
 import { writeMarkdownTailwindInput } from '../markdown/markdown-tailwind-sources.js';
@@ -19,7 +19,8 @@ await ensureDeps({
 // Run the CLI's JS entry with node rather than node_modules/.bin/tailwindcss:
 // .cmd shim on Windows that execFileSync can't launch without a shell.
 function tailwindEntry() {
-  const cliDir = path.join(process.cwd(), 'node_modules', '@tailwindcss', 'cli');
+  // Where Node finds it: a workspace may have hoisted it to a parent folder's node_modules.
+  const cliDir = packageDir('@tailwindcss/cli');
   const { bin } = JSON.parse(fs.readFileSync(path.join(cliDir, 'package.json'), 'utf-8'));
   return path.join(cliDir, typeof bin === 'string' ? bin : bin.tailwindcss);
 }

@@ -87,6 +87,20 @@ export function sanitizeToFragment(value: unknown, trustLevel: Nutin.TrustLevel 
   return sanitizedHolder(value, trustLevel).content;
 }
 
+{{#if a11y}}
+// sanitizeToFragment() for markup another library inserts into `parent` (the a11y feature's
+// a11y-host.ts): parsed with `parent` as context, as its innerHTML would be (<tr> under <tbody>,
+// SVG children in the SVG namespace), then sanitized and its raw() sources resolved the same way.
+// The nodes come back detached: `parent` itself is never touched.
+export function sanitizeToNodes(value: unknown, parent: Node | null, trustLevel: Nutin.TrustLevel = 'normal'): Node[] {
+  const raws = rawsOf(value);
+  const root = parseInContext(raws ? (value as { value: string }).value : String(value ?? ''), parent);
+  if (trustLevel !== 'trusted') sanitizeNode(root, trustLevel);
+  if (raws) resolveRaws(root, raws, trustLevel);
+  return Array.from(SafeDom.childNodesOf(root as Node));
+}
+
+{{/if}}
 // Parsed and sanitized in a <template>: its content for the render path, its innerHTML for the string form.
 function sanitizedHolder(value: unknown, trustLevel: Nutin.TrustLevel): HTMLTemplateElement {
   const holder = newTemplate();

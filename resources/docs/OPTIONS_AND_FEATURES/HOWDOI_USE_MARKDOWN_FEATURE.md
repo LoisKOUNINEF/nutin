@@ -24,7 +24,9 @@ This adds:
 
 These four files are patched: your own changes to them, such as routes you added, are kept. If the lines the patch attaches to are gone, the file is left untouched and the patch is printed for you to apply.
 
-The compiler's dependencies (`marked`, `gray-matter`) are installed on your first build, as dev dependencies. You are asked first - pass `-y` to accept without a prompt:
+It also adds the compiler's dependencies, `marked` and `gray-matter`, to `package.json`'s `devDependencies` (a version you already list is kept). `nutin-add` doesn't install them: run your package manager's install.
+
+If they aren't installed, your first dev build offers to install them. You are asked first - pass `-y` to accept without a prompt:
 
 ```bash
 npm run build -- -y   # npm passes flags to the script only after --
@@ -32,13 +34,6 @@ npm run build -- -y   # npm passes flags to the script only after --
 ```
 
 In a non-interactive shell (CI, the `dev` watcher, ...), the build stops instead of installing them, unless `-y` is passed (or `NUTIN_ASSUME_YES=1` is set). A production build never installs them: install them beforehand.
-
-Or you can install them manually as devDependencies
-
-```bash
-{ name: 'marked', version: '^18.3.0' },
-{ name: 'gray-matter', version: '^4.0.3' }
-```
 
 `/markdown-content` now shows the sample folder's first page, and `/markdown-content/<slug>` each page.
 

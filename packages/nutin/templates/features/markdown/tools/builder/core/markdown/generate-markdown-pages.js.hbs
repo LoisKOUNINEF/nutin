@@ -22,8 +22,8 @@ if (!Array.isArray(sourceFolders)) {
 await ensureDeps({
   feature: 'Markdown (markdownSources)',
   deps: [
-    { name: 'marked', version: '^18.3.0' },
-    { name: 'gray-matter', version: '^4.0.3' },
+    { name: 'marked', version: '{{depVersion "marked"}}' },
+    { name: 'gray-matter', version: '{{depVersion "gray-matter"}}' },
   ],
   isProd: builderConfig.isProd,
   origin: 'markdown',

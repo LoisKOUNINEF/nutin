@@ -1,5 +1,6 @@
 import Handlebars from 'handlebars';
 import * as fs from 'fs';
+import { featureDependencyVersion } from './package-json-helper.mjs';
 
 export class TemplateCompiler {
   constructor() {
@@ -32,6 +33,11 @@ export class TemplateCompiler {
 
     Handlebars.registerHelper('eq', function(a, b) {
       return a === b;
+    });
+
+    // A feature dependency's version range, from package-json-helper's FEATURE_DEPENDENCIES: {{depVersion "marked"}}.
+    Handlebars.registerHelper('depVersion', function(name) {
+      return featureDependencyVersion(name);
     });
 
     // Unused by the current templates, but kept. 42.

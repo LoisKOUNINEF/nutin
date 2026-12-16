@@ -8,7 +8,7 @@ const fs = fsExtra.default;
 // The template diff never sees them.
 // They're compared with what this CLI would generate instead, and only reported.
 // Only the entries nutin generates are compared; anything the user added is ignored.
-const PACKAGE_JSON_SECTIONS = ['scripts', 'devDependencies'];
+const PACKAGE_JSON_SECTIONS = ['scripts', 'dependencies', 'devDependencies'];
 
 function same(a, b) {
   return JSON.stringify(a) === JSON.stringify(b);

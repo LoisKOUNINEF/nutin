@@ -22,6 +22,8 @@ export class FeatureContextBuilder {
       ...buildTypeContext(await withWidgetTag(projectPath, meta), packageJson.name),
       ciCommand: getCiCommand(packageManager),
       version: PACKAGE_VERSION,
+      // The project's own version, which nutin-add checks against PACKAGE_VERSION.
+      projectVersion: meta.version,
       ...(meta.features ?? {}),
       [feature.key]: true,
     };
