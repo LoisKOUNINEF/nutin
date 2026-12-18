@@ -1,6 +1,7 @@
 import fs from 'fs';
 import os from 'os';
 import path from 'path';
+import { pathToFileURL } from 'url';
 import { isInstalled, packageDir, detectPackageManager, findWorkspaceRoot, getDevInstallArgs, buildWithYes, installDecision, installEnv } from './ensure-deps.js';
 
 // A workspace: ws/package.json lists app/, whose fake-dep is hoisted to ws/node_modules.
@@ -57,6 +58,22 @@ describe('ensure-deps', () => {
       // Found in a parent node_modules, but not the project's own: its install wouldn't have it.
       expect(isInstalled('unlisted-dep', app)).toBe(false);
       expect(packageDir('unlisted-dep', app)).toBe(path.join(ws, 'node_modules', 'unlisted-dep'));
+    } finally {
+      fs.rmSync(ws, { recursive: true, force: true });
+    }
+  });
+
+  it('a package installed after it was looked for can be imported in the same process', async () => {
+    const { ws, app, write } = writeWorkspace();
+    try {
+      fs.mkdirSync(path.join(app, 'node_modules'));
+      expect(packageDir('late-dep', app)).toBe(null);
+      // As ensureDeps' install does, then the build step's import().
+      write(path.join(app, 'node_modules', 'late-dep', 'package.json'), { name: 'late-dep', type: 'module', exports: './main.js' });
+      write(path.join(app, 'node_modules', 'late-dep', 'main.js'), 'export default 42;');
+      write(path.join(app, 'load.mjs'), "export const load = async () => (await import('late-dep')).default;");
+      const { load } = await import(pathToFileURL(path.join(app, 'load.mjs')).href);
+      expect(await load()).toBe(42);
     } finally {
       fs.rmSync(ws, { recursive: true, force: true });
     }

@@ -1,6 +1,5 @@
 import fs from 'fs';
 import path from 'path';
-import { createRequire } from 'module';
 import { print } from './print.js';
 import { errorExit } from './error-exit.js';
 import { runCommand } from './run-command.js';
@@ -23,19 +22,16 @@ function readPackageJson(dir) {
 }
 
 /**
- * The folder a package is loaded from, looked up the way Node does: the project's node_modules,
+ * The folder a package is loaded from, looked up the way import() does: the project's node_modules,
  * then each parent folder's (where a workspace hoists it). null if it isn't found.
+ * Files only, never Node's resolver: a failed resolve is remembered for the rest of the process,
+ * and the build's import() after installing the package would then not find it.
  */
 export function packageDir(depName, root = process.cwd()) {
-  try {
-    return path.dirname(createRequire(path.join(root, 'package.json')).resolve(`${depName}/package.json`));
-  } catch {
-    // A package whose "exports" leave out ./package.json: looked for folder by folder.
-    for (let dir = path.resolve(root); ; dir = path.dirname(dir)) {
-      const candidate = path.join(dir, 'node_modules', depName);
-      if (fs.existsSync(path.join(candidate, 'package.json'))) return candidate;
-      if (path.dirname(dir) === dir) return null;
-    }
+  for (let dir = path.resolve(root); ; dir = path.dirname(dir)) {
+    const candidate = path.join(dir, 'node_modules', depName);
+    if (fs.existsSync(path.join(candidate, 'package.json'))) return candidate;
+    if (path.dirname(dir) === dir) return null;
   }
 }
 
