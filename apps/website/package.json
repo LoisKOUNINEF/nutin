@@ -32,6 +32,6 @@
     "marked": "^18.3.0"
   },
   "dependencies": {
-    "a11y-elements": "^1.5.0"
+    "a11y-elements": "^1.6.0"
   }
 }
