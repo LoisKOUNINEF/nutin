@@ -672,7 +672,7 @@ Import Nutin elements by the framework's barrel (`src/core/index.ts`).
 
 ## 2.1.0
 
-### Breaking Changes
+### Changes
 
 - `View`'s `viewName` is now a required constructor option. Every `View` subclass must now pass `viewName` explicitly.
 - Removed the `generator` object from `nutin.config.js`. The generator now always scaffolds a stylesheet, and gates locale/test file generation on the existing `i18n` and `testinNutin.includeApp` flags.
