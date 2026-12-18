@@ -5,7 +5,8 @@ import { print } from '../utils/print.mjs';
 import { FileGenerator } from '../common/file-generator.mjs';
 import { FEATURES } from '../common/feature-registry.mjs';
 import { PACKAGE_VERSION } from '../common/package-data.mjs';
-import { readProjectMeta, updateProjectMeta } from '../common/project-meta.mjs';
+import { readProjectMeta, updateProjectMeta, saveProjectMeta } from '../common/project-meta.mjs';
+import { bootstrapProjectMeta } from '../common/meta-bootstrap-prompt.mjs';
 import { FeatureContextBuilder } from './feature-context-builder.mjs';
 import { updatePackageJson } from './package-json-updater.mjs';
 import { updateNutinConfig } from './nutin-config-updater.mjs';
@@ -81,7 +82,7 @@ export class FeatureAdder {
     await this.addFeatures(projectPath, features, options);
   }
 
-  // Without .nutin-meta.json (rebuilt later, when the context is built), from the project's files:
+  // Without .nutin-meta.json (rebuilt later, by checkedMeta()), from the project's files:
   // nothing is written before the git check. With one, its type, checked against the files (metaTypeOf()).
   async projectType(projectPath, meta) {
     return meta ? metaTypeOf(projectPath, meta) : (await detectType(projectPath)).type;
@@ -90,7 +91,7 @@ export class FeatureAdder {
   // A feature is added from this CLI's templates: its {{#if}} lines are patched into the project's
   // files, and its own files can import code those templates have. A project on another version
   // could take the patches and still not build, so the versions must match. `projectVersion` is
-  // .nutin-meta.json's, or the one given when the file is rebuilt (see FeatureContextBuilder).
+  // .nutin-meta.json's, or the one given when the file is rebuilt (see checkedMeta()).
   assertSameVersion(projectVersion, feature) {
     assertValidVersion(projectVersion);
     const comparison = compareVersions(projectVersion, PACKAGE_VERSION);
@@ -107,13 +108,23 @@ export class FeatureAdder {
     );
   }
 
+  // .nutin-meta.json, its version checked first: a rebuilt one (no file yet) is only written once it
+  // passes, so a refused add leaves nothing behind for nutin-update's clean-tree check to stop on.
+  async checkedMeta(projectPath, feature, writer) {
+    const recorded = await readProjectMeta(projectPath, writer);
+    const meta = recorded ?? (await bootstrapProjectMeta(projectPath));
+    this.assertSameVersion(meta.version, feature);
+    if (!recorded) await saveProjectMeta(projectPath, meta, writer);
+    return meta;
+  }
+
   isAlreadyEnabled(meta, feature) {
     if (!meta?.features?.[feature.key]) return false;
     print.gray(`${feature.key} is already enabled in this project — skipping.`);
     return true;
   }
 
-  // The git check runs once, before anything is written (building the context can write .nutin-meta.json).
+  // The git check runs once, before anything is written (checkedMeta() can write .nutin-meta.json).
   // One writer for every feature: with --dry-run, each one sees what the ones before it would write.
   async addFeatures(projectPath, features, options) {
     const writer = createProjectWriter({ dryRun: Boolean(options.dryRun) });
@@ -167,8 +178,8 @@ export class FeatureAdder {
   async addOne(projectPath, feature, writer) {
     print.boldInfo(`\n${writer.dryRun ? 'Dry run: adding' : 'Adding'} ${feature.key} to ${projectPath}...`);
 
+    await this.checkedMeta(projectPath, feature, writer);
     const context = await this.builder.buildContext(projectPath, feature, writer);
-    this.assertSameVersion(context.projectVersion, feature);
 
     await this.applyFeatureTemplate(projectPath, feature, context, writer);
     await this.runPostAddTasks(projectPath, feature, context, writer);

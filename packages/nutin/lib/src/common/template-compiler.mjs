@@ -1,12 +1,14 @@
 import Handlebars from 'handlebars';
 import * as fs from 'fs';
-import { featureDependencyVersion } from './package-json-helper.mjs';
 
 export class TemplateCompiler {
   constructor() {
     this.registerHelpers();
   }
 
+  // nutin-update renders an older version's templates with these helpers too (the merge base): a helper
+  // is a contract with every past template. Never change what one returns or remove it, and keep them
+  // pure, free of this CLI's data (a version range here would rewrite what old templates generated).
   registerHelpers() {
     Handlebars.registerHelper('and', function(...args) {
       args.pop();
@@ -33,11 +35,6 @@ export class TemplateCompiler {
 
     Handlebars.registerHelper('eq', function(a, b) {
       return a === b;
-    });
-
-    // A feature dependency's version range, from package-json-helper's FEATURE_DEPENDENCIES: {{depVersion "marked"}}.
-    Handlebars.registerHelper('depVersion', function(name) {
-      return featureDependencyVersion(name);
     });
 
     // Unused by the current templates, but kept. 42.

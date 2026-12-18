@@ -1,3 +1,4 @@
+import fs from 'fs/promises';
 import path from 'path';
 import { print } from '../utils/print.mjs';
 
@@ -35,9 +36,12 @@ const FEATURE_CONFIGS = {
     added: 'Added "a11y" to nutin.config.js.',
     manual: 'add "a11y: { trustLevel: \'normal\' }" to it manually.',
     // Another change the feature makes to the file: `apply` returns the content, changed or not.
+    // `keptBecause` (optional): why the project needs the change left out (a warning), or null.
     edit: {
       apply: withoutA11yPolicy,
-      done: 'Removed "a11y-elements" from nutin.config.js "trustedTypes": a11y-elements parses through this app\'s policy now. Update that line\'s comment if it mentions it.',
+      done: 'Removed "a11y-elements" from nutin.config.js "trustedTypes": a11y-elements parses through this app\'s policy now. Update that line\'s comment if it mentions it. ' +
+        'A copy loaded outside the bundle (a dist/browser script, a CDN) creates its own "a11y-elements" policy: list it again if you add one.',
+      keptBecause: browserCopyWarning,
     },
   },
 };
@@ -64,6 +68,39 @@ export function withoutA11yPolicy(content) {
   return content.slice(0, match.index) + match[1] + value + content.slice(match.index + match[0].length);
 }
 
+// The build points a11y-elements' imports at the app's adapter. A dist/browser bundle loaded around
+// it (from node_modules or a CDN) has the library's own host inside: it still creates its
+// "a11y-elements" policy, which the CSP must keep listing.
+const BROWSER_COPY_RE = /a11y-elements(?:@[^/\s'"`]*)?\/dist\/browser\//;
+const SCANNED_FOLDERS = ['src', 'public'];
+const SCANNED_EXTENSIONS = new Set(['.html', '.js', '.mjs', '.ts']);
+
+// The project's files (relative paths) that load a dist/browser copy of a11y-elements.
+export async function findA11yBrowserCopies(projectPath) {
+  const found = [];
+  for (const folder of SCANNED_FOLDERS) {
+    let entries;
+    try {
+      entries = await fs.readdir(path.join(projectPath, folder), { recursive: true, withFileTypes: true });
+    } catch {
+      continue;
+    }
+    for (const entry of entries) {
+      if (!entry.isFile() || !SCANNED_EXTENSIONS.has(path.extname(entry.name))) continue;
+      const filePath = path.join(entry.parentPath, entry.name);
+      if (BROWSER_COPY_RE.test(await fs.readFile(filePath, 'utf-8'))) found.push(path.relative(projectPath, filePath));
+    }
+  }
+  return found.sort();
+}
+
+async function browserCopyWarning(projectPath) {
+  const files = await findA11yBrowserCopies(projectPath);
+  if (!files.length) return null;
+  return `⚠️  Kept "a11y-elements" in nutin.config.js "trustedTypes": ${files.join(', ')} load${files.length === 1 ? 's' : ''} ` +
+    'a11y-elements\' dist/browser bundle, which creates its own policy. Remove the name once nothing loads it.';
+}
+
 export async function updateNutinConfig(projectPath, feature, writer = realWriter) {
   const featureConfig = FEATURE_CONFIGS[feature.key];
   if (!featureConfig) return;
@@ -76,7 +113,10 @@ export async function updateNutinConfig(projectPath, feature, writer = realWrite
 
   if (featureConfig.edit) {
     const edited = featureConfig.edit.apply(updated);
-    if (edited !== updated) {
+    const kept = edited !== updated ? await featureConfig.edit.keptBecause?.(projectPath) : null;
+    if (kept) {
+      print.warn(kept);
+    } else if (edited !== updated) {
       writer.info(featureConfig.edit.done);
       updated = edited;
     }

@@ -125,9 +125,15 @@ export function getMarkdownScripts() {
   };
 }
 
+// The package.json sections a package can be listed in. nutin-add never lists a feature's package in a
+// second one (a11y-elements kept in devDependencies stays there), and nutin-update's drift check finds it there.
+export const PACKAGE_SECTIONS = ['dependencies', 'devDependencies', 'optionalDependencies', 'peerDependencies'];
+
 // The packages each feature needs, by package.json section. nutin-add writes them, and buildPackageJson()
 // lists them so nutin-update compares them like the base devDependencies.
-// markdown's are build tools: its build step's ensureDeps() installs the same ranges ({{depVersion}}) if they're missing.
+// markdown's are build tools: its build step's ensureDeps() installs them if they're missing, with the
+// ranges written in generate-markdown-pages.js.hbs (literal: nutin-update renders old templates as the
+// merge base, so they can't read this table). package-json-helper.test.mjs checks they match.
 // a11y's is the app's runtime library: tsc and the bundle need it, so it's in "dependencies".
 export const FEATURE_DEPENDENCIES = {
   markdown: { devDependencies: { "marked": "^18.3.0", "gray-matter": "^4.0.3" } },
@@ -142,17 +148,6 @@ export function getFeatureDependencies(context) {
     for (const [section, deps] of Object.entries(sections)) Object.assign(result[section], deps);
   }
   return result;
-}
-
-// A feature dependency's version range, for templates. Throws for an unknown package: a typo
-// in a template must fail generation, not write "undefined" into a project.
-export function featureDependencyVersion(name) {
-  for (const sections of Object.values(FEATURE_DEPENDENCIES)) {
-    for (const deps of Object.values(sections)) {
-      if (Object.hasOwn(deps, name)) return deps[name];
-    }
-  }
-  throw new Error(`No feature dependency named "${name}" (see FEATURE_DEPENDENCIES).`);
 }
 
 export function getAllScripts(context) {

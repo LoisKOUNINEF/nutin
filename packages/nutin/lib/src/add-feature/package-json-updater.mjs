@@ -1,13 +1,9 @@
 import path from 'path';
 import { print } from '../utils/print.mjs';
-import { getDockerScripts, getMarkdownScripts, FEATURE_DEPENDENCIES } from '../common/package-json-helper.mjs';
+import { getDockerScripts, getMarkdownScripts, FEATURE_DEPENDENCIES, PACKAGE_SECTIONS } from '../common/package-json-helper.mjs';
 
 import { realWriter } from '../common/project-writer.mjs';
 import { compareVersions, lowestAllowed } from '../common/version-compare.mjs';
-
-// The package.json sections a package can already be listed in: a feature's package is never added
-// to a second one (a11y-elements kept in devDependencies stays there).
-const PACKAGE_SECTIONS = ['dependencies', 'devDependencies', 'optionalDependencies', 'peerDependencies'];
 
 // listed: keys already taken elsewhere, skipped like the target's own.
 function mergeAdditive(target, additions, listed = []) {

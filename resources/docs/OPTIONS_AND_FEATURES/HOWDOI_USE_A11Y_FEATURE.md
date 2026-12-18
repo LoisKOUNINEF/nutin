@@ -28,7 +28,7 @@ This adds:
 
 Then import elements as usual (see [How to use a11y-elements?](https://nutin.dev/guides/a11y-elements)): nothing in your code changes.
 
-If `trustedTypes` lists `'a11y-elements'`, `nutin-add` removes it: that policy is no longer created. An array that only had that name becomes `true`. Remove `a11y-elements` from your CSP's `trusted-types` too, if you wrote it by hand (the [Docker feature](HOWDOI_USE_DOCKER_FEATURE.md#trusted-types)'s CSP follows `trustedTypes`).
+If `trustedTypes` lists `'a11y-elements'`, `nutin-add` removes it: that policy is no longer created. An array that only had that name becomes `true`. It keeps the name, and says why, when a file in `src/` or `public/` loads a11y-elements' `dist/browser/` bundle (from `node_modules` or a CDN): that copy still creates its own policy. Remove `a11y-elements` from your CSP's `trusted-types` too, if you wrote it by hand (the [Docker feature](HOWDOI_USE_DOCKER_FEATURE.md#trusted-types)'s CSP follows `trustedTypes`).
 
 ## Markup in a11y-elements
 

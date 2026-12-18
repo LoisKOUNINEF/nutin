@@ -16,12 +16,12 @@ function extractFeatures(context) {
   return features;
 }
 
-// writer: see project-writer.mjs (a dry run records the write instead).
-export async function writeProjectMeta(projectPath, context, writer = realWriter) {
+// The .nutin-meta.json content for a generation context (or a rebuilt meta's answers).
+export function buildProjectMeta(context) {
   // `extension` (the surface, or false) stays next to `type`: older nutin versions read it.
   const { extension } = buildTypeContext(context);
   const { type, ...typeKeys } = typeMetaOf(context);
-  const meta = {
+  return {
     version: context.version,
     packageManager: context.packageManager,
     lang: context.lang ?? 'ts',
@@ -31,9 +31,16 @@ export async function writeProjectMeta(projectPath, context, writer = realWriter
     ...typeKeys,
     features: extractFeatures(context),
   };
+}
 
+// writer: see project-writer.mjs (a dry run records the write instead).
+export async function saveProjectMeta(projectPath, meta, writer = realWriter) {
   await writer.writeJSON(metaPath(projectPath), meta);
   return meta;
+}
+
+export async function writeProjectMeta(projectPath, context, writer = realWriter) {
+  return saveProjectMeta(projectPath, buildProjectMeta(context), writer);
 }
 
 export async function readProjectMeta(projectPath, writer = realWriter) {

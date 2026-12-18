@@ -3,8 +3,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
-import { runScriptCommand, detectPackageManager, findWorkspaceRoot, getAllScripts, PACKAGE_MANAGERS, getFeatureDependencies, featureDependencyVersion, FEATURE_DEPENDENCIES } from './package-json-helper.mjs';
-import { TemplateCompiler } from './template-compiler.mjs';
+import { runScriptCommand, detectPackageManager, findWorkspaceRoot, getAllScripts, PACKAGE_MANAGERS, getFeatureDependencies, FEATURE_DEPENDENCIES } from './package-json-helper.mjs';
 import { JsonManager } from '../create-app/json-manager.mjs';
 import { buildTypeContext } from './project-types.mjs';
 
@@ -94,14 +93,10 @@ test('getFeatureDependencies: the packages of the features that are on, by packa
   });
 });
 
-test('featureDependencyVersion and {{depVersion}}: the range from FEATURE_DEPENDENCIES; an unknown name throws', () => {
-  assert.equal(featureDependencyVersion('marked'), FEATURE_DEPENDENCIES.markdown.devDependencies.marked);
-  assert.equal(featureDependencyVersion('a11y-elements'), FEATURE_DEPENDENCIES.a11y.dependencies['a11y-elements']);
-  assert.throws(() => featureDependencyVersion('markd'), /No feature dependency named "markd"/);
-  assert.equal(
-    new TemplateCompiler().compileString(`{ name: 'gray-matter', version: '{{depVersion "gray-matter"}}' }`, {}),
-    `{ name: 'gray-matter', version: '${FEATURE_DEPENDENCIES.markdown.devDependencies['gray-matter']}' }`,
-  );
+test('the markdown build step installs the ranges FEATURE_DEPENDENCIES lists (literal in its template)', async () => {
+  const template = await fs.readFile(new URL('../../../templates/features/markdown/tools/builder/core/markdown/generate-markdown-pages.js.hbs', import.meta.url), 'utf8');
+  const installed = Object.fromEntries([...template.matchAll(/\{ name: '([^']+)', version: '([^']+)' \}/g)].map(([, name, version]) => [name, version]));
+  assert.deepEqual(installed, FEATURE_DEPENDENCIES.markdown.devDependencies);
 });
 
 test('buildPackageJson: a feature\'s packages, so nutin-update compares them; no "dependencies" without one', () => {
