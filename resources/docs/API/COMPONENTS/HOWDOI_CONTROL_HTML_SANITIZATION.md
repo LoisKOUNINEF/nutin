@@ -139,6 +139,8 @@ trustedTypes: ['shop-widget'], // CSP: trusted-types nutin shop-widget;
 
 Policy names use letters, digits and `- # = _ / @ . %`; `nutin` itself and duplicates are refused.
 
+With the [a11y feature](../../OPTIONS_AND_FEATURES/HOWDOI_USE_A11Y_FEATURE.md), a11y-elements parses through the `nutin` policy: `a11y-elements` needs no entry.
+
 What the CSP then blocks is your code's own HTML strings: `el.innerHTML = …`, libraries that do the same (Alpine's `x-html`, for example), and a `sanitizeTemplate()` string assigned to `innerHTML` (insert `sanitizeToFragment()`'s nodes instead). Browsers without Trusted Types don't enforce it.
 
 ## Token values are raw

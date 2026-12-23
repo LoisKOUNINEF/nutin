@@ -3,7 +3,7 @@ import { resolveWidgetConfig, widgetFileOf, WIDGET_DEFAULTS } from './widget-con
 describe('widget-config', () => {
   it('resolveWidgetConfig gives the defaults for a missing block or key', () => {
     expect(resolveWidgetConfig()).toEqual({ ...WIDGET_DEFAULTS, modes: ['light'] });
-    expect(resolveWidgetConfig({})).toEqual({ globalName: false, reset: true, encapsulation: 'light', modes: ['light'], budget: false });
+    expect(resolveWidgetConfig({})).toEqual({ globalName: false, reset: true, encapsulation: 'light', modes: ['light'], budget: false, package: { files: ['README.md'] } });
     expect(resolveWidgetConfig({ reset: false }).reset).toBe(false);
     expect(resolveWidgetConfig({ globalName: 'ShopWidgets' }).globalName).toBe('ShopWidgets');
     expect(resolveWidgetConfig({ encapsulation: 'shadow' }).encapsulation).toBe('shadow');
@@ -48,5 +48,26 @@ describe('widget-config', () => {
     expect(() => resolveWidgetConfig({ budget: { min: '25 KB' } })).toThrow('(got "25 KB")');
     expect(() => resolveWidgetConfig({ budget: { gzip: 1, include: 'css' } })).toThrow('"widget.budget.include" must be an array of \'css\' and \'assets\'');
     expect(() => resolveWidgetConfig({ budget: { gzip: 1, include: ['js'] } })).toThrow('(got ["js"])');
+  });
+
+  it('resolveWidgetConfig: package.files, README.md by default, a copy each time', () => {
+    expect(resolveWidgetConfig({ package: {} }).package).toEqual({ files: ['README.md'] });
+    expect(resolveWidgetConfig({ package: { files: [] } }).package).toEqual({ files: [] });
+    expect(resolveWidgetConfig({ package: { files: ['README.md', 'LICENSE', 'docs/EULA.md', '.well-known/x.txt'] } }).package.files)
+      .toEqual(['README.md', 'LICENSE', 'docs/EULA.md', '.well-known/x.txt']);
+    resolveWidgetConfig().package.files.push('changed.md');
+    expect(resolveWidgetConfig().package.files).toEqual(['README.md']);
+  });
+
+  it('resolveWidgetConfig rejects an invalid package block', () => {
+    expect(() => resolveWidgetConfig({ package: ['README.md'] })).toThrow('"widget.package" must be an object with files');
+    expect(() => resolveWidgetConfig({ package: null })).toThrow('(got null)');
+    expect(() => resolveWidgetConfig({ package: { file: ['LICENSE'] } })).toThrow('"widget.package" has an unknown key "file"');
+    expect(() => resolveWidgetConfig({ package: { files: 'LICENSE' } })).toThrow('"widget.package.files" must be an array of paths');
+    expect(() => resolveWidgetConfig({ package: { files: ['LICENSE', 3] } })).toThrow('(got ["LICENSE",3])');
+    for (const file of ['', '/etc/passwd', '../LICENSE', 'docs/../LICENSE', './LICENSE', 'docs//LICENSE', 'docs/', 'docs\\LICENSE', 'C:/LICENSE']) {
+      expect(() => resolveWidgetConfig({ package: { files: [file] } })).toThrow(`"widget.package.files" has ${JSON.stringify(file)}: each one is a path from the project's root`);
+    }
+    expect(() => resolveWidgetConfig({ package: { files: ['LICENSE', 'README.md', 'LICENSE'] } })).toThrow('"widget.package.files" lists "LICENSE" twice.');
   });
 });

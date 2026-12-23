@@ -2,8 +2,8 @@
 // CLI's options drifts from the real ones. Fix cli-options.ts (or widget-tag.ts) to match.
 import { readFileSync } from 'node:fs';
 import {
-  CONFIG_DEFAULTS, DEFAULT_PACKAGE_MANAGER, DEFAULT_PROJECT_NAME, DEFAULT_TYPE, EXTENSION_SURFACES, FEATURES, INCOMPATIBLE_FEATURES, NEXT_STEPS,
-  OPT_IN_PACKAGES, PACKAGE_MANAGERS, PROJECT_TYPES, projectNameProblem,
+  CONFIG_DEFAULTS, DEFAULT_PACKAGE_MANAGER, DEFAULT_PROJECT_NAME, DEFAULT_TYPE, EXTENSION_SURFACES, FEATURE_INSTALLS, FEATURES, INCOMPATIBLE_FEATURES,
+  installCommand, NEXT_STEPS, OPT_IN_PACKAGES, PACKAGE_MANAGERS, PROJECT_TYPES, projectNameProblem,
 } from '#root/dist/src/app/model/cli-options.js';
 import { widgetTagOf } from '#root/dist/src/app/model/widget-tag.js';
 import { buildOptionsOf } from '#root/dist/src/app/model/configurator-state.js';
@@ -104,12 +104,18 @@ describe('cli-options parity with packages/nutin', () => {
     }
   });
 
+  it('the features whose add lists packages to install, and the install command', () => {
+    expect([...FEATURE_INSTALLS]).toEqual(Object.keys(cliPackages.FEATURE_DEPENDENCIES));
+    for (const packageManager of PACKAGE_MANAGERS) {
+      expect(installCommand(packageManager)).toBe(cliPackages.getInstallCommand(packageManager));
+    }
+  });
+
   it('opt-in packages: the ones the build\'s ensureDeps() installs', () => {
     const depsOf = (file) => {
       const block = readFileSync(new URL(file, TEMPLATES), 'utf-8').match(/ensureDeps\(\{[\s\S]*?deps: \[([\s\S]*?)\]/)[1];
       return [...block.matchAll(/name: '([^']+)'/g)].map((match) => match[1]);
     };
-    expect([...OPT_IN_PACKAGES.markdown]).toEqual(depsOf('features/markdown/tools/builder/core/markdown/generate-markdown-pages.js.hbs'));
     expect([...OPT_IN_PACKAGES.tailwind]).toEqual(depsOf('base/branches/tools/builder/core/styles/tailwind.js.hbs'));
   });
 });

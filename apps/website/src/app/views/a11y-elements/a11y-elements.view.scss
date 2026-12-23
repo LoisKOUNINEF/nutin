@@ -30,6 +30,9 @@
 body {
     --a11y-avatar-color-surface: var(--border);
     --a11y-avatar-color-text-muted: var(--text-muted);
+    --a11y-button-color-disabled-bg: var(--disabled-bg);
+    --a11y-button-color-disabled-border: var(--border);
+    --a11y-button-color-disabled-text: var(--disabled-text);
     --a11y-checkbox-group-color-text-muted: var(--text-muted);
     --a11y-checkbox-group-select-all-border: 1px solid var(--border);
     --a11y-file-input-color-dragover-bg: var(--surface);
@@ -283,8 +286,9 @@ body {
         background: var(--primary);
         color: var(--background);
     }
+    // A busy <a11y-button> is aria-disabled too, but keeps its color, with a spinner.
     &:disabled,
-    &[aria-disabled="true"] {
+    &[aria-disabled="true"]:not(a11y-button[busy] > *) {
         border-color: var(--border);
         background: var(--disabled-bg);
         color: var(--disabled-text);

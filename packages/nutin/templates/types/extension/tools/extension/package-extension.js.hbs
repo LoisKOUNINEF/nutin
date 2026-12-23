@@ -6,10 +6,11 @@
 import fs from 'fs';
 import path from 'path';
 import crypto from 'crypto';
-import { spawnSync } from 'child_process';
 import config from '#root/nutin.config.js';
 import { print } from '../utils/index.js';
-import { archiveName, selectBrowsers, buildTimestamp, isPackaged, ExtensionError, reportError } from './helpers.js';
+import { buildTimestamp } from '../utils/build-timestamp.js';
+import { createZip } from '../utils/zip.js';
+import { archiveName, selectBrowsers, isPackaged, ExtensionError, reportError } from './helpers.js';
 
 const DIST = path.resolve('dist');
 
@@ -25,8 +26,9 @@ function packageExtension() {
   }
 }
 
-// The store wants the extension's files at the ZIP's root. Reproducible: entries sorted, fixed
-// timestamps, no extra attributes, so the store upload matches a release's checksum.
+// The store wants the extension's files at the ZIP's root. Reproducible (see zip.js): entries sorted,
+// one time on all of them, no extra fields, so the store upload matches a release's checksum. Plain Node:
+// no zip command, on Windows too.
 function zipForStore(pkg, browser) {
   const source = path.join(DIST, browser);
   if (!fs.existsSync(path.join(source, 'manifest.json'))) {
@@ -34,26 +36,14 @@ function zipForStore(pkg, browser) {
   }
 
   const archive = path.join(DIST, archiveName(pkg, browser));
-  fs.rmSync(archive, { force: true });
   const files = fs.readdirSync(source, { recursive: true, withFileTypes: true })
     .filter((entry) => entry.isFile())
     .map((entry) => path.relative(source, path.join(entry.parentPath, entry.name)).split(path.sep).join('/'))
-    .filter(isPackaged)
-    .sort();
-  const mtime = buildTimestamp(process.env.SOURCE_DATE_EPOCH);
-  files.forEach((file) => fs.utimesSync(path.join(source, file), mtime, mtime));
+    .filter(isPackaged);
+  const zip = createZip(files.map((file) => ({ name: file, content: fs.readFileSync(path.join(source, file)) })), buildTimestamp(process.env.SOURCE_DATE_EPOCH));
+  fs.writeFileSync(archive, zip);
 
-  const result = spawnSync('zip', ['-X', '-D', '-q', archive, '-@'], {
-    cwd: source,
-    input: files.join('\n'),
-    stdio: ['pipe', 'inherit', 'inherit'],
-    env: { ...process.env, TZ: 'UTC' },
-  });
-  if (result.error || result.status !== 0) {
-    throw new ExtensionError(`Couldn't create ${path.relative(process.cwd(), archive)}: the "zip" command is needed (on Windows, use WSL). ${result.error?.message ?? ''}`);
-  }
-
-  const checksum = crypto.createHash('sha256').update(fs.readFileSync(archive)).digest('hex');
+  const checksum = crypto.createHash('sha256').update(zip).digest('hex');
   fs.writeFileSync(`${archive}.sha256`, `${checksum}  ${path.basename(archive)}\n`);
   print.boldSuccess(`Store package: ${path.relative(process.cwd(), archive)} (${files.length} files, sha256 ${checksum})`);
 }

@@ -1,4 +1,4 @@
-import { archiveName, selectBrowsers, buildTimestamp, isPackaged, referencedFiles, checkManifest, checkLocales, checkContents, checkVersions } from './helpers.js';
+import { archiveName, selectBrowsers, isPackaged, referencedFiles, checkManifest, checkLocales, checkContents, checkVersions } from './helpers.js';
 
 const CHROME = {
   manifest_version: 3,
@@ -42,12 +42,6 @@ describe('extension helpers', () => {
     expect(selectBrowsers(['node', 'x.js'], ['chrome', 'firefox'])).toEqual(['chrome', 'firefox']);
     expect(selectBrowsers(['node', 'x.js', '--browser', 'firefox'], ['chrome', 'firefox'])).toEqual(['firefox']);
     expect(() => selectBrowsers(['node', 'x.js', '--browser', 'firefox'], ['chrome'])).toThrow('Unknown browser "firefox"');
-  });
-
-  it('buildTimestamp() uses SOURCE_DATE_EPOCH, else 1980-02-01', () => {
-    expect(buildTimestamp('1767225600').toISOString()).toBe('2026-01-01T00:00:00.000Z');
-    expect(buildTimestamp(undefined).toISOString()).toBe('1980-02-01T00:00:00.000Z');
-    expect(buildTimestamp('0').toISOString()).toBe('1980-02-01T00:00:00.000Z');
   });
 
   it('isPackaged() leaves out maps, compressed copies, copied sources and OS files', () => {

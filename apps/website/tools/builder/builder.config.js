@@ -2,6 +2,7 @@ import process from 'process';
 import nutinConfig from '../../nutin.config.js';
 import { errorExit, UserError } from '../utils/index.js';
 import { NATIVE_CLASS_FEATURES, trustedTypesPolicies } from './core/prod-bundle/bundle-options.js';
+import { resolveA11yTrustLevel } from './core/a11y/a11y-config.js';
 // Validates "i18n" on load (an invalid value stops the build there).
 import { I18N_ENABLED, LANGUAGES, DEFAULT_LANGUAGE, I18N_LISTS_NO_LANGUAGE } from '../utils/languages.js';
 
@@ -37,6 +38,14 @@ function validateLowerClassFeatures(lowered) {
   const unknown = lowered.find((feature) => !NATIVE_CLASS_FEATURES.includes(feature));
   if (unknown !== undefined) {
     errorExit(new UserError(`nutin.config.js "builder.esbuild.lowerClassFeatures" has an unknown feature ${JSON.stringify(unknown)} (${valid}).`), 'builder.config');
+  }
+}
+
+function a11yTrustLevel(config) {
+  try {
+    return resolveA11yTrustLevel(config.a11y);
+  } catch (error) {
+    errorExit(error, 'builder.config');
   }
 }
 
@@ -78,6 +87,8 @@ export const builderConfig = {
   tailwind: nutinConfig.tailwind,
   // true, or an array of the page's other policy names: core's policy is on either way.
   trustedTypes: nutinConfig.trustedTypes === true || Array.isArray(nutinConfig.trustedTypes),
+  // "a11y.trustLevel", checked: a define for core/a11y-host.ts (sharedDefine). Undefined when it's not set.
+  a11yTrustLevel: a11yTrustLevel(nutinConfig),
   generateSEO: nutinConfig.generateSEOFiles,
   WELL_KNOWN_NON_SEO_ROUTES: wellKnownNonSEORoutes,
 };

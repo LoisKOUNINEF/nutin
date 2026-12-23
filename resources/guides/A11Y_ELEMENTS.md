@@ -14,8 +14,11 @@ For every element's attributes, properties, events and CSS variables, see the [a
 ## Install from npm
 
 ```bash
-npm install a11y-elements
+nutin-add a11y
+npm install
 ```
+
+[`nutin-add a11y`](https://nutin.dev/docs/options-and-features/use-a11y-feature) adds `a11y-elements` to `package.json`, and points the library at your app's own sanitizer and Trusted Types policy: one of each in the bundle, and `html` templates work in its `notify()`, `h()` and `confirmDialog()`. Without the feature, `npm install a11y-elements` works too: the library then brings its own sanitizer, and with `trustedTypes`, its own `a11y-elements` policy.
 
 Import each element you use by its own subpath, in `src/app/main.ts`. There is no default export: `import 'a11y-elements'` alone fails.
 
@@ -418,6 +421,7 @@ Every element also ships as a browser bundle, with no build step. Load the style
 - Bundles live under `dist/browser/components/<name>/define.js` and `dist/browser/overlays/<name>/define.js`. `dist/browser/all.js` registers every element.
 - They share their common code through `chunk-*.js` files in `dist/browser/`, which the CDN serves alongside them: the browser downloads it once, however many elements you load. To self-host them, copy the whole `dist/browser/` folder, not single `define.js` files.
 - `setStrings()` is exported from every `define.js`.
+- They keep their own sanitizer and Trusted Types policy, even with the [a11y feature](https://nutin.dev/docs/options-and-features/use-a11y-feature): with `trustedTypes`, list `'a11y-elements'` in it.
 - The package's types aren't available to your code: declare the few element APIs you call as structural types, e.g. `type Snackbar = HTMLElement & { notify(message: string): void }`.
 - Everything under [Use overlays inside components](#use-overlays-inside-components) still applies. `removeOverlaysWithin()` is exported by the `define.js` you load rather than by a package in your bundle, so the simplest is to remove the overlay you keep a reference to in the same hooks (`this.dropdown?.remove()`).
 - With `generateSEOFiles`, don't load overlays from `index.html`: the pre-rendered ones would move to `<body>` before the first view replaces them. Add their `<script>` once the first view is mounted:

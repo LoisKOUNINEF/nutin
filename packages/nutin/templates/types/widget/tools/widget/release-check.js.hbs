@@ -1,0 +1,80 @@
+// The checks a production build passes before it's released (validate:widget prints them,
+// package:widget zips what passed): dist/src ships only what it should, in each mode of
+// nutin.config.js "widget.encapsulation", and each bundle's sizes against "widget.budget".
+import fs from 'fs';
+import path from 'path';
+import { UserError } from '../utils/index.js';
+import { resolveWidgetConfig, widgetFileOf } from '../builder/core/widget/widget-config.js';
+import { budgetLabel, sizes, budgetSizes, checkBudget } from './widget-budget.js';
+import { checkShippedFiles, checkBuiltModes } from './shipped-files.js';
+
+const MODE_LABELS = { light: 'light DOM', shadow: 'shadow DOM' };
+
+// root: the project's folder. widget: nutin.config.js "widget", as written (checked here, after dist/src).
+// Throws a UserError when dist/src can't be released as it is: no build, a build in other modes, files
+// that shouldn't ship. Prints nothing. Returns:
+// - files: dist/src's files (relative, with "/"), without the .gz/.br copies;
+// - modes: the resolved "widget.encapsulation" modes;
+// - bundles: one per mode, { mode, file, content, label, sizes, budget } (budget: see bundleBudget());
+// - over: each size over "widget.budget", with what it counts (see overBudgetError()).
+export function checkRelease({ root = process.cwd(), widget } = {}) {
+  const dist = path.join(root, 'dist', 'src');
+  if (!fs.existsSync(dist)) throw new UserError('No dist/src: run "{{packageManager}} run build:prod" first.');
+  const files = fs.readdirSync(dist, { recursive: true, withFileTypes: true })
+    .filter((entry) => entry.isFile() && !/\.(gz|br)$/.test(entry.name))
+    .map((entry) => path.relative(dist, path.join(entry.parentPath, entry.name)).split(path.sep).join('/'));
+  // One bundle per mode in nutin.config.js "widget.encapsulation": widget.js, and widget.shadow.js with both.
+  const { modes, budget } = resolveWidgetConfig(widget);
+  const built = modes.map((mode) => {
+    const name = widgetFileOf(mode, modes);
+    const bundlePath = path.join(dist, `${name}.js`);
+    const content = fs.existsSync(bundlePath) ? fs.readFileSync(bundlePath) : null;
+    // The CSS bundled into it, as the build compiled it (outside dist/src: never served).
+    return { mode, file: `${name}.js`, content, cssFile: `.${name}.css`, label: modes.length > 1 ? ` (${MODE_LABELS[mode]})` : '' };
+  });
+
+  // Before the files: a build in other modes would only show as a missing file, or not at all.
+  const modesProblem = checkBuiltModes(readBuiltModes(root), modes);
+  if (modesProblem) throw new UserError(`${modesProblem}: run "{{packageManager}} run build:prod" again.`);
+
+  const problems = checkShippedFiles(files, built.map(({ file, content }) => ({ file, content: content?.toString('utf-8') ?? null })));
+  if (problems.length) throw new UserError(`dist/src isn't releasable:\n  - ${problems.join('\n  - ')}`);
+
+  // Measured once every bundle is known to be there.
+  const assets = files.filter((name) => name.startsWith('assets/')).map((name) => fs.readFileSync(path.join(dist, name)));
+  const bundles = built.map((bundle) => ({
+    ...bundle,
+    sizes: sizes(bundle.content),
+    budget: bundleBudget(bundle, path.join(root, 'dist', bundle.cssFile), assets, budget),
+  }));
+  const over = bundles.flatMap(({ budget: result }) => (result ? result.over.map((size) => `${result.counted}, ${size}`) : []));
+  return { files, modes, bundles, over };
+}
+
+// The error for checkRelease()'s `over`, once the sizes are printed.
+export function overBudgetError(over) {
+  return new UserError(`Over budget (nutin.config.js "widget.budget"):\n  - ${over.join('\n  - ')}`);
+}
+
+// dist/.widget-modes.json (finalize-build.js): the modes dist/ was built in, or null in a build from
+// before it.
+function readBuiltModes(root) {
+  try {
+    return JSON.parse(fs.readFileSync(path.join(root, 'dist', '.widget-modes.json'), 'utf-8'));
+  } catch {
+    return null;
+  }
+}
+
+// nutin.config.js "widget.budget", for one bundle: null without a budget, else
+// { counted, split, js, css, unsplit, over, headroom }. counted: what the budget counts ("widget.js without
+// its CSS"); split: whether its CSS was told apart (js and css: their sizes then); unsplit: the CSS
+// couldn't be, though the budget leaves it out (no dist/.widget.css); over and headroom: see checkBudget().
+function bundleBudget({ file, content }, cssPath, assets, budget) {
+  if (!budget) return null;
+  const include = budget.include ?? [];
+  const css = fs.existsSync(cssPath) ? fs.readFileSync(cssPath, 'utf-8') : null;
+  const { measured, js, css: cssSizes, split } = budgetSizes({ widgetJs: content, css, assets }, include);
+  const { over, headroom } = checkBudget(measured, budget);
+  return { counted: budgetLabel(include, split, file), split, js, css: cssSizes, unsplit: !split && !include.includes('css'), over, headroom };
+}

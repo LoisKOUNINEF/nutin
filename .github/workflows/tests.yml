@@ -1,0 +1,75 @@
+name: Tests
+
+on:
+  pull_request:
+
+# a newer push to the pull request replaces the run in progress
+concurrency:
+  group: tests-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  changes:
+    name: Detect changed workspaces
+    runs-on: ubuntu-24.04
+    outputs:
+      workspaces: ${{ steps.changes.outputs.workspaces }}
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+        with:
+          # the merge commit and its parents, to diff with the target branch
+          fetch-depth: 2
+
+      - name: Ensure script is executable
+        run: chmod +x .github/workflows/scripts/jobs/get-changed-workspaces.sh
+
+      - name: List the workspaces to test
+        id: changes
+        run: .github/workflows/scripts/jobs/get-changed-workspaces.sh
+
+  test:
+    name: Test ${{ matrix.workspace }}
+    needs: changes
+    if: needs.changes.outputs.workspaces != '[]'
+    runs-on: ubuntu-24.04
+    strategy:
+      # one failing suite doesn't hide the results of the others
+      fail-fast: false
+      matrix:
+        workspace: ${{ fromJSON(needs.changes.outputs.workspaces) }}
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: "24"
+          cache: "npm"
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Run tests
+        run: npm run testin-nutin -w ${{ matrix.workspace }}
+
+  # The check to require in branch protection: the suites above don't all run on every pull request
+  result:
+    name: Tests result
+    needs: [changes, test]
+    if: always()
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Ensure no suite failed
+        env:
+          CHANGES_RESULT: ${{ needs.changes.result }}
+          TEST_RESULT: ${{ needs.test.result }}
+        run: |
+          echo "changes: $CHANGES_RESULT, tests: $TEST_RESULT"
+          [ "$CHANGES_RESULT" = "success" ] && { [ "$TEST_RESULT" = "success" ] || [ "$TEST_RESULT" = "skipped" ]; }

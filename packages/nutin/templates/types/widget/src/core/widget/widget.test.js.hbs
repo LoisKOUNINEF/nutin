@@ -91,6 +91,18 @@ describe('widget shell', () => {
     expect(customElements.get('test-greeting').observedAttributes).toEqual(['name', 'count', 'on', 'data', 'account-id']);
   });
 
+  it('the element\'s class has the widget\'s version, undefined where the build doesn\'t set it (as in tests)', () => {
+    expect('version' in customElements.get('test-greeting')).toBe(true);
+    expect(customElements.get('test-greeting').version).toBe(undefined);
+    globalThis.__NUTIN_WIDGET_VERSION__ = '1.2.0';
+    try {
+      registerWidgets({ 'test-versioned': Badge });
+    } finally {
+      delete globalThis.__NUTIN_WIDGET_VERSION__;
+    }
+    expect(customElements.get('test-versioned').version).toBe('1.2.0');
+  });
+
   it('parses invalid numbers and JSON as missing, and "false" as false', () => {
     const element = mount('test-greeting', { count: 'x', data: '{', on: 'false' });
     expect(element.querySelector('p').textContent).toBe('-:0:off:');

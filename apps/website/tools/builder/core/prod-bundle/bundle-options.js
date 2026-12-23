@@ -4,9 +4,9 @@ import { pathToFileURL } from 'url';
 import { UserError } from '../../../utils/index.js';
 
 // nutin.config.js keys only the tooling reads — never worth shipping to the browser.
-// markdownSources reaches the markdown feature's runtime through a define instead (see
-// sharedDefine), so it's only bundled where that code is.
-const TOOLING_ONLY_KEYS = ['builder', 'testinNutin', 'dockerPorts', 'markdownSources', 'extension', 'trustedTypes'];
+// markdownSources and "a11y.trustLevel" reach the code that reads them through defines instead
+// (see sharedDefine), so they're only bundled where that code is.
+const TOOLING_ONLY_KEYS = ['builder', 'testinNutin', 'dockerPorts', 'markdownSources', 'a11y', 'extension', 'trustedTypes'];
 
 // The Trusted Types policy core parses HTML through, with nutin.config.js "trustedTypes".
 // A host page's (or nginx's) CSP lists it: `trusted-types nutin`.
@@ -84,8 +84,10 @@ export function classFeatureSupport(lowered = []) {
  * emitted where code reads it, so an app without that code ships none of it.
  * `globalThis.__NUTIN_DATA_FILES__`: the runtime JSON files' content-hashed URLs (data-files.js),
  * `{}` in dev builds, read by core's dataFileUrl().
+ * `globalThis.__NUTIN_A11Y_TRUST_LEVEL__`: the a11y feature's trust level, for core/a11y-host.ts.
  */
-export function sharedDefine({ isProd, i18n, generateSEO, markdownSources, dataFiles = {} }) {
+export function sharedDefine(config) {
+  const { isProd, i18n, generateSEO, markdownSources, dataFiles = {} } = config;
   return {
     'process.env.NODE_ENV': isProd ? '"production"' : '"development"',
     'globalThis.__NUTIN_I18N__': JSON.stringify(Boolean(i18n)),
@@ -94,6 +96,8 @@ export function sharedDefine({ isProd, i18n, generateSEO, markdownSources, dataF
     // an array define is hoisted into a variable and keeps the fallback code around.
     'globalThis.__NUTIN_MARKDOWN_SOURCES__': JSON.stringify(JSON.stringify(markdownSources?.sourceFolders ?? [])),
     'globalThis.__NUTIN_DATA_FILES__': JSON.stringify(JSON.stringify(dataFiles)),
+    // "a11y.trustLevel", when it's set (builder.config.js): core/a11y-host.ts uses 'normal' otherwise.
+    ...(config.a11yTrustLevel ? { 'globalThis.__NUTIN_A11Y_TRUST_LEVEL__': JSON.stringify(config.a11yTrustLevel) } : {}),
   };
 }
 

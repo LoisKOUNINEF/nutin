@@ -1,0 +1,58 @@
+import fs from 'fs';
+import os from 'os';
+import path from 'path';
+import { widgetIdentity, readWidgetIdentity, missingIdentityWarning, versionComment, withVersionComment } from './widget-identity.js';
+
+describe('widget-identity', () => {
+  it('widgetIdentity: package.json\'s name without its scope, and a semver version', () => {
+    expect(widgetIdentity({ name: '@shop/x-widget', version: '1.2.0' })).toEqual({ name: 'x-widget', version: '1.2.0', baseName: 'x-widget-1.2.0' });
+    expect(widgetIdentity({ name: 'x-widget', version: '2.0.0-beta.1+build.5' }).baseName).toBe('x-widget-2.0.0-beta.1+build.5');
+    expect(() => widgetIdentity({ version: '1.0.0' })).toThrow('package.json needs a "name"');
+    expect(() => widgetIdentity({ name: '@shop/', version: '1.0.0' })).toThrow('(got "@shop/")');
+    expect(() => widgetIdentity({ name: 'x-widget' })).toThrow('package.json needs a semver "version"');
+    expect(() => widgetIdentity({ name: 'x-widget', version: '1.0' })).toThrow('(got "1.0")');
+    expect(() => widgetIdentity({ name: 'x-widget', version: 'v1.0.0' })).toThrow('(got "v1.0.0")');
+  });
+
+  it('readWidgetIdentity: the name and version of the package.json in a folder, null for an invalid one, with the reason', () => {
+    const root = fs.mkdtempSync(path.join(os.tmpdir(), 'nutin-widget-identity-'));
+    const writePackage = (text) => fs.writeFileSync(path.join(root, 'package.json'), text);
+    try {
+      writePackage('{ "name": "@shop/x-widget", "version": "1.2.0" }');
+      expect(readWidgetIdentity(root)).toEqual({ name: 'x-widget', version: '1.2.0', problems: [] });
+      // Each one on its own: a bad name doesn't hide the version.
+      writePackage('{ "name": "_cart", "version": "1.2.0" }');
+      expect(readWidgetIdentity(root)).toEqual({ name: null, version: '1.2.0', problems: ['package.json needs a "name" like "my-widget" (got "_cart").'] });
+      writePackage('{ "name": "x-widget", "version": "next" }');
+      expect(readWidgetIdentity(root)).toEqual({ name: 'x-widget', version: null, problems: ['package.json needs a semver "version" like "1.2.0" (got "next").'] });
+      writePackage('{ "name": "x-widget */ alert(1)" }');
+      expect(readWidgetIdentity(root).problems.length).toBe(2);
+      // Not an identity problem: not hidden.
+      writePackage('{');
+      expect(() => readWidgetIdentity(root)).toThrow();
+    } finally {
+      fs.rmSync(root, { recursive: true, force: true });
+    }
+  });
+
+  it('missingIdentityWarning: what the bundle leaves out and why, null when nothing is', () => {
+    expect(missingIdentityWarning({ name: 'x-widget', version: '1.2.0', problems: [] })).toBe(null);
+    expect(missingIdentityWarning({ name: null, version: '1.2.0', problems: ['Bad name.'] })).toBe('The bundle has no version comment. Bad name.');
+    expect(missingIdentityWarning({ name: 'x-widget', version: null, problems: ['Bad version.'] })).toBe('The bundle has no version comment, and its elements no version. Bad version.');
+  });
+
+  it('versionComment: a comment minifiers keep, with the name and version', () => {
+    expect(versionComment({ name: 'x-widget', version: '1.2.0' })).toBe('/*! x-widget 1.2.0 */');
+  });
+
+  it('withVersionComment: the version comment first, then the project\'s own banner', () => {
+    const identity = { name: 'x-widget', version: '1.2.0' };
+    expect(withVersionComment(undefined, identity)).toEqual({ js: '/*! x-widget 1.2.0 */' });
+    expect(withVersionComment({ js: '/* (c) Shop */', css: '/* css */' }, identity)).toEqual({ js: '/*! x-widget 1.2.0 */\n/* (c) Shop */', css: '/* css */' });
+  });
+
+  it('withVersionComment: without a valid name and version, the project\'s own banner or none', () => {
+    expect(withVersionComment(undefined, { name: 'x-widget', version: null })).toBe(undefined);
+    expect(withVersionComment({ js: '/* (c) Shop */' }, { name: null, version: '1.2.0' })).toEqual({ js: '/* (c) Shop */' });
+  });
+});

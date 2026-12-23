@@ -5,9 +5,9 @@
 // `--browser chrome|firefox` checks one, `--tag vX.Y.Z` also checks a release tag.
 import fs from 'fs';
 import path from 'path';
-import { spawnSync } from 'child_process';
 import config from '#root/nutin.config.js';
 import { print } from '../utils/index.js';
+import { zipEntryNames } from '../utils/zip.js';
 import { archiveName, selectBrowsers, checkManifest, checkContents, checkVersions, ExtensionError, reportError } from './helpers.js';
 import { checkLocaleSet, readLocales } from './locales.js';
 
@@ -48,12 +48,13 @@ function checkTranslations(manifest, locales) {
   return [...errors, ...gaps];
 }
 
+// The archive's files (its folder entries left out, if something other than package:extension wrote it).
 function listEntries(archive) {
-  const result = spawnSync('unzip', ['-Z1', archive], { encoding: 'utf-8' });
-  if (result.error || result.status !== 0) {
-    throw new ExtensionError(`Couldn't list ${path.basename(archive)}: the "unzip" command is needed. ${result.error?.message ?? result.stderr}`);
+  try {
+    return zipEntryNames(fs.readFileSync(archive)).filter((entry) => !entry.endsWith('/'));
+  } catch (err) {
+    throw new ExtensionError(`Couldn't list ${path.basename(archive)}: ${err.message}`);
   }
-  return result.stdout.split('\n').filter((entry) => entry && !entry.endsWith('/'));
 }
 
 try {

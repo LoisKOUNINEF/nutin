@@ -225,6 +225,7 @@ widget: {
 
 - The image serves `widget.js` and its files only, with CORS: see [Widget servers](https://nutin.dev/docs/options-and-features/use-docker-feature#widget-servers).
 - Run `npm run validate:widget` in CI.
+- For customers who host the widget themselves, `npm run package:widget` writes a release zip with a manifest and SRI hashes: see [Release archive](https://nutin.dev/docs/cli/create-a-widget#release-archive).
 - To let host pages upgrade when they choose, and use SRI, publish each release under its own path: see [Serve it](https://nutin.dev/docs/cli/create-a-widget#serve-it).
 - Host pages read cross-origin Resource Timing sizes (`transferSize`) as 0, unless your server sends `Timing-Allow-Origin`. Add it to `tools/docker/cors.conf` if the widget reports its own size:
 

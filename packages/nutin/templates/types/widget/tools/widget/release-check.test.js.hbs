@@ -1,0 +1,131 @@
+import fs from 'fs';
+import os from 'os';
+import path from 'path';
+import { checkRelease, overBudgetError } from './release-check.js';
+import { sizes, budgetSizes } from './widget-budget.js';
+
+describe('release-check', () => {
+  const CSS = 'x-widget{display:block;color:red;padding:4px}';
+  const WIDGET_JS = `(()=>{const css=${JSON.stringify(CSS)};customElements.define("x-widget",class extends HTMLElement{});})();\n`;
+  let root;
+
+  // A project folder with dist/ as the build leaves it: { 'src/widget.js': '...', '.widget-modes.json': ... }.
+  function writeDist(files) {
+    for (const [name, content] of Object.entries(files)) {
+      const file = path.join(root, 'dist', name);
+      fs.mkdirSync(path.dirname(file), { recursive: true });
+      fs.writeFileSync(file, content);
+    }
+  }
+
+  function lightBuild(extra = {}) {
+    writeDist({ 'src/widget.js': WIDGET_JS, 'src/index.html': '<!DOCTYPE html>', '.widget.css': CSS, '.widget-modes.json': '["light"]\n', ...extra });
+  }
+
+  beforeEach(() => {
+    root = fs.mkdtempSync(path.join(os.tmpdir(), 'nutin-release-check-'));
+  });
+
+  afterEach(() => {
+    fs.rmSync(root, { recursive: true, force: true });
+  });
+
+  it('refuses a project without dist/src', () => {
+    expect(() => checkRelease({ root, widget: {} })).toThrow('No dist/src: run');
+  });
+
+  it('checks nutin.config.js "widget" after dist/src exists', () => {
+    lightBuild();
+    expect(() => checkRelease({ root, widget: { encapsulation: 'both' } })).toThrow('"widget.encapsulation" must be');
+  });
+
+  it('one mode: widget.js, its sizes, and dist/src\'s files without the .gz/.br copies', () => {
+    lightBuild({ 'src/widget.js.gz': 'x', 'src/widget.js.br': 'x', 'src/assets/logo.svg': '<svg/>' });
+    const result = checkRelease({ root, widget: {} });
+    expect(result.files.sort()).toEqual(['assets/logo.svg', 'index.html', 'widget.js']);
+    expect(result.modes).toEqual(['light']);
+    expect(result.bundles.length).toBe(1);
+    const [bundle] = result.bundles;
+    expect(bundle.file).toBe('widget.js');
+    expect(bundle.mode).toBe('light');
+    expect(bundle.label).toBe('');
+    expect(bundle.content.toString()).toBe(WIDGET_JS);
+    expect(bundle.sizes).toEqual(sizes(Buffer.from(WIDGET_JS)));
+    expect(bundle.budget).toBe(null);
+    expect(result.over).toEqual([]);
+  });
+
+  it('both modes: widget.js and widget.shadow.js, each labeled', () => {
+    writeDist({ 'src/widget.js': WIDGET_JS, 'src/widget.shadow.js': WIDGET_JS, '.widget-modes.json': '["light","shadow"]\n' });
+    const { bundles } = checkRelease({ root, widget: { encapsulation: ['shadow', 'light'] } });
+    expect(bundles.map(({ file, mode, label }) => [file, mode, label])).toEqual([
+      ['widget.js', 'light', ' (light DOM)'],
+      ['widget.shadow.js', 'shadow', ' (shadow DOM)'],
+    ]);
+  });
+
+  it('refuses a build in other modes, before its files', () => {
+    lightBuild();
+    expect(() => checkRelease({ root, widget: { encapsulation: ['light', 'shadow'] } }))
+      .toThrow('dist/ was built with "widget.encapsulation" \'light\', and nutin.config.js now has both');
+  });
+
+  it('accepts a build from before .widget-modes.json', () => {
+    writeDist({ 'src/widget.js': WIDGET_JS });
+    expect(checkRelease({ root, widget: {} }).bundles.length).toBe(1);
+  });
+
+  it('refuses what shouldn\'t ship: a missing bundle, a dev build, source maps, sources', () => {
+    writeDist({ 'src/widget.js': `${WIDGET_JS}//# sourceMappingURL=widget.js.map`, 'src/widget.js.map': '{}', 'src/core/index.js': '' });
+    let message = '';
+    try {
+      checkRelease({ root, widget: {} });
+    } catch (err) {
+      message = err.message;
+    }
+    expect(message).toContain('dist/src isn\'t releasable:');
+    expect(message).toContain('widget.js is a dev build');
+    expect(message).toContain('widget.js.map: a source map');
+    expect(message).toContain('core/index.js: a source file');
+
+    fs.rmSync(path.join(root, 'dist'), { recursive: true });
+    writeDist({ 'src/index.html': '' });
+    expect(() => checkRelease({ root, widget: {} })).toThrow('no widget.js: run the production build first');
+  });
+
+  it('a budget: the JS without its CSS, what it counts, and the headroom', () => {
+    lightBuild();
+    const { bundles, over } = checkRelease({ root, widget: { budget: { gzip: 100000 } } });
+    const expected = budgetSizes({ widgetJs: Buffer.from(WIDGET_JS), css: CSS }, []);
+    const { budget } = bundles[0];
+    expect(budget.split).toBe(true);
+    expect(budget.unsplit).toBe(false);
+    expect(budget.js).toEqual(expected.js);
+    expect(budget.css).toEqual(expected.css);
+    expect(budget.counted).toBe('widget.js without its CSS');
+    expect(budget.over).toEqual([]);
+    expect(budget.headroom).toEqual([`gzip ${100000 - expected.js.gzip} B`]);
+    expect(over).toEqual([]);
+  });
+
+  it('a budget without dist/.widget.css: all of widget.js, flagged as unsplit', () => {
+    lightBuild();
+    fs.rmSync(path.join(root, 'dist', '.widget.css'));
+    const { budget } = checkRelease({ root, widget: { budget: { gzip: 100000 } } }).bundles[0];
+    expect(budget.split).toBe(false);
+    expect(budget.unsplit).toBe(true);
+    expect(budget.counted).toBe('widget.js');
+    expect(checkRelease({ root, widget: { budget: { gzip: 100000, include: ['css'] } } }).bundles[0].budget.unsplit).toBe(false);
+  });
+
+  it('over budget: each size, with what it counts, across both bundles', () => {
+    writeDist({ 'src/widget.js': WIDGET_JS, 'src/widget.shadow.js': WIDGET_JS, 'src/assets/a.svg': '<svg/>', '.widget-modes.json': '["light","shadow"]\n' });
+    const { over } = checkRelease({ root, widget: { encapsulation: ['light', 'shadow'], budget: { min: 10, include: ['css', 'assets'] } } });
+    const min = Buffer.byteLength(WIDGET_JS) + '<svg/>'.length;
+    expect(over).toEqual([
+      `widget.js + assets/, min: ${min} B, ${min - 10} B over its 10 B budget`,
+      `widget.shadow.js + assets/, min: ${min} B, ${min - 10} B over its 10 B budget`,
+    ]);
+    expect(overBudgetError(over).message).toBe(`Over budget (nutin.config.js "widget.budget"):\n  - ${over.join('\n  - ')}`);
+  });
+});

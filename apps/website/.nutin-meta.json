@@ -1,10 +1,11 @@
 {
-  "version": "3.3.0",
+  "version": "3.4.0",
   "packageManager": "npm",
   "lang": "ts",
   "features": {
     "docker": true,
-    "markdown": true
+    "markdown": true,
+    "a11y": true
   },
   "unmergedFiles": [],
   "type": "webapp"

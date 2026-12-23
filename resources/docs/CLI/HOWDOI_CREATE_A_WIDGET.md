@@ -21,9 +21,9 @@ src/
     widgets.ts            -- the elements: tag → root component and its attributes
     components/greet/     -- the starter's root component, GreetComponent
   core/widget/            -- the shell: the custom elements, their styles (updated by nutin-update, like the rest of core)
-  index.html              -- the demo page: a host page, for dev and serve only
+  index.html              -- the demo page: a host page, for dev and serve (and the release archive's example page)
 tools/
-  widget/                 -- validate:widget
+  widget/                 -- validate:widget, package:widget
 ```
 
 The starter element is named after the project: `my-widget`, or `shop-widget` for a project named `shop` (a custom element name needs a hyphen).
@@ -96,6 +96,7 @@ The root renders *inside* the element (light DOM; with `encapsulation: 'shadow'`
 - **`customElements.whenDefined('my-widget')`** resolves once the script has run.
 - **The element follows the host page.** Moved elsewhere (`appendChild`, `moveBefore()`, a framework reordering nodes), it keeps its state. Removed, its components are destroyed. Added back, it renders afresh.
 - **Loaded twice** (two script tags, two versions), the first one wins: the second defines nothing and adds no styles.
+- **Which version runs?** `customElements.get('my-widget').version` is the `version` in `package.json` when `widget.js` was built, for the copy that defined the tag. See [Which version is installed](#which-version-is-installed).
 
 ### Mounting from script
 
@@ -110,6 +111,7 @@ widget: {
     Default counts JS only, include: ['css', 'assets'] to count more
    */
   budget: false,
+  package: { files: ['README.md'] }, // The files package:widget adds to its zip (the default)
 },
 ```
 
@@ -135,7 +137,7 @@ handle.unmount();            // removes the element: its components are destroye
 
 ## Styles
 
-Write SCSS as in any Nutin app: `src/styles/main.scss` and each component's own `.scss`. The build compiles each file under the widget's tags (`my-widget .card { … }`, or `:is(shop-cart, shop-badge) .card { … }` with several), so none of it reaches the host page.
+Style it as in any Nutin app: write SCSS `src/styles/main.scss` and each component's own `.scss`, or use Tailwind CSS (See [How do I use Tailwind CSS](https://nutin.dev/docs/options-and-features/use-tailwind-css). The build compiles each file under the widget's tags (`my-widget .card { … }`, or `:is(shop-cart, shop-badge) .card { … }` with several), so none of it reaches the host page.
 
 It also starts the styles with a reset:
 
@@ -231,9 +233,10 @@ Set `tailwind: true`: `src/styles/tailwind.css` is ready for a widget, and its o
 npm run dev          # the demo page, rebuilt and reloaded on each change
 npm run build:prod   # dist/src/widget.js (the styles inside it), its .gz/.br copies and the assets
 npm run validate:widget -- --url https://cdn.example.com/my-widget/v1.2.0/widget.js --sri
+npm run package:widget  # the release archive for your customers: see below
 ```
 
-`src/index.html` is a host page for development: put your elements on it, with the attributes and listeners a real host would use. It's served by `dev`/`serve`, and isn't part of the widget. With [both modes](#both-modes), every build writes both files: the page loads `widget.js`, and `widget.shadow.js` with `?shadow` in its URL (`http://localhost:9090/?shadow`).
+`src/index.html` is a host page for development: put your elements on it, with the attributes and listeners a real host would use. It's served by `dev`/`serve`, isn't part of `widget.js`, and is the example page in the [release archive](#release-archive). With [both modes](#both-modes), every build writes both files: the page loads `widget.js`, and `widget.shadow.js` with `?shadow` in its URL (`http://localhost:9090/?shadow`).
 
 `validate:widget` checks the production build (no source maps or sources in `dist/src`, not a dev build), prints `widget.js`'s size, and the snippet for a host page:
 
@@ -263,6 +266,45 @@ import { widgets } from '#root/dist/src/app/widgets.js';
 
 beforeAll(() => registerWidgets(widgets));
 ```
+
+## Release archive
+
+When customers host the widget themselves or bundle it into their app, give them a zip:
+
+```bash
+npm run package:widget
+```
+
+It makes a production build, checks it like `validate:widget` (and fails the same way), then writes `dist/<name>-<version>.zip` and `dist/<name>-<version>.zip.sha256` (the `sha256sum` format). The name, without its scope, and the version (semver) come from `package.json`. Everything is under one `<name>-<version>/` folder:
+
+- `dist/src`, without its `.gz`/`.br` copies: `widget.js` (and `widget.shadow.js` with [both modes](#both-modes)), `assets/`, the demo page `index.html` as the example page, and `public/`'s files;
+- `manifest.json`: the tags, each bundle's sizes (as the budget measures them), its `integrity` hash and its snippet (with a relative `src`: the hash covers the file, so it stays valid wherever the customer serves it), and the Trusted Types policy names their CSP lists (`trustedTypesPolicies`): the widget's, then those of `trustedTypes` in `nutin.config.js` when it's an array (a library's that the widget bundles);
+- the files listed in `widget.package.files`, from the project's root, at the same path.
+
+```js
+widget: {
+  package: { files: ['README.md', 'LICENSE', 'docs/EULA.md'] }, // Default: ['README.md']
+},
+```
+
+A listed file that doesn't exist fails the command: a license is never left out silently.
+
+**One README for both:** in a listed Markdown file, everything from a line `<!-- package:end -->` on stays out of the zip. A new widget's `README.md` starts with what customers need (embedding, CSP, self-hosting), then the marker, then the project's Development and Build sections. `nutin-update` doesn't touch an existing `README.md`: add the marker yourself, and the `package:widget` script (the update's summary lists it).
+
+**Reproducible:** the same sources give the same bytes, so anyone can check a release against its `.sha256`. The entries' time is `SOURCE_DATE_EPOCH` (CI can set it to the commit's time), else 1980-02-01. The zip is written in plain Node: no `zip` command needed, on Windows too.
+
+**No precompressed copies:** hosts that bundle the widget, or serve it behind a CDN, compress it themselves. A server set up for precompressed files (nginx `brotli_static`/`gzip_static`, Caddy `precompressed`) needs them made next to `widget.js`, and made again on every update (`brotli -q 11 widget.js`, `gzip -9 -k widget.js`): the README's self-hosting section says so.
+
+### Which version is installed
+
+Every production bundle says its version, so a site that only copied `widget.js` can tell which release it has:
+
+- **In the file:** the first line of `widget.js` (and `widget.shadow.js`) is `/*! my-widget 1.2.0 */`, the archive's name and version. Most minifiers keep it when a customer bundles the file again.
+- **On the page:** `customElements.get('my-widget').version` is `'1.2.0'`. It stays when the comment is stripped, and tells which copy runs when a page loads two.
+
+Both come from `package.json`: change its `version` before each release. `package:widget` fails when a bundle's first line doesn't match it. `build:prod` doesn't need valid ones, but warns: without a valid name or version, there's no comment, and without a valid version, `version` is `undefined`. Development builds have the property only.
+
+A banner of your own (`builder.esbuild.banner`, a license for example) comes after that line.
 
 ## Serve it
 

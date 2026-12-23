@@ -6,9 +6,9 @@ import { pathToFileURL } from 'url';
 import { UserError } from '../../../utils/index.js';
 
 // nutin.config.js keys only the tooling reads — never worth shipping to the browser.
-// markdownSources reaches the markdown feature's runtime through a define instead (see
-// sharedDefine), so it's only bundled where that code is.
-const TOOLING_ONLY_KEYS = ['builder', 'testinNutin', 'dockerPorts', 'markdownSources', 'extension', 'trustedTypes'{{#if widget}}, 'widget'{{/if}}];
+// markdownSources and "a11y.trustLevel" reach the code that reads them through defines instead
+// (see sharedDefine), so they're only bundled where that code is.
+const TOOLING_ONLY_KEYS = ['builder', 'testinNutin', 'dockerPorts', 'markdownSources', 'a11y', 'extension', 'trustedTypes'{{#if widget}}, 'widget'{{/if}}];
 
 // The Trusted Types policy core parses HTML through, with nutin.config.js "trustedTypes".
 {{#if widget}}
@@ -102,8 +102,12 @@ export function classFeatureSupport(lowered = []) {
  * `globalThis.__NUTIN_DATA_FILES__`: the runtime JSON files' content-hashed URLs (data-files.js),
  * `{}` in dev builds, read by core's dataFileUrl().
 {{/if}}
+{{#if a11y}}
+ * `globalThis.__NUTIN_A11Y_TRUST_LEVEL__`: the a11y feature's trust level, for core/a11y-host.ts.
+{{/if}}
  */
-export function sharedDefine({ isProd{{#if i18n}}, i18n{{/if}}{{#if seo}}, generateSEO{{/if}}, markdownSources{{#if i18n}}, dataFiles = {}{{/if}} }) {
+export function sharedDefine(config) {
+  const { isProd{{#if i18n}}, i18n{{/if}}{{#if seo}}, generateSEO{{/if}}, markdownSources{{#if i18n}}, dataFiles = {}{{/if}} } = config;
   return {
     'process.env.NODE_ENV': isProd ? '"production"' : '"development"',
 {{#if i18n}}
@@ -117,6 +121,10 @@ export function sharedDefine({ isProd{{#if i18n}}, i18n{{/if}}{{#if seo}}, gener
     'globalThis.__NUTIN_MARKDOWN_SOURCES__': JSON.stringify(JSON.stringify(markdownSources?.sourceFolders ?? [])),
 {{#if i18n}}
     'globalThis.__NUTIN_DATA_FILES__': JSON.stringify(JSON.stringify(dataFiles)),
+{{/if}}
+{{#if a11y}}
+    // "a11y.trustLevel", when it's set (builder.config.js): core/a11y-host.ts uses 'normal' otherwise.
+    ...(config.a11yTrustLevel ? { 'globalThis.__NUTIN_A11Y_TRUST_LEVEL__': JSON.stringify(config.a11yTrustLevel) } : {}),
 {{/if}}
   };
 }
@@ -138,6 +146,9 @@ export function clientDefine(config) {
     // This build pass's "widget.encapsulation" mode is 'shadow' (builder.config.js): the shell's light or
     // shadow code is left out.
     'globalThis.__NUTIN_WIDGET_SHADOW__': JSON.stringify(config.widget?.encapsulation === 'shadow'),
+    // package.json's version, for the elements' class. Set even without a valid one: esbuild would
+    // otherwise leave the global's name in the bundle.
+    'globalThis.__NUTIN_WIDGET_VERSION__': config.widgetVersion ? JSON.stringify(config.widgetVersion) : 'undefined',
 {{/if}}
   };
 }

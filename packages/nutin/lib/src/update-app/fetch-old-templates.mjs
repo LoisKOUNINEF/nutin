@@ -5,7 +5,7 @@ import * as tar from 'tar';
 import { promiseExec } from '../utils/promise-exec-alias.mjs';
 import { PACKAGE_NAME } from '../common/package-data.mjs';
 import { UserError } from '../utils/errors.mjs';
-import { assertValidVersion } from './version-compare.mjs';
+import { assertValidVersion } from '../common/version-compare.mjs';
 
 const fs = fsExtra.default;
 

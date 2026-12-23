@@ -15,7 +15,7 @@ export const EXTENSION_SURFACES = ['side-panel', 'popup'] as const;
 export type ExtensionSurface = typeof EXTENSION_SURFACES[number];
 
 // `npx @nutin/cli add <feature>`: never at creation.
-export const FEATURES = ['docker', 'markdown'] as const;
+export const FEATURES = ['docker', 'markdown', 'a11y'] as const;
 export type Feature = typeof FEATURES[number];
 
 // Why `nutin add` refuses a feature for a type, in the CLI's words.
@@ -30,11 +30,18 @@ export const INCOMPATIBLE_FEATURES: Record<ProjectType, Partial<Record<Feature, 
   },
 };
 
+// The features whose `npx @nutin/cli add` lists packages in package.json, for the package manager to install
+// (the keys of FEATURE_DEPENDENCIES in lib/src/common/package-json-helper.mjs).
+export const FEATURE_INSTALLS: readonly Feature[] = ['markdown', 'a11y'];
+
+// The package manager's install command (getInstallCommand() in lib/src/common/package-json-helper.mjs).
+export function installCommand(packageManager: PackageManager): string {
+  return `${packageManager} install`;
+}
+
 // The packages a project's first build installs (it asks first, or `build -y` installs them without asking; npm needs `build -- -y`).
-// From the ensureDeps() calls in templates/features/markdown/.../generate-markdown-pages.js.hbs and
-// templates/base/branches/tools/builder/core/styles/tailwind.js.hbs.
+// From the ensureDeps() call in templates/base/branches/tools/builder/core/styles/tailwind.js.hbs.
 export const OPT_IN_PACKAGES = {
-  markdown: ['marked', 'gray-matter'],
   tailwind: ['tailwindcss', '@tailwindcss/cli'],
 } as const;
 

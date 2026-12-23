@@ -1,6 +1,6 @@
 import path from 'path';
 import { realWriter } from '../common/project-writer.mjs';
-import { compareVersions } from './version-compare.mjs';
+import { compareVersions } from '../common/version-compare.mjs';
 
 const MAIN_FILES = ['src/app/main.ts', 'src/app/main.js'];
 

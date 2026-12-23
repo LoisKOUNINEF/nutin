@@ -5,11 +5,12 @@ import { writeFile } from 'fs/promises';
  * The demo page's script tag: widget.js, a classic deferred script, as a host page includes it (it carries
  * its styles). For a widget built in both modes (`modes`, see widget-config.js), a loader that picks
  * widget.shadow.js when the page's URL has ?shadow (/?shadow), else widget.js. Inserted from a script, so
- * it runs as soon as it's loaded: the elements upgrade then, as with defer.
+ * it runs as soon as it's loaded: the elements upgrade then, as with defer. Relative URLs: the page works
+ * next to the bundles wherever it's served, such as from a folder of package:widget's unzipped archive.
  */
 export function widgetScriptTag(modes = ['light']) {
-  if (modes.length < 2) return '<script src="/widget.js" defer></script>';
-  const src = "new URLSearchParams(location.search).has('shadow') ? '/widget.shadow.js' : '/widget.js'";
+  if (modes.length < 2) return '<script src="widget.js" defer></script>';
+  const src = "new URLSearchParams(location.search).has('shadow') ? 'widget.shadow.js' : 'widget.js'";
   return `<script>document.head.append(Object.assign(document.createElement('script'), { src: ${src} }));</script>`;
 }
 

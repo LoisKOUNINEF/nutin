@@ -4,10 +4,10 @@ import inquirer from 'inquirer';
 import { print } from '../utils/print.mjs';
 import { UserError } from '../utils/errors.mjs';
 import { PACKAGE_VERSION as packageVersion, META_FILE_NAME, CHANGELOG_URL } from '../common/package-data.mjs';
-import { readProjectMeta, updateProjectMeta } from '../common/project-meta.mjs';
+import { readProjectMeta, updateProjectMeta, saveProjectMeta } from '../common/project-meta.mjs';
 import { typeMetaOf } from '../common/project-types.mjs';
 import { fetchOldTemplates } from './fetch-old-templates.mjs';
-import { parseVersion, compareVersions, assertValidVersion } from './version-compare.mjs';
+import { parseVersion, compareVersions, assertValidVersion } from '../common/version-compare.mjs';
 import { bootstrapProjectMeta } from '../common/meta-bootstrap-prompt.mjs';
 import { withWidgetTag, metaTypeOf } from '../common/project-detection.mjs';
 import { printUpdateSummary } from './update-summary-printer.mjs';
@@ -76,7 +76,7 @@ export class ProjectUpdater {
     // A hand-edited type would diff and merge every file against another type's templates.
     // A bootstrapped meta's type is the detected one.
     if (recorded) await metaTypeOf(projectPath, recorded);
-    const meta = recorded ?? (await bootstrapProjectMeta(projectPath, writer));
+    const meta = recorded ?? (await saveProjectMeta(projectPath, await bootstrapProjectMeta(projectPath), writer));
     assertValidVersion(meta.version);
     // A widget's tag, when its meta is from before nutin recorded it: written back with the update.
     return withWidgetTag(projectPath, meta);

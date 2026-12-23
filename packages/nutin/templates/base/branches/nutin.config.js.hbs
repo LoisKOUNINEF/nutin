@@ -20,6 +20,7 @@ export default {
     reset: true,           // Stop the host page's inherited styles on each element; false lets the host's fonts and styles apply
     encapsulation: 'light', // 'light' | 'shadow' | ['light', 'shadow']. 'shadow' renders each element in a shadow root.
     budget: false,         // validate:widget fails above it, in bytes: any of { min, gzip, brotli }, for the JS only; include: ['css', 'assets'] counts more. false: no limit
+    // package: { files: ['README.md'] }, // package:widget's zip: these files from the project's root, next to widget.js (a .md file stops at a line <!-- package:end -->). Default: ['README.md']
   },
 {{/if}}
 {{#if extension}}

@@ -3,6 +3,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
 import path from 'node:path';
+import * as Diff from 'diff';
 import { FileGenerator } from './file-generator.mjs';
 import { FEATURES } from './feature-registry.mjs';
 import { PROJECT_TYPES, buildTypeContext, incompatibilityOf } from './project-types.mjs';
@@ -113,3 +114,30 @@ test('every type, capability or feature a template branches on is a context key'
   assert.deepEqual([...unknown], []);
 });
 
+
+// nutin-add patches an existing project's files with what a feature's gates add (base-template-patcher.mjs).
+// When the user changed a file around a gate, only added lines can be placed again: a gate that also
+// removes or rewrites a line leaves that project for a manual edit.
+test('feature gates in project templates only add lines, for every type and lang', async () => {
+  const problems = [];
+  for (const type of Object.keys(PROJECT_TYPES)) {
+    for (const lang of ['ts', 'js']) {
+      const base = { lang, packageManager: 'npm', ...buildTypeContext({ type }, 'x') };
+      const layers = await generator.projectLayers(TEMPLATES, base);
+      const partials = await generator.partialsOf(layers);
+      const entries = (await generator.listTemplates(layers, base)).filter((entry) => entry.templatePath?.endsWith('.hbs'));
+      for (const feature of FEATURES.filter((f) => !incompatibilityOf(type, f.key))) {
+        for (const { templatePath, relPath } of entries) {
+          const source = await fs.readFile(templatePath, 'utf8');
+          if (!new RegExp(`\\{\\{[#^]?(if|unless)\\s+${feature.key}\\b`).test(source)) continue;
+          const name = path.basename(templatePath);
+          const off = await generator.renderTemplateFile(templatePath, name, { ...base, [feature.key]: false }, { partials });
+          const on = await generator.renderTemplateFile(templatePath, name, { ...base, [feature.key]: true }, { partials });
+          if (!off || !on) continue;
+          if (Diff.diffLines(off.content, on.content).some((part) => part.removed)) problems.push(`${type}/${lang} ${feature.key}: ${relPath}`);
+        }
+      }
+    }
+  }
+  assert.deepEqual(problems, []);
+});

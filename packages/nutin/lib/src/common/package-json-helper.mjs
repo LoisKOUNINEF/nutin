@@ -16,14 +16,41 @@ export function runScriptCommand(packageManager, script, flags = '') {
   return packageManager === 'npm' ? `npm run ${script} -- ${flags}` : `${packageManager} run ${script} ${flags}`;
 }
 
+// bun 1.x switched its default lockfile from the binary bun.lockb to a text-based bun.lock:
+// either can be there, depending on the bun version that created the project.
+const LOCK_FILES = [
+  ['pnpm-lock.yaml', 'pnpm'],
+  ['yarn.lock', 'yarn'],
+  ['bun.lock', 'bun'],
+  ['bun.lockb', 'bun'],
+  ['package-lock.json', 'npm'],
+];
+
+async function lockFileManager(dir) {
+  for (const [file, manager] of LOCK_FILES) {
+    if (await fs.pathExists(path.join(dir, file))) return manager;
+  }
+  return null;
+}
+
+// The nearest folder above the project that is a workspace root (package.json "workspaces",
+// or pnpm-workspace.yaml), or null. Same rule as the generated tools/utils/ensure-deps.js.
+export async function findWorkspaceRoot(projectPath) {
+  for (let dir = path.dirname(path.resolve(projectPath)); ; dir = path.dirname(dir)) {
+    if (await fs.pathExists(path.join(dir, 'pnpm-workspace.yaml'))) return dir;
+    const packageJson = await fs.readJSON(path.join(dir, 'package.json')).catch(() => null);
+    if (packageJson?.workspaces) return dir;
+    if (path.dirname(dir) === dir) return null;
+  }
+}
+
+// From the project's lock file, else its workspace root's; npm by default.
+// Lock files in other parent folders are ignored.
 export async function detectPackageManager(projectPath) {
-  if (await fs.pathExists(path.join(projectPath, 'pnpm-lock.yaml'))) return 'pnpm';
-  if (await fs.pathExists(path.join(projectPath, 'yarn.lock'))) return 'yarn';
-  // bun 1.x switched its default lockfile from the binary bun.lockb to a text-based bun.lock.
-  // check both since either can be present depending on the bun version that created the project.
-  if (await fs.pathExists(path.join(projectPath, 'bun.lock'))) return 'bun';
-  if (await fs.pathExists(path.join(projectPath, 'bun.lockb'))) return 'bun';
-  return 'npm';
+  const own = await lockFileManager(projectPath);
+  if (own) return own;
+  const workspaceRoot = await findWorkspaceRoot(projectPath);
+  return (workspaceRoot && (await lockFileManager(workspaceRoot))) ?? 'npm';
 }
 
 export async function installDependencies(projectPath, packageManager) {
@@ -96,6 +123,31 @@ export function getMarkdownScripts() {
   return {
     "markdown:check": "node tools/builder/core/markdown/generate-markdown-pages.js --check"
   };
+}
+
+// The package.json sections a package can be listed in. nutin-add never lists a feature's package in a
+// second one (a11y-elements kept in devDependencies stays there), and nutin-update's drift check finds it there.
+export const PACKAGE_SECTIONS = ['dependencies', 'devDependencies', 'optionalDependencies', 'peerDependencies'];
+
+// The packages each feature needs, by package.json section. nutin-add writes them, and buildPackageJson()
+// lists them so nutin-update compares them like the base devDependencies.
+// markdown's are build tools: its build step's ensureDeps() installs them if they're missing, with the
+// ranges written in generate-markdown-pages.js.hbs (literal: nutin-update renders old templates as the
+// merge base, so they can't read this table). package-json-helper.test.mjs checks they match.
+// a11y's is the app's runtime library: tsc and the bundle need it, so it's in "dependencies".
+export const FEATURE_DEPENDENCIES = {
+  markdown: { devDependencies: { "marked": "^18.3.0", "gray-matter": "^4.0.3" } },
+  a11y: { dependencies: { "a11y-elements": "^1.5.0" } },
+};
+
+// { dependencies, devDependencies } of the features the context has on.
+export function getFeatureDependencies(context) {
+  const result = { dependencies: {}, devDependencies: {} };
+  for (const [feature, sections] of Object.entries(FEATURE_DEPENDENCIES)) {
+    if (!context[feature]) continue;
+    for (const [section, deps] of Object.entries(sections)) Object.assign(result[section], deps);
+  }
+  return result;
 }
 
 export function getAllScripts(context) {

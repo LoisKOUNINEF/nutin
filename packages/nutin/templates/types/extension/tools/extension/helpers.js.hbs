@@ -1,5 +1,6 @@
 import path from 'path';
 import { errorExit } from '../utils/index.js';
+import { unscopedName } from '../utils/package-name.js';
 
 export const BROWSERS = ['chrome', 'firefox'];
 
@@ -12,7 +13,7 @@ export function reportError(err, origin) {
 
 // The store ZIP: dist/<name>-<browser>-<version>.zip. The name is package.json's, minus a scope.
 export function archiveName({ name, version }, browser) {
-  return `${name.replace(/^@[^/]+\//, '')}-${browser}-${version}.zip`;
+  return `${unscopedName(name)}-${browser}-${version}.zip`;
 }
 
 // `--browser <name>`, else every browser in nutin.config.js's extension.browsers.
@@ -24,13 +25,6 @@ export function selectBrowsers(argv, configured = BROWSERS) {
     throw new ExtensionError(`Unknown browser "${browser}": pass one of ${configured.join(', ')} (nutin.config.js "extension.browsers").`);
   }
   return [browser];
-}
-
-// The ZIP entries' time: SOURCE_DATE_EPOCH (CI sets it to the commit's time) or a fixed date, so
-// the same sources give the same bytes. ZIP can't store dates before 1980.
-export function buildTimestamp(sourceDateEpoch) {
-  const epoch = Number(sourceDateEpoch);
-  return new Date(Number.isFinite(epoch) && epoch > 315532800 ? epoch * 1000 : Date.UTC(1980, 1, 1));
 }
 
 // What a store package never holds: source maps, pre-compressed copies, the copied sources of a
