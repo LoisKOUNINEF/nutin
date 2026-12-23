@@ -146,6 +146,9 @@ export function clientDefine(config) {
     // This build pass's "widget.encapsulation" mode is 'shadow' (builder.config.js): the shell's light or
     // shadow code is left out.
     'globalThis.__NUTIN_WIDGET_SHADOW__': JSON.stringify(config.widget?.encapsulation === 'shadow'),
+    // package.json's version, for the elements' class. Set even without a valid one: esbuild would
+    // otherwise leave the global's name in the bundle.
+    'globalThis.__NUTIN_WIDGET_VERSION__': config.widgetVersion ? JSON.stringify(config.widgetVersion) : 'undefined',
 {{/if}}
   };
 }

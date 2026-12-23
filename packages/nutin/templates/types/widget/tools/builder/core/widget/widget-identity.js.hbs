@@ -1,0 +1,68 @@
+// The widget's name and version, from package.json: package:widget names the archive after them, and
+// the build writes them in the bundle.
+import fs from 'fs';
+import path from 'path';
+import { UserError } from '../../../utils/index.js';
+import { unscopedName } from '../../../utils/package-name.js';
+
+const SEMVER = /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)(-[0-9A-Za-z.-]+)?(\+[0-9A-Za-z.-]+)?$/;
+
+// package.json's name, minus a scope. Throws a UserError when a file or a comment can't carry it.
+function widgetName(pkg) {
+  const name = typeof pkg?.name === 'string' ? unscopedName(pkg.name) : '';
+  if (!/^[A-Za-z0-9][\w.-]*$/.test(name)) {
+    throw new UserError(`package.json needs a "name" like "my-widget" (got ${JSON.stringify(pkg?.name)}).`);
+  }
+  return name;
+}
+
+// package.json's version. Throws a UserError when it isn't semver.
+function widgetVersion(pkg) {
+  if (typeof pkg?.version !== 'string' || !SEMVER.test(pkg.version)) {
+    throw new UserError(`package.json needs a semver "version" like "1.2.0" (got ${JSON.stringify(pkg?.version)}).`);
+  }
+  return pkg.version;
+}
+
+// The name and version, both required, and the archive's <name>-<version>: package:widget's.
+export function widgetIdentity(pkg) {
+  const name = widgetName(pkg);
+  const version = widgetVersion(pkg);
+  return { name, version, baseName: `${name}-${version}` };
+}
+
+// The build's, from the package.json in `root`: it works without them, so an invalid one is null, with
+// the reason in `problems`.
+export function readWidgetIdentity(root = process.cwd()) {
+  const pkg = JSON.parse(fs.readFileSync(path.join(root, 'package.json'), 'utf-8'));
+  const problems = [];
+  const orNull = (read) => {
+    try {
+      return read(pkg);
+    } catch (error) {
+      if (!(error instanceof UserError)) throw error;
+      problems.push(error.message);
+      return null;
+    }
+  };
+  return { name: orNull(widgetName), version: orNull(widgetVersion), problems };
+}
+
+// What a bundle built with readWidgetIdentity()'s result leaves out, and why. null: nothing.
+export function missingIdentityWarning({ version, problems }) {
+  if (!problems.length) return null;
+  return `The bundle has no version comment${version ? '' : ', and its elements no version'}. ${problems.join(' ')}`;
+}
+
+// The bundle's first line. `/*!`: most minifiers keep such a comment when a customer bundles the file
+// again. widgetName() and widgetVersion() leave no way to close it early.
+export function versionComment({ name, version }) {
+  return `/*! ${name} ${version} */`;
+}
+
+// esbuild's `banner` with versionComment() as its first line, before the project's own banner
+// (nutin.config.js "builder.esbuild.banner"). Without a valid name and version, the project's own, if any.
+export function withVersionComment(banner, { name, version }) {
+  if (!name || !version) return banner;
+  return { ...banner, js: [versionComment({ name, version }), banner?.js].filter(Boolean).join('\n') };
+}

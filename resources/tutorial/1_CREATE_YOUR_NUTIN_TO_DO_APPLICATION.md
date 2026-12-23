@@ -7,7 +7,7 @@ ogImage: /assets/images/og-covers/og-cover-tutorial.jpg
 
 We are going to build a basic CRUD application in the form of a to-do list.
 
-*Estimated time:* 15-20 minutes.
+*Estimated time:* 20-30 minutes.
 
 - [See what you'll build](https://nutin-todo.nutin.dev)
 

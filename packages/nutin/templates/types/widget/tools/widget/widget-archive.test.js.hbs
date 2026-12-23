@@ -3,7 +3,7 @@ import os from 'os';
 import path from 'path';
 import zlib from 'zlib';
 import crypto from 'crypto';
-import { createWidgetArchive, archiveIdentity, cutAtMarker, buildManifest } from './widget-archive.js';
+import { createWidgetArchive, cutAtMarker, buildManifest } from './widget-archive.js';
 import { sizes } from './widget-budget.js';
 import { sriHash } from './embed-snippet.js';
 
@@ -25,8 +25,9 @@ function unzip(zip) {
 }
 
 describe('widget-archive', () => {
-  const WIDGET_JS = '(()=>{customElements.define("x-widget",class extends HTMLElement{});})();\n';
-  const SHADOW_JS = '(()=>{customElements.define("x-widget",class extends HTMLElement{constructor(){super();this.attachShadow({mode:"open"})} });})();\n';
+  // As the build writes them: PKG's name and version on the first line.
+  const WIDGET_JS = '/*! x-widget 1.2.0 */\n(()=>{customElements.define("x-widget",class extends HTMLElement{});})();\n';
+  const SHADOW_JS = '/*! x-widget 1.2.0 */\n(()=>{customElements.define("x-widget",class extends HTMLElement{constructor(){super();this.attachShadow({mode:"open"})} });})();\n';
   const README = '# x-widget\n\nEmbed it.\n\n<!-- package:end -->\n\n## Development\n\nnpm run dev\n';
   const MTIME = new Date('2026-01-01T00:00:00Z');
   const PKG = { name: '@shop/x-widget', version: '1.2.0' };
@@ -77,16 +78,6 @@ describe('widget-archive', () => {
     fs.rmSync(root, { recursive: true, force: true });
   });
 
-  it('archiveIdentity: package.json\'s name without its scope, and a semver version', () => {
-    expect(archiveIdentity({ name: '@shop/x-widget', version: '1.2.0' })).toEqual({ name: 'x-widget', version: '1.2.0', baseName: 'x-widget-1.2.0' });
-    expect(archiveIdentity({ name: 'x-widget', version: '2.0.0-beta.1+build.5' }).baseName).toBe('x-widget-2.0.0-beta.1+build.5');
-    expect(() => archiveIdentity({ version: '1.0.0' })).toThrow('package.json needs a "name"');
-    expect(() => archiveIdentity({ name: '@shop/', version: '1.0.0' })).toThrow('(got "@shop/")');
-    expect(() => archiveIdentity({ name: 'x-widget' })).toThrow('package.json needs a semver "version"');
-    expect(() => archiveIdentity({ name: 'x-widget', version: '1.0' })).toThrow('(got "1.0")');
-    expect(() => archiveIdentity({ name: 'x-widget', version: 'v1.0.0' })).toThrow('(got "v1.0.0")');
-  });
-
   it('cutAtMarker: drops the marker line and everything after it, the first one counts', () => {
     expect(cutAtMarker(README)).toBe('# x-widget\n\nEmbed it.\n');
     expect(cutAtMarker('# A\n')).toBe('# A\n');
@@ -123,13 +114,13 @@ describe('widget-archive', () => {
 
   it('manifest.json: sizes, integrity and snippets that match the bytes, a hash for every other file', () => {
     lightProject();
-    const { zip, manifest } = archive({ trustedTypesPolicy: 'x-widget' });
+    const { zip, manifest } = archive({ trustedTypesPolicies: ['x-widget', 'some-library'] });
     const files = unzip(zip);
     expect(JSON.parse(files['x-widget-1.2.0/manifest.json'].toString())).toEqual(manifest);
     expect(manifest.name).toBe('x-widget');
     expect(manifest.version).toBe('1.2.0');
     expect(manifest.tags).toEqual(['x-widget', 'x-badge']);
-    expect(manifest.trustedTypesPolicy).toBe('x-widget');
+    expect(manifest.trustedTypesPolicies).toEqual(['x-widget', 'some-library']);
 
     const [bundle] = manifest.bundles;
     const content = files['x-widget-1.2.0/widget.js'];
@@ -154,7 +145,7 @@ describe('widget-archive', () => {
       files,
     });
     expect(manifest.name).toBe('x-widget');
-    expect('trustedTypesPolicy' in manifest).toBe(false);
+    expect('trustedTypesPolicies' in manifest).toBe(false);
     expect(manifest.bundles).toEqual([{
       file: 'widget.js', mode: 'light', bytes: 1, gzip: 2, brotli: 3, integrity: sriHash(content),
       snippet: `<script src="widget.js" integrity="${sriHash(content)}" crossorigin="anonymous" defer></script>\n<x-widget></x-widget>`,
@@ -163,9 +154,9 @@ describe('widget-archive', () => {
     expect(manifest.files[0].sha256).toBe(crypto.createHash('sha256').update('MIT\n').digest('hex'));
   });
 
-  it('manifest.json: no trustedTypesPolicy without Trusted Types', () => {
+  it('manifest.json: no trustedTypesPolicies without Trusted Types', () => {
     lightProject();
-    expect('trustedTypesPolicy' in archive().manifest).toBe(false);
+    expect('trustedTypesPolicies' in archive().manifest).toBe(false);
   });
 
   it('widget.package.files: at their path, Markdown cut at the marker, the rest as they are', () => {
@@ -209,6 +200,25 @@ describe('widget-archive', () => {
     expect(() => archive({ widget: { encapsulation: ['light', 'shadow'] } })).toThrow('dist/ was built with "widget.encapsulation" \'light\'');
     expect(() => archive({ widget: { budget: { min: 10 } } })).toThrow('Over budget (nutin.config.js "widget.budget")');
     expect(() => archive({ pkg: { name: 'x-widget', version: 'next' } })).toThrow('package.json needs a semver "version"');
+  });
+
+  it('refuses a bundle built for another name or version, or without its version comment', () => {
+    lightProject();
+    expect(errorOf(() => archive({ pkg: { name: 'x-widget', version: '1.3.0' } })))
+      .toBe('dist/src/widget.js doesn\'t start with "/*! x-widget 1.3.0 */" (package.json\'s name and version): run "{{packageManager}} run build:prod" again.');
+    expect(() => archive({ pkg: { name: 'y-widget', version: '1.2.0' } })).toThrow('"/*! y-widget 1.2.0 */"');
+    // The whole line: 1.2.0 isn't 1.2.0-beta.1.
+    write({ 'dist/src/widget.js': WIDGET_JS.replace('1.2.0', '1.2.0-beta.1') });
+    expect(() => archive()).toThrow('dist/src/widget.js doesn\'t start with');
+    for (const content of [WIDGET_JS.slice(WIDGET_JS.indexOf('\n') + 1), `\n${WIDGET_JS}`, '']) {
+      write({ 'dist/src/widget.js': content });
+      expect(() => archive()).toThrow('dist/src/widget.js doesn\'t start with');
+    }
+  });
+
+  it('refuses a stale widget.shadow.js next to an up-to-date widget.js', () => {
+    lightProject({ 'dist/src/widget.shadow.js': SHADOW_JS.replace('1.2.0', '1.1.0'), 'dist/.widget-modes.json': '["light","shadow"]\n' });
+    expect(() => archive({ widget: { encapsulation: ['light', 'shadow'] } })).toThrow('dist/src/widget.shadow.js doesn\'t start with "/*! x-widget 1.2.0 */"');
   });
 
   it('reproducible: the same bytes twice; another time changes only the entries\' time', () => {

@@ -15,7 +15,15 @@
 
 - `script-src` allows the origin `widget.js` is served from, or its script tag has a nonce.
 - No `'unsafe-inline'` in `style-src`: the styles come inside `widget.js`.
-- With `require-trusted-types-for 'script'`, add `trusted-types {{widgetTag}}`.
+- With `require-trusted-types-for 'script'`, add `trusted-types {{widgetTag}}`, and any other name in `manifest.json`'s `trustedTypesPolicies`.
+
+### Installed version
+
+The first line of `widget.js` has its name and version (`/*! {{projectName}} 1.2.0 */`). On a page, the browser's console gives the version that's running:
+
+```js
+customElements.get('{{widgetTag}}').version
+```
 
 ### Self-hosting
 

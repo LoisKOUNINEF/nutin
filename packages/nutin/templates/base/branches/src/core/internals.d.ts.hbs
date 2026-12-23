@@ -302,4 +302,8 @@ declare var __NUTIN_WIDGET_GLOBAL__: string | false | undefined;
 // Set by the builder's esbuild `define` for the client bundle only: the bundle is the shadow-DOM one
 // (nutin.config.js "widget.encapsulation"). Undefined (light) in tests and tsc output.
 declare var __NUTIN_WIDGET_SHADOW__: boolean | undefined;
+
+// Set by the builder's esbuild `define` for the client bundle only: package.json's version. Undefined
+// when it isn't valid semver, and in tests and tsc output.
+declare var __NUTIN_WIDGET_VERSION__: string | undefined;
 {{/if}}

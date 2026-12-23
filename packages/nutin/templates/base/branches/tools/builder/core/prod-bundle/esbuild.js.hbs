@@ -15,6 +15,7 @@ import { readDataFilesMap } from './data-files.js';
 {{/if}}
 {{#if widget}}
 import { widgetFileOf } from '../widget/widget-config.js';
+import { readWidgetIdentity, withVersionComment } from '../widget/widget-identity.js';
 {{/if}}
 
 {{#if widget}}
@@ -23,6 +24,8 @@ const ENTRY_DIR = path.join(PATHS.tempSource, 'core', 'widget');
 const MAIN_CSS = path.join(PATHS.tempSource, 'main.css');
 // This pass's mode (builder.config.js): widget, or widget.shadow.
 const BUNDLE_NAME = widgetFileOf(builderConfig.widget.encapsulation, builderConfig.widget.modes);
+// package.json's name and version, null when invalid (validate-widgets.js warns then).
+const IDENTITY = readWidgetIdentity();
 {{#if (eq lang "js")}}
 // Bundles the copied .js sources; in dev they're also kept on disk for testin-nutin.
 const ENTRY_FILE = path.join(ENTRY_DIR, 'entry.js');
@@ -54,18 +57,27 @@ async function build() {
 {{else}}
     format: 'esm',
 {{/if}}
+    // The sources' comments only: a banner is kept.
     legalComments: 'none',
+{{#if widget}}
+    // Which release a host page runs, readable in the file. Not in dev builds.
+    ...(builderConfig.isProd ? { banner: withVersionComment(builderConfig.esbuild.banner, IDENTITY) } : {}),
+{{/if}}
     loader: {
       '.json': 'json',
 {{#if widget}}
       '.css': 'text',
 {{/if}}
     },
+    define: clientDefine({
+      ...builderConfig,
 {{#if i18n}}
-    define: clientDefine({ ...builderConfig, dataFiles: readDataFilesMap() }),
-{{else}}
-    define: clientDefine(builderConfig),
+      dataFiles: readDataFilesMap(),
 {{/if}}
+{{#if widget}}
+      widgetVersion: IDENTITY.version,
+{{/if}}
+    }),
     plugins: [
 {{#if seo}}
       slimConfigPlugin({ generateSEO: builderConfig.generateSEO }),

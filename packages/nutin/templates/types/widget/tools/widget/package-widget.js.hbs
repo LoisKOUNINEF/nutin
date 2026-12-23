@@ -12,7 +12,7 @@ import crypto from 'crypto';
 import { print, errorExit, UserError } from '../utils/index.js';
 import { buildTimestamp } from '../utils/build-timestamp.js';
 import { readWidgetTags } from '../builder/core/widget/widget-tags.js';
-import { TRUSTED_TYPES_POLICY, trustedTypesPolicies } from '../builder/core/prod-bundle/bundle-options.js';
+import { trustedTypesPolicies } from '../builder/core/prod-bundle/bundle-options.js';
 import { createWidgetArchive, PACKAGE_END_MARKER } from './widget-archive.js';
 import nutinConfig from '../../nutin.config.js';
 
@@ -26,7 +26,7 @@ function packageWidget() {
     widget: nutinConfig.widget,
     pkg,
     tags: readWidgetTags(),
-    trustedTypesPolicy: trustedTypesPolicies(nutinConfig.trustedTypes).length ? TRUSTED_TYPES_POLICY : null,
+    trustedTypesPolicies: trustedTypesPolicies(nutinConfig.trustedTypes),
     mtime: buildTimestamp(process.env.SOURCE_DATE_EPOCH),
   });
 

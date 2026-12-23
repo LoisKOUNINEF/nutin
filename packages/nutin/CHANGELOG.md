@@ -5,16 +5,17 @@
 ### Changes
 
 - **Widgets:** `package:widget` makes a production build, then the release archive `dist/<name>-<version>.zip` (name and version from `package.json`), with a `.sha256`. It runs `validate:widget`'s checks first.
-    - Under one `<name>-<version>/` folder, the zip holds `dist/src` (no `.gz`/`.br` copies), a `manifest.json` (sizes, `integrity` hashes, the `<script>` snippets, the Trusted Types policy), and the project files listed in the new `widget.package.files`.
+    - Under one `<name>-<version>/` folder, the zip holds `dist/src` (no `.gz`/`.br` copies), a `manifest.json` (sizes, `integrity` hashes, the `<script>` snippets, the Trusted Types policies), and the project files listed in the new `widget.package.files`.
     - In a listed Markdown file, everything from a line `<!-- package:end -->` on stays out of the zip..
     - Reproducible: the same sources give the same bytes (`SOURCE_DATE_EPOCH` sets the entries' time).
+- **Widgets:** the bundle says which version it is, from `package.json`. The first line of a production `widget.js` (and `widget.shadow.js`) is `/*! <name> <version> */`, and `customElements.get('<tag>').version` gives the version running on a page. `package:widget` fails when a bundle's first line doesn't match `package.json`. See [Which version is installed](https://nutin.dev/docs/cli/create-a-widget#which-version-is-installed).
 - **Browser extensions:** `package:extension` writes the store ZIPs in plain Node, and `validate:extension` reads them the same way: the `zip` and `unzip` commands are no longer needed (Windows works without WSL).
 - **New `a11y` feature (`nutin-add a11y`):** a11y-elements (1.5.0 or later) runs on the app's own sanitizer and Trusted Types policy. See [How do I use the a11y feature?](https://nutin.dev/docs/options-and-features/use-a11y-feature)
-    - The bundle has one sanitizer and one policy (`nutin`): a11y-elements' own are left out, and `nutin-add` removes `'a11y-elements'` from `trustedTypes`, unless the project loads a11y-elements' `dist/browser/` bundle (a CDN copy keeps its own policy).
+    - The bundle has one sanitizer and one policy (`nutin`): a11y-elements' own are left out, and `nutin-add` removes `'a11y-elements'` from `trustedTypes`, unless the project loads a11y-elements' `dist/browser/` bundle.
     - `a11y.trustLevel` in `nutin.config.js` (`'normal'` by default) sets the level its content is sanitized at.
     - testin-nutin redirects it the same way, in isolate workers too, and `src/core/a11y-host.test.js` runs a11y-elements' host contract.
     - `nutin-add` adds `a11y-elements` to `package.json`'s `dependencies`.
-- **`nutin-add markdown`** adds `marked` and `gray-matter` to `devDependencies`. The first build still offers to install them when they're missing. `nutin-update` now compares `package.json`'s `dependencies` too, and finds a package in whichever section the project lists it (`a11y-elements` kept in `devDependencies` isn't reported as missing).
+- **`nutin-add markdown`** adds `marked` and `gray-matter` to `devDependencies`. The first build still offers to install them when they're missing. `nutin-update` now compares `package.json`'s `dependencies` too, and finds a package in whichever section the project lists it.
 
 ### Fixes
 
