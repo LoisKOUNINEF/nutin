@@ -72,9 +72,9 @@
     <div class="a11y-demo__stage">
       <button type="button" class="a11y-demo__button" data-event="click:openOverlay:a11y-demo-emergency" data-i18n="a11y-demo-overlays.emergency-open"></button>
     </div>
-    <a11y-emergency-dialog id="a11y-demo-emergency">
+    <a11y-emergency-dialog id="a11y-demo-emergency" dialog-description="a11y-demo-emergency-message">
       <h2>${translate('emergency-title')}</h2>
-      <p>${translate('emergency-body')}</p>
+      <p id="a11y-demo-emergency-message">${translate('emergency-body')}</p>
       <button type="button" class="a11y-demo__button" data-a11y-demo-close>${translate('emergency-resolve')}</button>
     </a11y-emergency-dialog>
   </section>

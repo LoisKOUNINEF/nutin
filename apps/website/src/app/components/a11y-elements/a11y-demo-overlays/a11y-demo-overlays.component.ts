@@ -217,7 +217,7 @@ export class A11yDemoOverlaysComponent extends Component {
   private showBannerItem(message: string, options: NotificationBannerOptions): void {
     const position = this.selectedPosition<BannerPosition>('a11y-demo-banner-position');
     const maxStack = this.selectedMaxStack('a11y-demo-banner-max-stack');
-    this.banner()?.show?.(message, { position, maxStack, ...options });
+    this.banner()?.notify?.(message, { position, maxStack, ...options });
   }
 
   private showBanner(type: NotificationBannerType): void {
