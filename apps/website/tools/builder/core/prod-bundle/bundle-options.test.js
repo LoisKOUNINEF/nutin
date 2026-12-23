@@ -86,6 +86,7 @@ describe('bundle-options', () => {
       testinNutin: { includeApp: false },
       dockerPorts: [9090],
       trustedTypes: true,
+      a11y: { trustLevel: 'strict' },
     });
 
     expect(slim).toEqual({
@@ -93,6 +94,12 @@ describe('bundle-options', () => {
       generateSEOFiles: false,
       myAppKey: 'kept',
     });
+  });
+
+  it('sharedDefine passes the a11y trust level when it is set, for the client and the SSR bundle', () => {
+    expect(sharedDefine({ isProd: true, a11yTrustLevel: 'strict' })['globalThis.__NUTIN_A11Y_TRUST_LEVEL__']).toBe('"strict"');
+    expect(clientDefine({ isProd: true, a11yTrustLevel: 'trusted' })['globalThis.__NUTIN_A11Y_TRUST_LEVEL__']).toBe('"trusted"');
+    expect('globalThis.__NUTIN_A11Y_TRUST_LEVEL__' in sharedDefine({ isProd: true })).toBe(false);
   });
 
   it('slimNutinConfig returns null when the remaining config is not plain data', () => {

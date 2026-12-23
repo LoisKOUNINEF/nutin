@@ -1,8 +1,10 @@
 import { A11yDemoComponentsComponent } from '#root/dist/src/app/components/a11y-elements/a11y-demo-components/a11y-demo-components.component.js';
-import { Navigation } from '#root/dist/src/core/index.js';
+import { I18nService, Navigation } from '#root/dist/src/core/index.js';
+
+const t = (key) => I18nService.translate(`a11y-demo-components.${key}`);
 
 const ELEMENTS = [
-  'a11y-anchor', 'a11y-avatar', 'a11y-card-link', 'a11y-checkbox', 'a11y-checkbox-group', 'a11y-file-input', 'a11y-focusable',
+  'a11y-anchor', 'a11y-avatar', 'a11y-button', 'a11y-card-link', 'a11y-checkbox', 'a11y-checkbox-group', 'a11y-file-input', 'a11y-focusable',
   'a11y-input', 'a11y-label', 'a11y-live-region', 'a11y-picture', 'a11y-progress', 'a11y-radio-group', 'a11y-reorder',
   'a11y-select', 'a11y-skeleton', 'a11y-spinner', 'a11y-switch', 'a11y-tabs', 'a11y-textarea', 'a11y-toolbar', 'a11y-tree',
   'a11y-visually-hidden',
@@ -29,6 +31,65 @@ describe('A11yDemoComponentsComponent', () => {
     // One section per element, plus the getValue()/setValue() one.
     expect(component.element.querySelectorAll('.a11y-demo__section').length).toBe(ELEMENTS.length + 1);
     component.destroy();
+  });
+
+  // <a11y-button> isn't upgraded under jsdom: these check the attributes it reads.
+  it('makes the order button available once the terms are accepted, and unavailable again after', () => {
+    const component = mount();
+    const order = component.element.querySelector('#a11y-demo-order');
+    const terms = component.element.querySelector('#a11y-demo-order-terms');
+    const heard = component.element.querySelector('#a11y-demo-order-heard');
+    expect(order.getAttribute('disabled-reason')).toBe(t('button-reason'));
+    expect(heard.textContent).toBe(t('button-heard-unavailable'));
+
+    terms.click();
+    expect(order.hasAttribute('disabled-reason')).toBe(false);
+    expect(heard.textContent).toBe(t('button-heard-available'));
+
+    terms.click();
+    expect(order.getAttribute('disabled-reason')).toBe(t('button-reason'));
+    expect(heard.textContent).toBe(t('button-heard-unavailable'));
+    component.destroy();
+  });
+
+  it('keeps the order button busy until the order is placed', () => {
+    useFakeTimers();
+    try {
+      const component = mount();
+      const order = component.element.querySelector('#a11y-demo-order');
+      const status = component.element.querySelector('#a11y-demo-order-status');
+      component.element.querySelector('#a11y-demo-order-terms').click();
+      order.querySelector('button').click();
+      expect(order.hasAttribute('busy')).toBe(true);
+      expect(component.element.querySelector('#a11y-demo-order-heard').textContent).toBe(t('button-busy'));
+
+      advanceTimersByTime(2500);
+      expect(order.hasAttribute('busy')).toBe(false);
+      expect(status.textContent).toBe(t('button-ordered'));
+
+      component.element.querySelector('#a11y-demo-order-terms').click();
+      expect(status.textContent).toBe('');
+      component.destroy();
+    } finally {
+      useRealTimers();
+    }
+  });
+
+  it('drops a pending order on destroy', () => {
+    useFakeTimers();
+    try {
+      const component = mount();
+      const order = component.element.querySelector('#a11y-demo-order');
+      const status = component.element.querySelector('#a11y-demo-order-status');
+      component.element.querySelector('#a11y-demo-order-terms').click();
+      order.querySelector('button').click();
+      component.destroy();
+      advanceTimersByTime(2500);
+      expect(status.textContent).toBe('');
+      expect(order.hasAttribute('busy')).toBe(true);
+    } finally {
+      useRealTimers();
+    }
   });
 
   it('steps the progress value by 20 and wraps back to 0 after 100', () => {

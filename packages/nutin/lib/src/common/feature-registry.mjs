@@ -8,6 +8,10 @@ export const FEATURES = [
     key: 'markdown',
     cli: 'markdown',
   },
+  {
+    key: 'a11y',
+    cli: 'a11y',
+  },
 ];
 
 export function findFeatureByCli(cliName) {

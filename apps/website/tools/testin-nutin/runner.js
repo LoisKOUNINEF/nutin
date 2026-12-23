@@ -1,4 +1,6 @@
 import path from 'path';
+// Before any test file: a11y-elements then loads on this app's sanitizer (see a11y-host-hook.js).
+import './a11y-host-hook.js';
 import {
   registerTestGlobals, getTestFiles, runQueuedTests, setCurrentTestFile, print,
   startCoverage, stopCoverage, buildCoverageReport, printCoverageReport, maybeWriteUncoveredReport,

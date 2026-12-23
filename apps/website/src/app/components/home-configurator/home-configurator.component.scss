@@ -61,7 +61,9 @@ button.home-configurator__toggle {
   font-weight: 600;
 
   &:hover {
-    background-color: color-mix(in srgb, var(--primary), transparent 90%);
+    border-color: var(--primary-hover);
+    background-color: color-mix(in srgb, var(--secondary), transparent 90%);
+    color: var(--primary-hover);
   }
 
   &:focus-visible {

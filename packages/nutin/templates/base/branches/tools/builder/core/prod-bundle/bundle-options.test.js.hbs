@@ -1,5 +1,8 @@
 import { sharedDefine, slimNutinConfig, {{#if seo}}slimSeoConfig, {{/if}}isPlainData, NATIVE_CLASS_FEATURES, classFeatureSupport, clientDefine, TRUSTED_TYPES_POLICY, trustedTypesPolicies } from './bundle-options.js';
 
+// Another widget's policy on the page. From this project's own name, so it never is that name.
+const OTHER_POLICY = `${TRUSTED_TYPES_POLICY}-other`;
+
 describe('bundle-options', () => {
   it('classFeatureSupport marks every native class feature as supported by default', () => {
     const all = Object.fromEntries(NATIVE_CLASS_FEATURES.map((feature) => [feature, true]));
@@ -52,6 +55,7 @@ describe('bundle-options', () => {
 {{#if widget}}
       'globalThis.__NUTIN_WIDGET_GLOBAL__': 'false',
       'globalThis.__NUTIN_WIDGET_SHADOW__': 'false',
+      'globalThis.__NUTIN_WIDGET_VERSION__': 'undefined',
 {{/if}}
     });
     expect(clientDefine({ isProd: false, i18n: false })['globalThis.__NUTIN_PROD__']).toBe('false');
@@ -69,11 +73,11 @@ describe('bundle-options', () => {
     expect(trustedTypesPolicies(false)).toEqual([]);
     expect(trustedTypesPolicies(true)).toEqual([TRUSTED_TYPES_POLICY]);
     expect(trustedTypesPolicies([])).toEqual([TRUSTED_TYPES_POLICY]);
-    expect(trustedTypesPolicies(['shop-widget', 'a11y-elements', 'x#=_/@.%9'])).toEqual([TRUSTED_TYPES_POLICY, 'shop-widget', 'a11y-elements', 'x#=_/@.%9']);
+    expect(trustedTypesPolicies([OTHER_POLICY, 'x#=_/@.%9'])).toEqual([TRUSTED_TYPES_POLICY, OTHER_POLICY, 'x#=_/@.%9']);
   });
 
   it('trustedTypesPolicies throws a UserError for anything but true, false or policy names', () => {
-    for (const invalid of ['yes', 1, null, {}, [1], [''], ["'none'"], ["'allow-duplicates'"], ['*'], ['two words'], [TRUSTED_TYPES_POLICY], ['shop-widget', 'shop-widget']]) {
+    for (const invalid of ['yes', 1, null, {}, [1], [''], ["'none'"], ["'allow-duplicates'"], ['*'], ['two words'], [TRUSTED_TYPES_POLICY], [OTHER_POLICY, OTHER_POLICY]]) {
       let error;
       try {
         trustedTypesPolicies(invalid);
@@ -95,6 +99,11 @@ describe('bundle-options', () => {
     expect(clientDefine({ isProd: true, widget: { encapsulation: 'shadow' } })['globalThis.__NUTIN_WIDGET_SHADOW__']).toBe('true');
     expect(clientDefine({ isProd: true, widget: { encapsulation: 'light' } })['globalThis.__NUTIN_WIDGET_SHADOW__']).toBe('false');
   });
+
+  it('clientDefine gives the widget\'s version, or undefined without a valid one: never left in the bundle as it is', () => {
+    expect(clientDefine({ isProd: true, widgetVersion: '1.2.0' })['globalThis.__NUTIN_WIDGET_VERSION__']).toBe('"1.2.0"');
+    expect(clientDefine({ isProd: true })['globalThis.__NUTIN_WIDGET_VERSION__']).toBe('undefined');
+  });
 {{/if}}
 
 {{#if i18n}}
@@ -115,6 +124,7 @@ describe('bundle-options', () => {
       testinNutin: { includeApp: false },
       dockerPorts: [9090],
       trustedTypes: true,
+      a11y: { trustLevel: 'strict' },
     });
 
     expect(slim).toEqual({
@@ -124,6 +134,14 @@ describe('bundle-options', () => {
     });
   });
 
+{{#if a11y}}
+  it('sharedDefine passes the a11y trust level when it is set, for the client and the SSR bundle', () => {
+    expect(sharedDefine({ isProd: true, a11yTrustLevel: 'strict' })['globalThis.__NUTIN_A11Y_TRUST_LEVEL__']).toBe('"strict"');
+    expect(clientDefine({ isProd: true, a11yTrustLevel: 'trusted' })['globalThis.__NUTIN_A11Y_TRUST_LEVEL__']).toBe('"trusted"');
+    expect('globalThis.__NUTIN_A11Y_TRUST_LEVEL__' in sharedDefine({ isProd: true })).toBe(false);
+  });
+
+{{/if}}
   it('slimNutinConfig returns null when the remaining config is not plain data', () => {
     expect(slimNutinConfig({ i18n: false, onBuild: () => {} })).toBe(null);
     expect(slimNutinConfig({ i18n: false, pattern: /x/ })).toBe(null);

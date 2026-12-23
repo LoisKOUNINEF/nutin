@@ -1,0 +1,11 @@
+// The time a release archive's entries carry: SOURCE_DATE_EPOCH (CI sets it to the commit's time) or a
+// fixed date, so the same sources give the same bytes. ZIP can't store dates before 1980 or after 2107.
+const DEFAULT_TIME = Date.UTC(1980, 1, 1);
+const EARLIEST_TIME = Date.UTC(1980, 0, 1);
+const LATEST_TIME = Date.UTC(2107, 11, 31, 23, 59, 58);
+
+export function buildTimestamp(sourceDateEpoch) {
+  const epoch = Number(sourceDateEpoch);
+  if (!Number.isFinite(epoch) || epoch * 1000 <= EARLIEST_TIME) return new Date(DEFAULT_TIME);
+  return new Date(Math.min(epoch * 1000, LATEST_TIME));
+}

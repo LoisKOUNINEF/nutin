@@ -25,6 +25,21 @@
   </section>
 
   <section class="a11y-demo__section">
+    <h2><code>&lt;a11y-button&gt;</code></h2>
+    <p data-i18n="a11y-demo-components.button-desc"></p>
+    <div class="a11y-demo__stage a11y-demo__stage--column">
+      <a11y-checkbox label="${translate('button-terms')}">
+        <input type="checkbox" id="a11y-demo-order-terms" name="a11y-demo-order-terms" data-event="change:syncOrder">
+      </a11y-checkbox>
+      <a11y-button id="a11y-demo-order" disabled-reason="${translate('button-reason')}" busy-label="${translate('button-busy')}">
+        <button type="button" class="a11y-demo__button" data-event="click:placeOrder">${translate('button-order')}</button>
+      </a11y-button>
+      <p><span data-i18n="a11y-demo-components.button-heard"></span> <strong id="a11y-demo-order-heard">${translate('button-heard-unavailable')}</strong></p>
+      <p id="a11y-demo-order-status" role="status"></p>
+    </div>
+  </section>
+
+  <section class="a11y-demo__section">
     <h2><code>&lt;a11y-card-link&gt;</code></h2>
     <p data-i18n="a11y-demo-components.card-link-desc"></p>
     <div class="a11y-demo__stage a11y-demo__stage--cards">

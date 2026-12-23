@@ -5,19 +5,39 @@ import { print } from '../utils/print.mjs';
 import { FileGenerator } from '../common/file-generator.mjs';
 import { FEATURES } from '../common/feature-registry.mjs';
 import { PACKAGE_VERSION } from '../common/package-data.mjs';
-import { readProjectMeta, updateProjectMeta } from '../common/project-meta.mjs';
+import { readProjectMeta, updateProjectMeta, saveProjectMeta } from '../common/project-meta.mjs';
+import { bootstrapProjectMeta } from '../common/meta-bootstrap-prompt.mjs';
 import { FeatureContextBuilder } from './feature-context-builder.mjs';
 import { updatePackageJson } from './package-json-updater.mjs';
 import { updateNutinConfig } from './nutin-config-updater.mjs';
 import { patchBaseTemplates } from './base-template-patcher.mjs';
 import { typeName, incompatibilityOf } from '../common/project-types.mjs';
 import { detectType, metaTypeOf } from '../common/project-detection.mjs';
-import { runScriptCommand } from '../common/package-json-helper.mjs';
+import { runScriptCommand, getInstallCommand } from '../common/package-json-helper.mjs';
 import { UserError, isDebug } from '../utils/errors.mjs';
 import { getWorkingTreeStatus, printUndoHint, dirtyTreeError, noGitWarning } from '../common/git.mjs';
 import { createProjectWriter } from '../common/project-writer.mjs';
+import { compareVersions, assertValidVersion } from '../common/version-compare.mjs';
 
 const fs = fsExtra.default;
+
+// What to do once a feature is added, by feature: pm is the project's package manager.
+const NEXT_STEPS = {
+  docker: (pm) => [
+    `Build the image with "${runScriptCommand(pm, 'docker:build')}", then start it with "${runScriptCommand(pm, 'docker:run')}".`,
+    `"${runScriptCommand(pm, 'docker:run', '--help')}" lists their flags (detached run, tags...).`,
+  ],
+  markdown: (pm) => [
+    'List your Markdown folders in nutin.config.js "markdownSources.sourceFolders": each one is served at /<folder name>. Start from the generated "markdown-content" folder.',
+    `Run "${getInstallCommand(pm)}": marked and gray-matter are now in package.json's devDependencies.`,
+    `"${runScriptCommand(pm, 'markdown:check')}" checks the Markdown folders without building.`,
+  ],
+  a11y: (pm) => [
+    `Run "${getInstallCommand(pm)}": a11y-elements is now in package.json's dependencies.`,
+    'Import its elements as usual: the build points them at this app\'s sanitizer (src/core/a11y-host.ts), and html`` / raw() work in notify(), h() and confirmDialog().',
+    'nutin.config.js "a11y.trustLevel" sets how that markup is sanitized (\'normal\' by default).',
+  ],
+};
 
 export class FeatureAdder {
   constructor() {
@@ -62,10 +82,40 @@ export class FeatureAdder {
     await this.addFeatures(projectPath, features, options);
   }
 
-  // Without .nutin-meta.json (rebuilt later, when the context is built), from the project's files:
+  // Without .nutin-meta.json (rebuilt later, by checkedMeta()), from the project's files:
   // nothing is written before the git check. With one, its type, checked against the files (metaTypeOf()).
   async projectType(projectPath, meta) {
     return meta ? metaTypeOf(projectPath, meta) : (await detectType(projectPath)).type;
+  }
+
+  // A feature is added from this CLI's templates: its {{#if}} lines are patched into the project's
+  // files, and its own files can import code those templates have. A project on another version
+  // could take the patches and still not build, so the versions must match. `projectVersion` is
+  // .nutin-meta.json's, or the one given when the file is rebuilt (see checkedMeta()).
+  assertSameVersion(projectVersion, feature) {
+    assertValidVersion(projectVersion);
+    const comparison = compareVersions(projectVersion, PACKAGE_VERSION);
+    if (comparison === 0) return;
+    if (comparison < 0) {
+      throw new UserError(
+        `This project is on nutin v${projectVersion} and this CLI is v${PACKAGE_VERSION}: features are added from the CLI's version. ${feature.key} wasn't added.`,
+        { hint: `Run nutin-update first, then add ${feature.key} again.` },
+      );
+    }
+    throw new UserError(
+      `This project is on nutin v${projectVersion}, newer than this CLI (v${PACKAGE_VERSION}). ${feature.key} wasn't added.`,
+      { hint: `Install the latest nutin with "npm i -g @nutin/cli", then add ${feature.key} again.` },
+    );
+  }
+
+  // .nutin-meta.json, its version checked first: a rebuilt one (no file yet) is only written once it
+  // passes, so a refused add leaves nothing behind for nutin-update's clean-tree check to stop on.
+  async checkedMeta(projectPath, feature, writer) {
+    const recorded = await readProjectMeta(projectPath, writer);
+    const meta = recorded ?? (await bootstrapProjectMeta(projectPath));
+    this.assertSameVersion(meta.version, feature);
+    if (!recorded) await saveProjectMeta(projectPath, meta, writer);
+    return meta;
   }
 
   isAlreadyEnabled(meta, feature) {
@@ -74,7 +124,7 @@ export class FeatureAdder {
     return true;
   }
 
-  // The git check runs once, before anything is written (building the context can write .nutin-meta.json).
+  // The git check runs once, before anything is written (checkedMeta() can write .nutin-meta.json).
   // One writer for every feature: with --dry-run, each one sees what the ones before it would write.
   async addFeatures(projectPath, features, options) {
     const writer = createProjectWriter({ dryRun: Boolean(options.dryRun) });
@@ -128,6 +178,7 @@ export class FeatureAdder {
   async addOne(projectPath, feature, writer) {
     print.boldInfo(`\n${writer.dryRun ? 'Dry run: adding' : 'Adding'} ${feature.key} to ${projectPath}...`);
 
+    await this.checkedMeta(projectPath, feature, writer);
     const context = await this.builder.buildContext(projectPath, feature, writer);
 
     await this.applyFeatureTemplate(projectPath, feature, context, writer);
@@ -165,27 +216,19 @@ export class FeatureAdder {
   }
 
   async runPostAddTasks(projectPath, feature, context, writer) {
+    // The version stays the project's: it equals the CLI's here (assertSameVersion), and only nutin-update changes it.
     await updateProjectMeta(projectPath, {
-      version: PACKAGE_VERSION,
       packageManager: context.packageManager,
       features: { [feature.key]: true },
     }, writer);
-    // No feature adds dependencies here.
+    // Nothing is installed here: package-json-updater.mjs lists the feature's packages, and the next steps say to install.
   }
 
   printNextSteps(feature, context) {
-    const pm = context.packageManager;
-    if (feature.key === 'docker') {
-      print.info('\nNext steps:');
-      print.gray(`  1. Build the image with "${runScriptCommand(pm, 'docker:build')}", then start it with "${runScriptCommand(pm, 'docker:run')}".`);
-      print.gray(`  2. "${runScriptCommand(pm, 'docker:run', '--help')}" lists their flags (detached run, tags...).`);
-    }
-    if (feature.key === 'markdown') {
-      print.info('\nNext steps:');
-      print.gray('  1. List your Markdown folders in nutin.config.js "markdownSources.sourceFolders": each one is served at /<folder name>. Start from the generated "markdown-content" folder.');
-      print.gray(`  2. Run "${runScriptCommand(pm, 'build')}": it asks to install marked and gray-matter ("${runScriptCommand(pm, 'build', '-y')}" installs them without asking).`);
-      print.gray(`  3. "${runScriptCommand(pm, 'markdown:check')}" checks the Markdown folders without building.`);
-    }
+    const steps = NEXT_STEPS[feature.key]?.(context.packageManager);
+    if (!steps) return;
+    print.info('\nNext steps:');
+    steps.forEach((step, index) => print.gray(`  ${index + 1}. ${step}`));
   }
 }
 

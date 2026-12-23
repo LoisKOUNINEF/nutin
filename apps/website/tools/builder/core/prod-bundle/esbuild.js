@@ -4,6 +4,7 @@ import { errorExit, UserError } from '../../../utils/index.js';
 import { PATHS } from '../app/paths.js';
 import { builderConfig } from '../../builder.config.js';
 import { clientDefine, slimConfigPlugin, DEV_OVERRIDES, classFeatureSupport } from './bundle-options.js';
+import { a11yHostPlugin, a11yHostAdapter } from './a11y-host-plugin.js';
 import { readDataFilesMap } from './data-files.js';
 
 // Prod bundles straight from the copied .ts sources (tsc runs --noEmit there);
@@ -22,7 +23,11 @@ async function build() {
       '.json': 'json',
     },
     define: clientDefine({ ...builderConfig, dataFiles: readDataFilesMap() }),
-    plugins: [slimConfigPlugin({ generateSEO: builderConfig.generateSEO })],
+    plugins: [
+      slimConfigPlugin({ generateSEO: builderConfig.generateSEO }),
+      // a11y-elements on core's sanitizer (core/a11y-host).
+      a11yHostPlugin({ adapter: a11yHostAdapter(ENTRY_FILE) }),
+    ],
     // Code splitting: each dynamic import() becomes a chunk in chunks/, only fetched
     // the first time it runs. The entry still comes out as bundle.js (see add-tags.js).
     splitting: true,

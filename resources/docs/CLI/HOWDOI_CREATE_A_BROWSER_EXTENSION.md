@@ -231,7 +231,7 @@ npm run check:locales              # every locale has every message
 ```
 
 - **The ZIPs are reproducible.** Their entries are sorted, and every file's time comes from `SOURCE_DATE_EPOCH` (set it to the commit's time in CI, e.g. `git log -1 --format=%ct`), or a fixed date. Two builds of the same sources give the same bytes and the same `.sha256`.
-- **Packaging needs the `zip` command.** It's there on macOS and most Linux distributions, but not on Windows (use WSL). Packaging refuses a dev build.
+- **No `zip` or `unzip` command needed** (from 3.4.0): packaging writes the ZIPs in plain Node, and `validate:extension` reads them the same way, on Windows too. Packaging refuses a dev build.
 - **`validate:extension` checks each package:**
   - the manifest's shape for its browser;
   - every file the manifest references;

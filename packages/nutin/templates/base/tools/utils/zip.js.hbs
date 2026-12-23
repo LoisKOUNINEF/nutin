@@ -1,0 +1,135 @@
+// A ZIP archive in plain Node (no `zip` command, so it works on Windows too), reproducible: the same
+// entries and time give the same bytes, so a release's checksum can be checked again.
+import zlib from 'zlib';
+
+const LOCAL_HEADER = 0x04034b50;
+const CENTRAL_HEADER = 0x02014b50;
+const END_OF_CENTRAL_DIRECTORY = 0x06054b50;
+const VERSION_NEEDED = 20;
+// Made by Unix (3), so unzip applies the permissions below.
+const VERSION_MADE_BY = (3 << 8) | VERSION_NEEDED;
+const UTF8_NAMES = 0x0800;
+const STORED = 0;
+const DEFLATED = 8;
+// A regular file, rw-r--r--.
+const FILE_ATTRIBUTES = (0o100644 << 16) >>> 0;
+// Without Zip64: 16-bit entry count, 32-bit sizes and offsets.
+const MAX_ENTRIES = 0xffff;
+const MAX_SIZE = 0xffffffff;
+
+// entries: [{ name, content }], name a relative path with "/" (the folders are implied: no directory
+// entries), content a Buffer. Sorted by name, each one at `mtime` (a Date, written as UTC), deflated
+// unless that doesn't shrink it (then stored), with UTF-8 names, rw-r--r--, and no extra fields.
+// Throws on an invalid or duplicate name, and past what a ZIP without Zip64 holds.
+export function createZip(entries, mtime) {
+  if (entries.length > MAX_ENTRIES) throw new Error(`A ZIP holds at most ${MAX_ENTRIES} entries (got ${entries.length}).`);
+  const sorted = [...entries].sort((a, b) => (a.name < b.name ? -1 : a.name > b.name ? 1 : 0));
+  sorted.forEach(({ name }, index) => {
+    checkName(name);
+    if (index > 0 && sorted[index - 1].name === name) throw new Error(`Duplicate ZIP entry: ${name}`);
+  });
+  const { time, date } = dosDateTime(mtime);
+
+  const locals = [];
+  const centrals = [];
+  let offset = 0;
+  for (const { name, content } of sorted) {
+    checkSize(content.length, name);
+    const nameBytes = Buffer.from(name, 'utf-8');
+    const deflated = zlib.deflateRawSync(content, { level: 9 });
+    const method = deflated.length < content.length ? DEFLATED : STORED;
+    const data = method === DEFLATED ? deflated : content;
+    const crc = zlib.crc32(content);
+
+    const local = Buffer.alloc(30);
+    local.writeUInt32LE(LOCAL_HEADER, 0);
+    local.writeUInt16LE(VERSION_NEEDED, 4);
+    writeCommon(local, 6, { method, time, date, crc, compressed: data.length, size: content.length, nameLength: nameBytes.length });
+
+    const central = Buffer.alloc(46);
+    central.writeUInt32LE(CENTRAL_HEADER, 0);
+    central.writeUInt16LE(VERSION_MADE_BY, 4);
+    central.writeUInt16LE(VERSION_NEEDED, 6);
+    writeCommon(central, 8, { method, time, date, crc, compressed: data.length, size: content.length, nameLength: nameBytes.length });
+    // Comment length, disk number, internal attributes: 0.
+    central.writeUInt32LE(FILE_ATTRIBUTES, 38);
+    central.writeUInt32LE(offset, 42);
+
+    locals.push(local, nameBytes, data);
+    centrals.push(central, nameBytes);
+    offset += local.length + nameBytes.length + data.length;
+    checkSize(offset, name);
+  }
+
+  const centralDirectory = Buffer.concat(centrals);
+  checkSize(offset + centralDirectory.length, 'the central directory');
+  const end = Buffer.alloc(22);
+  end.writeUInt32LE(END_OF_CENTRAL_DIRECTORY, 0);
+  // This disk, and the central directory's: 0.
+  end.writeUInt16LE(sorted.length, 8);
+  end.writeUInt16LE(sorted.length, 10);
+  end.writeUInt32LE(centralDirectory.length, 12);
+  end.writeUInt32LE(offset, 16);
+  // Comment length: 0.
+  return Buffer.concat([...locals, centralDirectory, end]);
+}
+
+// The fields local and central headers share, from the flags on.
+function writeCommon(header, at, { method, time, date, crc, compressed, size, nameLength }) {
+  header.writeUInt16LE(UTF8_NAMES, at);
+  header.writeUInt16LE(method, at + 2);
+  header.writeUInt16LE(time, at + 4);
+  header.writeUInt16LE(date, at + 6);
+  header.writeUInt32LE(crc, at + 8);
+  header.writeUInt32LE(compressed, at + 12);
+  header.writeUInt32LE(size, at + 16);
+  header.writeUInt16LE(nameLength, at + 20);
+  // Extra field length: 0.
+}
+
+// The entry names of a ZIP (a Buffer), as its central directory lists them, folders (ending with "/")
+// included: any ZIP without Zip64, not only createZip()'s (a comment after it is fine). Names are read as
+// UTF-8. Throws when it isn't such a ZIP.
+export function zipEntryNames(zip) {
+  // The end record is the last 22 bytes, plus a comment of up to 65,535.
+  let end = -1;
+  for (let at = zip.length - 22; at >= Math.max(0, zip.length - 22 - 0xffff); at--) {
+    if (zip.readUInt32LE(at) === END_OF_CENTRAL_DIRECTORY && at + 22 + zip.readUInt16LE(at + 20) === zip.length) {
+      end = at;
+      break;
+    }
+  }
+  if (end === -1) throw new Error('Not a ZIP: no end of central directory.');
+  const count = zip.readUInt16LE(end + 10);
+  let at = zip.readUInt32LE(end + 16);
+  const names = [];
+  for (let i = 0; i < count; i++) {
+    if (at + 46 > zip.length || zip.readUInt32LE(at) !== CENTRAL_HEADER) throw new Error('Not a ZIP this can read: its central directory is broken, or it uses Zip64.');
+    const nameLength = zip.readUInt16LE(at + 28);
+    names.push(zip.subarray(at + 46, at + 46 + nameLength).toString('utf-8'));
+    at += 46 + nameLength + zip.readUInt16LE(at + 30) + zip.readUInt16LE(at + 32);
+  }
+  return names;
+}
+
+// MS-DOS date and time, from the UTC fields (2-second resolution, 1980 to 2107).
+export function dosDateTime(mtime) {
+  const year = mtime.getUTCFullYear();
+  if (!(year >= 1980 && year <= 2107)) throw new Error(`A ZIP stores dates from 1980 to 2107 (got ${mtime.toISOString()}).`);
+  return {
+    time: (mtime.getUTCHours() << 11) | (mtime.getUTCMinutes() << 5) | (mtime.getUTCSeconds() >> 1),
+    date: ((year - 1980) << 9) | ((mtime.getUTCMonth() + 1) << 5) | mtime.getUTCDate(),
+  };
+}
+
+// A relative path with "/", that stays inside the archive's folder.
+function checkName(name) {
+  const segments = typeof name === 'string' ? name.split('/') : [];
+  if (!name || name.includes('\\') || segments.some((segment) => segment === '' || segment === '.' || segment === '..')) {
+    throw new Error(`Invalid ZIP entry name: ${JSON.stringify(name)} (a relative path with "/", no "." or ".." segments).`);
+  }
+}
+
+function checkSize(size, what) {
+  if (size > MAX_SIZE) throw new Error(`The ZIP is over 4 GiB at ${what}: a ZIP without Zip64 can't hold it.`);
+}

@@ -5,6 +5,7 @@ import { readFileSync } from 'fs';
 import { spawn } from 'child_process';
 import { print, runScript, errorExit, isDryRun } from '../../utils/index.js';
 import { BUILD_FLAGS, parseDockerFlags, buildCommand, imageName, helpText } from './docker-args.js';
+import { workspaceLockProblem } from './workspace-lock.js';
 
 const USAGE = 'npm run docker:build -- [flags]';
 
@@ -30,8 +31,11 @@ if (dryRun) process.env.NUTIN_DRY_RUN = '1';
 runScript(path.join(process.cwd(), 'tools', 'docker', 'scripts', 'validate-docker.js'), 'Validating Docker configuration...');
 
 // Website: built from the monorepo root, the Dockerfile copies resources/ (the Markdown sources) itself.
-const repoRoot = path.resolve(process.cwd(), '..', '..');
-const args = buildCommand(flags, { image: imageName(projectName), context: repoRoot });
+const context = path.resolve(process.cwd(), '..', '..');
+const lockProblem = workspaceLockProblem(context);
+if (lockProblem) errorExit(lockProblem, 'docker:build');
+
+const args = buildCommand(flags, { image: imageName(projectName), context });
 
 if (dryRun) {
   print.boldSection(`Would run: docker ${args.join(' ')}`);

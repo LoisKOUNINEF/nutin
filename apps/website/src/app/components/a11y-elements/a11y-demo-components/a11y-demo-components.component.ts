@@ -22,6 +22,8 @@ const VALUE_ELEMENTS: ReadonlyArray<readonly [id: string, initial: unknown]> = [
   ['a11y-demo-notifications', true],
 ];
 
+const ORDER_DURATION = 2500;
+
 type DemoValueElement = HTMLElement & Partial<ValueElement<unknown>>;
 type DemoTreeElement = HTMLElement & Partial<Pick<TreeElement, 'onToggle' | 'onActivate' | 'onChange' | 'expandAll' | 'collapseAll'>>;
 type DemoLiveRegionElement = HTMLElement & Partial<Pick<LiveRegionElement, 'announce'>>;
@@ -38,6 +40,7 @@ export class A11yDemoComponentsComponent extends Component {
   private focusableClicks = 0;
   private cardLinkButtonClicks = 0;
   private cartItems = 0;
+  private orderTimer: ReturnType<typeof setTimeout> | null = null;
 
   constructor(mountTarget: HTMLElement) {
     super({templateFn, mountTarget});
@@ -82,8 +85,35 @@ export class A11yDemoComponentsComponent extends Component {
 
   // A portaled menu lives outside this.element, so destroy() wouldn't remove it.
   protected override onBeforeDestroy(): void {
+    if (this.orderTimer) clearTimeout(this.orderTimer);
     this.toolbarSizeMenu()?.remove();
     super.onBeforeDestroy();
+  }
+
+  // The button's states follow the checkbox and the pending order. Through attributes,
+  // which also work before <a11y-button> is upgraded.
+  private syncOrder(): void {
+    const order = this.element.querySelector('#a11y-demo-order');
+    const terms = this.element.querySelector<HTMLInputElement>('#a11y-demo-order-terms');
+    if (!order || !terms) return;
+    const busy = this.orderTimer !== null;
+    order.toggleAttribute('busy', busy);
+    if (terms.checked) order.removeAttribute('disabled-reason');
+    else order.setAttribute('disabled-reason', translate('button-reason'));
+
+    const heard = busy ? 'button-busy' : terms.checked ? 'button-heard-available' : 'button-heard-unavailable';
+    this.setText('#a11y-demo-order-heard', translate(heard));
+    this.setText('#a11y-demo-order-status', ''); // the previous order's
+  }
+
+  // No guard needed: <a11y-button> stops the clicks while it's unavailable or busy.
+  private placeOrder(): void {
+    this.orderTimer = setTimeout(() => {
+      this.orderTimer = null;
+      this.syncOrder();
+      this.setText('#a11y-demo-order-status', translate('button-ordered'));
+    }, ORDER_DURATION);
+    this.syncOrder();
   }
 
   private toolbarSizeMenu(): HTMLElement | null {

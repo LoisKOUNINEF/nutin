@@ -29,6 +29,9 @@ const FULLY_EXCLUDED_PATTERNS = [
 // A brand new file introduced by a newer template version should still be added.
 const ADD_ONLY_PATTERNS = [
   /^src\/styles(\/|$)/,
+  // The project's own description once created: projects rewrite it, and a merge conflict in it would
+  // block the update. AGENTS.md, which documents the tools of this version, keeps updating.
+  /^README\.md$/,
 ];
 
 function toPosixPath(relPath) {

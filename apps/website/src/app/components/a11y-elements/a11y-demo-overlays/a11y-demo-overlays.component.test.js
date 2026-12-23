@@ -41,6 +41,14 @@ describe('A11yDemoOverlaysComponent', () => {
     component.destroy();
   });
 
+  it('describes the emergency dialog by its message', () => {
+    const component = mount();
+    const emergency = document.getElementById('a11y-demo-emergency');
+    const message = emergency.querySelector(`#${emergency.getAttribute('dialog-description')}`);
+    expect(message.textContent).toBe(t('emergency-body'));
+    component.destroy();
+  });
+
   it('toggles the popover from its anchor', () => {
     const component = mount();
     const popover = document.getElementById('a11y-demo-popover');
@@ -124,7 +132,7 @@ describe('A11yDemoOverlaysComponent', () => {
     const banner = document.getElementById('a11y-demo-banner');
     const shown = [];
     let dismissed = 0;
-    banner.show = (message, options) => shown.push([message, options.type]);
+    banner.notify = (message, options) => shown.push([message, options.type]);
     banner.dismissAll = () => { dismissed += 1; };
 
     ['info', 'success', 'error'].forEach((type) => component.element.querySelector(`[data-event="click:showBanner:${type}"]`).click());
@@ -138,7 +146,7 @@ describe('A11yDemoOverlaysComponent', () => {
     const component = mount();
     const shown = [];
     const notified = [];
-    document.getElementById('a11y-demo-banner').show = (message, options) => shown.push([message, options]);
+    document.getElementById('a11y-demo-banner').notify = (message, options) => shown.push([message, options]);
     document.getElementById('a11y-demo-snackbar').notify = (message, options) => notified.push([message, options]);
 
     component.element.querySelector('[data-event="click:showBannerWithAction"]').click();
@@ -196,7 +204,7 @@ describe('A11yDemoOverlaysComponent', () => {
     const notified = [];
     const shown = [];
     document.getElementById('a11y-demo-snackbar').notify = (message, options) => notified.push(options.position);
-    document.getElementById('a11y-demo-banner').show = (message, options) => shown.push(options.position);
+    document.getElementById('a11y-demo-banner').notify = (message, options) => shown.push(options.position);
     const snackbarSelect = component.element.querySelector('select[name="a11y-demo-snackbar-position"]');
     const bannerSelect = component.element.querySelector('select[name="a11y-demo-banner-position"]');
     expect([...snackbarSelect.options].map((option) => option.value))
@@ -221,7 +229,7 @@ describe('A11yDemoOverlaysComponent', () => {
     const notified = [];
     const shown = [];
     document.getElementById('a11y-demo-snackbar').notify = (message, options) => notified.push(options.maxStack);
-    document.getElementById('a11y-demo-banner').show = (message, options) => shown.push(options.maxStack);
+    document.getElementById('a11y-demo-banner').notify = (message, options) => shown.push(options.maxStack);
     const snackbarSelect = component.element.querySelector('select[name="a11y-demo-snackbar-max-stack"]');
     const bannerSelect = component.element.querySelector('select[name="a11y-demo-banner-max-stack"]');
     expect([...snackbarSelect.options].map((option) => option.value)).toEqual(['1', '2', '3', '4', '5']);
@@ -244,7 +252,7 @@ describe('A11yDemoOverlaysComponent', () => {
     const banner = document.getElementById('a11y-demo-banner');
     const notified = [];
     let onClose;
-    banner.show = (message, options) => { onClose = options.onClose; };
+    banner.notify = (message, options) => { onClose = options.onClose; };
     banner.dismissAll = () => onClose?.();
     document.getElementById('a11y-demo-snackbar').notify = (message) => notified.push(message);
 
@@ -289,7 +297,8 @@ describe('A11yDemoOverlaysComponent', () => {
     enabled.click();
     disabled.click();
     document.getElementById('a11y-demo-dropdown').click();
-    expect(calls).toEqual([`${t('menu-selected')} ${enabled.textContent.trim()}`]);
+    // html``: the item's name in bold.
+    expect(calls.map((message) => message.value)).toEqual([`${t('menu-selected')} <strong>${enabled.textContent.trim()}</strong>`]);
     component.destroy();
   });
 

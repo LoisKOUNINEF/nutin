@@ -22,3 +22,4 @@ title: Options and features
 
 - [How do I use the Docker feature?](./OPTIONS_AND_FEATURES/HOWDOI_USE_DOCKER_FEATURE.md)
 - [How do I use the Markdown feature?](./OPTIONS_AND_FEATURES/HOWDOI_USE_MARKDOWN_FEATURE.md)
+- [How do I use the a11y feature?](./OPTIONS_AND_FEATURES/HOWDOI_USE_A11Y_FEATURE.md)

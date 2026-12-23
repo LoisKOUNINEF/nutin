@@ -223,3 +223,7 @@ declare var __NUTIN_PROD__: boolean | undefined;
 // Set by the builder's esbuild `define` for the client bundle only: the Trusted Types policy's name
 // with nutin.config.js "trustedTypes", false otherwise. Undefined in tests, tsc output and the SSR bundle.
 declare var __NUTIN_TRUSTED_TYPES__: string | false | undefined;
+
+// Set by the builder's esbuild `define` (client and SSR bundles): nutin.config.js "a11y.trustLevel".
+// Undefined when that isn't set, and in tests and tsc output: core/a11y-host.ts then uses 'normal'.
+declare var __NUTIN_A11Y_TRUST_LEVEL__: Nutin.TrustLevel | undefined;

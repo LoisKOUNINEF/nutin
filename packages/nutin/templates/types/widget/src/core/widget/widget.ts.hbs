@@ -180,6 +180,8 @@ function defineElement(tag: string, entry: WidgetEntry<Nutin.WidgetAttributes>):
 
   customElements.define(tag, class extends HTMLElement {
     static observedAttributes = [...keyOf.keys()];
+    // For host pages: customElements.get(tag).version, the release of the copy that defined the tag.
+    static version = globalThis.__NUTIN_WIDGET_VERSION__;
     #root: InstanceType<AnyRoot> | null = null;
     #changed = new Set<string>();
     #destroying = false;

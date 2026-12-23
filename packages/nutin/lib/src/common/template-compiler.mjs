@@ -6,6 +6,9 @@ export class TemplateCompiler {
     this.registerHelpers();
   }
 
+  // nutin-update renders an older version's templates with these helpers too (the merge base): a helper
+  // is a contract with every past template. Never change what one returns or remove it, and keep them
+  // pure, free of this CLI's data (a version range here would rewrite what old templates generated).
   registerHelpers() {
     Handlebars.registerHelper('and', function(...args) {
       args.pop();

@@ -26,7 +26,7 @@ describe('addTags', () => {
 
     const result = await addTags(html, filePath);
 
-    expect(result).toBe('<html><head><title>T</title><script src="/widget.js" defer></script></head><body></body></html>');
+    expect(result).toBe('<html><head><title>T</title><script src="widget.js" defer></script></head><body></body></html>');
   });
 
   it('falls back to inserting the script before <title> when there is no </head>', async () => {
@@ -34,13 +34,13 @@ describe('addTags', () => {
 
     const result = await addTags(html, filePath);
 
-    expect(result).toBe('<html><script src="/widget.js" defer></script><title>T</title><body></body></html>');
+    expect(result).toBe('<html><script src="widget.js" defer></script><title>T</title><body></body></html>');
   });
 
   it('inserts widget.js for a widget in one mode, whichever it is', async () => {
     const html = '<html><head></head><body></body></html>';
 
-    expect(await addTags(html, filePath, { modes: ['shadow'] })).toBe('<html><head><script src="/widget.js" defer></script></head><body></body></html>');
+    expect(await addTags(html, filePath, { modes: ['shadow'] })).toBe('<html><head><script src="widget.js" defer></script></head><body></body></html>');
   });
 
   it('inserts a loader that picks widget.shadow.js on ?shadow for a widget in both modes', async () => {
@@ -57,9 +57,13 @@ describe('addTags', () => {
       added.forEach((script) => script.remove());
       return added.map((script) => script.getAttribute('src'));
     };
-    expect(run('')).toEqual(['/widget.js']);
-    expect(run('?shadow')).toEqual(['/widget.shadow.js']);
-    expect(run('?x=1&shadow')).toEqual(['/widget.shadow.js']);
+    expect(run('')).toEqual(['widget.js']);
+    expect(run('?shadow')).toEqual(['widget.shadow.js']);
+    expect(run('?x=1&shadow')).toEqual(['widget.shadow.js']);
+  });
+
+  it('loads the bundles by relative URL, so the page works from any folder', () => {
+    for (const modes of [['light'], ['light', 'shadow']]) expect(widgetScriptTag(modes).includes("'/") || widgetScriptTag(modes).includes('"/')).toBe(false);
   });
 
 {{else}}

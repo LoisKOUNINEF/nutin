@@ -1,0 +1,14 @@
+import { buildTimestamp } from './build-timestamp.js';
+
+describe('build-timestamp', () => {
+  it('buildTimestamp() uses SOURCE_DATE_EPOCH, else 1980-02-01', () => {
+    expect(buildTimestamp('1767225600').toISOString()).toBe('2026-01-01T00:00:00.000Z');
+    expect(buildTimestamp(undefined).toISOString()).toBe('1980-02-01T00:00:00.000Z');
+    expect(buildTimestamp('0').toISOString()).toBe('1980-02-01T00:00:00.000Z');
+    expect(buildTimestamp('not a number').toISOString()).toBe('1980-02-01T00:00:00.000Z');
+  });
+
+  it('buildTimestamp() stops at the last time a ZIP can store', () => {
+    expect(buildTimestamp(String(Date.UTC(2200, 0, 1) / 1000)).toISOString()).toBe('2107-12-31T23:59:58.000Z');
+  });
+});

@@ -1,0 +1,164 @@
+import fs from 'fs';
+import os from 'os';
+import path from 'path';
+import zlib from 'zlib';
+import crypto from 'crypto';
+import { spawnSync } from 'child_process';
+import { createZip, dosDateTime, zipEntryNames } from './zip.js';
+
+// Test-only reader: the central directory, then each local header and its data, inflated and CRC-checked.
+function readZip(zip) {
+  const end = zip.length - 22;
+  if (zip.readUInt32LE(end) !== 0x06054b50) throw new Error('no end of central directory');
+  const count = zip.readUInt16LE(end + 10);
+  let at = zip.readUInt32LE(end + 16);
+  const entries = [];
+  for (let i = 0; i < count; i++) {
+    if (zip.readUInt32LE(at) !== 0x02014b50) throw new Error('bad central header');
+    const nameLength = zip.readUInt16LE(at + 28);
+    const central = {
+      madeBy: zip.readUInt16LE(at + 4),
+      flags: zip.readUInt16LE(at + 8),
+      method: zip.readUInt16LE(at + 10),
+      time: zip.readUInt16LE(at + 12),
+      date: zip.readUInt16LE(at + 14),
+      crc: zip.readUInt32LE(at + 16),
+      compressed: zip.readUInt32LE(at + 20),
+      size: zip.readUInt32LE(at + 24),
+      extraLength: zip.readUInt16LE(at + 30),
+      attributes: zip.readUInt32LE(at + 38),
+      offset: zip.readUInt32LE(at + 42),
+      name: zip.subarray(at + 46, at + 46 + nameLength).toString('utf-8'),
+    };
+    const local = central.offset;
+    if (zip.readUInt32LE(local) !== 0x04034b50) throw new Error('bad local header');
+    const localName = zip.subarray(local + 30, local + 30 + zip.readUInt16LE(local + 26)).toString('utf-8');
+    if (localName !== central.name || zip.readUInt16LE(local + 28) !== 0) throw new Error('local header differs');
+    const start = local + 30 + Buffer.byteLength(localName);
+    const data = zip.subarray(start, start + central.compressed);
+    const content = central.method === 8 ? zlib.inflateRawSync(data) : Buffer.from(data);
+    if (zlib.crc32(content) !== central.crc || content.length !== central.size) throw new Error(`bad CRC or size: ${central.name}`);
+    entries.push({ ...central, content });
+    at += 46 + nameLength;
+  }
+  return entries;
+}
+
+const hasUnzip = spawnSync('unzip', ['-v']).status === 0;
+
+describe('zip', () => {
+  const MTIME = new Date('2026-01-01T00:00:00Z');
+  const TEXT = Buffer.from('const widget = true;\n'.repeat(50));
+  const RANDOM = crypto.randomBytes(2048);
+
+  it('createZip: the same names and bytes back, sorted by name', () => {
+    const entries = readZip(createZip([
+      { name: 'pkg/widget.js', content: TEXT },
+      { name: 'pkg/assets/noise.bin', content: RANDOM },
+      { name: 'pkg/README.md', content: Buffer.from('# Read me\n') },
+    ], MTIME));
+    expect(entries.map(({ name }) => name)).toEqual(['pkg/README.md', 'pkg/assets/noise.bin', 'pkg/widget.js']);
+    expect(entries[1].content.equals(RANDOM)).toBe(true);
+    expect(entries[2].content.equals(TEXT)).toBe(true);
+  });
+
+  it('createZip: deflates what shrinks, stores the rest (incompressible data, an empty file)', () => {
+    const entries = readZip(createZip([
+      { name: 'text.js', content: TEXT },
+      { name: 'noise.bin', content: RANDOM },
+      { name: 'empty.txt', content: Buffer.alloc(0) },
+    ], MTIME));
+    const methods = Object.fromEntries(entries.map(({ name, method }) => [name, method]));
+    expect(methods).toEqual({ 'empty.txt': 0, 'noise.bin': 0, 'text.js': 8 });
+    expect(entries.find(({ name }) => name === 'empty.txt').content.length).toBe(0);
+  });
+
+  it('createZip: UTF-8 names, flagged as such', () => {
+    const [entry] = readZip(createZip([{ name: 'docs/Lizenz – Übersicht.md', content: TEXT }], MTIME));
+    expect(entry.name).toBe('docs/Lizenz – Übersicht.md');
+    expect(entry.flags).toBe(0x0800);
+  });
+
+  it('createZip: made by Unix, rw-r--r--, no extra fields, the time in every entry', () => {
+    const { time, date } = dosDateTime(MTIME);
+    for (const entry of readZip(createZip([{ name: 'a.js', content: TEXT }, { name: 'b/c.js', content: TEXT }], MTIME))) {
+      expect(entry.madeBy >> 8).toBe(3);
+      expect((entry.attributes >>> 16).toString(8)).toBe('100644');
+      expect(entry.extraLength).toBe(0);
+      expect([entry.time, entry.date]).toEqual([time, date]);
+    }
+  });
+
+  it('createZip: the same bytes for the same entries and time, whatever their order', () => {
+    const a = createZip([{ name: 'a.js', content: TEXT }, { name: 'b.bin', content: RANDOM }], MTIME);
+    const b = createZip([{ name: 'b.bin', content: RANDOM }, { name: 'a.js', content: TEXT }], new Date(MTIME));
+    expect(a.equals(b)).toBe(true);
+    const later = createZip([{ name: 'a.js', content: TEXT }, { name: 'b.bin', content: RANDOM }], new Date('2026-06-15T13:45:31Z'));
+    expect(later.equals(a)).toBe(false);
+    expect(later.length).toBe(a.length);
+  });
+
+  it('dosDateTime: from the UTC fields, seconds halved', () => {
+    expect(dosDateTime(new Date('2026-06-15T13:45:31Z'))).toEqual({
+      time: (13 << 11) | (45 << 5) | 15,
+      date: ((2026 - 1980) << 9) | (6 << 5) | 15,
+    });
+    expect(() => dosDateTime(new Date('1979-12-31T23:59:59Z'))).toThrow('from 1980 to 2107');
+    expect(() => dosDateTime(new Date('2108-01-01T00:00:00Z'))).toThrow('from 1980 to 2107');
+  });
+
+  it('createZip: refuses names outside the archive, and duplicates', () => {
+    for (const name of ['', '/abs.js', '../up.js', 'a/../b.js', 'a//b.js', './a.js', 'a\\b.js', 'dir/']) {
+      expect(() => createZip([{ name, content: TEXT }], MTIME)).toThrow('Invalid ZIP entry name');
+    }
+    expect(() => createZip([{ name: 'a.js', content: TEXT }, { name: 'a.js', content: RANDOM }], MTIME)).toThrow('Duplicate ZIP entry: a.js');
+  });
+
+  it('createZip: refuses more entries than a ZIP without Zip64 holds', () => {
+    const entries = Array.from({ length: 65536 }, (_, i) => ({ name: `f${i}`, content: Buffer.alloc(0) }));
+    expect(() => createZip(entries, MTIME)).toThrow('at most 65535 entries');
+  });
+
+  it('zipEntryNames: the names in central directory order, whatever wrote the ZIP', () => {
+    const zip = createZip([{ name: 'b/c.js', content: TEXT }, { name: 'a.js', content: RANDOM }, { name: 'Ü.md', content: Buffer.alloc(0) }], MTIME);
+    expect(zipEntryNames(zip)).toEqual(['a.js', 'b/c.js', 'Ü.md']);
+    // A comment after the end record (zip -z), counted in it.
+    const comment = Buffer.from('a release');
+    const commented = Buffer.concat([zip, comment]);
+    commented.writeUInt16LE(comment.length, zip.length - 2);
+    expect(zipEntryNames(commented)).toEqual(['a.js', 'b/c.js', 'Ü.md']);
+    expect(() => zipEntryNames(Buffer.from('not a zip at all, just some text'))).toThrow('Not a ZIP');
+  });
+
+  (hasUnzip ? it : it.skip)('zipEntryNames reads what the zip command writes, folders included', () => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'nutin-zip-'));
+    try {
+      fs.mkdirSync(path.join(dir, 'src', 'assets'), { recursive: true });
+      fs.writeFileSync(path.join(dir, 'src', 'manifest.json'), '{}');
+      fs.writeFileSync(path.join(dir, 'src', 'assets', 'a.svg'), '<svg/>');
+      const result = spawnSync('zip', ['-q', '-r', '-z', path.join(dir, 'out.zip'), '.'], { cwd: path.join(dir, 'src'), input: 'a comment\n.\n' });
+      if (result.error) return; // No zip command: unzip alone doesn't make one.
+      expect(zipEntryNames(fs.readFileSync(path.join(dir, 'out.zip'))).sort()).toEqual(['assets/', 'assets/a.svg', 'manifest.json']);
+    } finally {
+      fs.rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
+  (hasUnzip ? it : it.skip)('unzip -t accepts it', () => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'nutin-zip-'));
+    try {
+      const file = path.join(dir, 'test.zip');
+      fs.writeFileSync(file, createZip([
+        { name: 'pkg/widget.js', content: TEXT },
+        { name: 'pkg/assets/noise.bin', content: RANDOM },
+        { name: 'pkg/empty.txt', content: Buffer.alloc(0) },
+        { name: 'pkg/Übersicht.md', content: TEXT },
+      ], MTIME));
+      const result = spawnSync('unzip', ['-t', file], { encoding: 'utf-8' });
+      expect(result.status).toBe(0);
+      expect(result.stdout).toContain('No errors detected');
+    } finally {
+      fs.rmSync(dir, { recursive: true, force: true });
+    }
+  });
+});

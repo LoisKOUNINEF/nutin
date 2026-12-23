@@ -5,16 +5,73 @@ import { errorExit } from './error-exit.js';
 import { runCommand } from './run-command.js';
 import { promptBoolean } from './prompt-boolean.js';
 
-export function isInstalled(depName) {
-  return fs.existsSync(path.join(process.cwd(), 'node_modules', depName, 'package.json'));
+const LOCK_FILES = [
+  ['pnpm-lock.yaml', 'pnpm'],
+  ['yarn.lock', 'yarn'],
+  ['bun.lock', 'bun'],
+  ['bun.lockb', 'bun'],
+  ['package-lock.json', 'npm'],
+];
+
+function readPackageJson(dir) {
+  try {
+    return JSON.parse(fs.readFileSync(path.join(dir, 'package.json'), 'utf-8'));
+  } catch {
+    return null;
+  }
 }
 
-export function detectPackageManager() {
-  const has = (file) => fs.existsSync(path.join(process.cwd(), file));
-  if (has('pnpm-lock.yaml')) return 'pnpm';
-  if (has('yarn.lock')) return 'yarn';
-  if (has('bun.lock') || has('bun.lockb')) return 'bun';
-  return 'npm';
+/**
+ * The folder a package is loaded from, looked up the way import() does: the project's node_modules,
+ * then each parent folder's (where a workspace hoists it). null if it isn't found.
+ * Files only, never Node's resolver: a failed resolve is remembered for the rest of the process,
+ * and the build's import() after installing the package would then not find it.
+ */
+export function packageDir(depName, root = process.cwd()) {
+  for (let dir = path.resolve(root); ; dir = path.dirname(dir)) {
+    const candidate = path.join(dir, 'node_modules', depName);
+    if (fs.existsSync(path.join(candidate, 'package.json'))) return candidate;
+    if (path.dirname(dir) === dir) return null;
+  }
+}
+
+// The package.json fields a project's own install always installs (peerDependencies aren't, everywhere).
+const INSTALLED_FIELDS = ['dependencies', 'devDependencies', 'optionalDependencies'];
+
+/**
+ * Installed: listed in the project's package.json (INSTALLED_FIELDS, whatever its version range) and
+ * found where Node looks (see packageDir). A copy that's only in some parent folder's node_modules
+ * doesn't count: the project's own install (Docker, CI) wouldn't have it.
+ */
+export function isInstalled(depName, root = process.cwd()) {
+  const pkg = readPackageJson(root);
+  const listed = INSTALLED_FIELDS.some((field) => pkg?.[field]?.[depName] !== undefined);
+  return listed && packageDir(depName, root) !== null;
+}
+
+// The package manager whose lock file is in dir, or null.
+export function lockFileManager(dir) {
+  return LOCK_FILES.find(([file]) => fs.existsSync(path.join(dir, file)))?.[1] ?? null;
+}
+
+/**
+ * The nearest folder above the project that is a workspace root (package.json "workspaces",
+ * or pnpm-workspace.yaml), or null. Its lock file is the project's.
+ */
+export function findWorkspaceRoot(root = process.cwd()) {
+  for (let dir = path.dirname(path.resolve(root)); ; dir = path.dirname(dir)) {
+    if (fs.existsSync(path.join(dir, 'pnpm-workspace.yaml')) || readPackageJson(dir)?.workspaces) return dir;
+    if (path.dirname(dir) === dir) return null;
+  }
+}
+
+// From the project's lock file, else its workspace root's; npm by default.
+// Lock files in other parent folders are ignored.
+export function detectPackageManager(root = process.cwd()) {
+  const own = lockFileManager(root);
+  if (own) return own;
+  const workspaceRoot = findWorkspaceRoot(root);
+  return (workspaceRoot && lockFileManager(workspaceRoot)) ?? 'npm';
 }
 
 export function getDevInstallArgs(packageManager, deps) {

@@ -1,0 +1,139 @@
+// package:widget's release archive: dist/src, as checkRelease() passed it, with nutin.config.js
+// "widget.package.files" and a manifest.json, under one <name>-<version>/ folder, as a reproducible ZIP.
+import fs from 'fs';
+import path from 'path';
+import crypto from 'crypto';
+import { UserError } from '../utils/index.js';
+import { createZip } from '../utils/zip.js';
+import { resolveWidgetConfig } from '../builder/core/widget/widget-config.js';
+import { widgetIdentity, versionComment } from '../builder/core/widget/widget-identity.js';
+import { checkRelease, overBudgetError } from './release-check.js';
+import { embedSnippet, sriHash } from './embed-snippet.js';
+
+// In a Markdown file listed in "widget.package.files": the line everything from which stays out of the zip.
+export const PACKAGE_END_MARKER = '<!-- package:end -->';
+// OS files that never ship. The .gz/.br copies are left out by checkRelease(), source maps refused.
+const NOT_PACKAGED = /(^|\/)(\.DS_Store|Thumbs\.db)$/;
+// Generated: nothing else in the zip may take its name.
+const MANIFEST = 'manifest.json';
+
+// A Markdown file without the lines from PACKAGE_END_MARKER on (the first one counts; CRLF too).
+// Without the marker, all of it.
+export function cutAtMarker(text) {
+  const lines = text.split('\n');
+  const end = lines.findIndex((line) => line.trim() === PACKAGE_END_MARKER);
+  if (end === -1) return text;
+  const eol = text.includes('\r\n') ? '\r\n' : '\n';
+  return lines.slice(0, end).join('\n').replace(/\s*$/, eol);
+}
+
+// The archive, from the project at `root`:
+// - widget: nutin.config.js "widget", as written (checked by checkRelease());
+// - pkg: package.json, for the name and version;
+// - tags: the widget's tags (readWidgetTags()), for the manifest and the snippets;
+// - trustedTypesPolicies: the policy names host pages list in their CSP (none without Trusted Types);
+// - mtime: the entries' time (buildTimestamp()).
+// Throws a UserError when the build can't be released (see checkRelease()), is over budget or from
+// another name or version, or a file clashes with another or is missing. Returns { baseName, zip,
+// entries (the names in the zip, sorted), manifest, unmarked (the listed Markdown files without
+// PACKAGE_END_MARKER, shipped whole) }.
+export function createWidgetArchive({ root, widget, pkg, tags, trustedTypesPolicies = [], mtime }) {
+  const release = checkRelease({ root, widget });
+  if (release.over.length) throw overBudgetError(release.over);
+  const identity = widgetIdentity(pkg);
+  checkBundleVersions(release.bundles, identity);
+  const { files, unmarked } = collectFiles(root, release.files, resolveWidgetConfig(widget).package.files);
+  const manifest = buildManifest({ identity, tags, trustedTypesPolicies, bundles: release.bundles, files });
+  files.set(MANIFEST, Buffer.from(`${JSON.stringify(manifest, null, 2)}\n`));
+
+  const entries = [...files].map(([file, content]) => ({ name: `${identity.baseName}/${file}`, content }));
+  return { baseName: identity.baseName, zip: createZip(entries, mtime), entries: entries.map(({ name }) => name).sort(), manifest, unmarked };
+}
+
+// The build writes package.json's name and version on each bundle's first line. Another one there: dist/
+// is from before a change of either, and the archive would announce a version its bundles don't have.
+function checkBundleVersions(bundles, identity) {
+  const expected = versionComment(identity);
+  const stale = bundles.find(({ content }) => content.toString('utf-8').split('\n', 1)[0] !== expected);
+  if (stale) {
+    throw new UserError(`dist/src/${stale.file} doesn't start with "${expected}" (package.json's name and version): run "{{packageManager}} run build:prod" again.`);
+  }
+}
+
+// manifest.json: the name and version (widgetIdentity()), the tags, the Trusted Types policies when
+// there are any, each bundle (checkRelease()'s) with its sizes, integrity hash and snippet, and the
+// sha256 of every other file (`files`: path → content, as shipped).
+export function buildManifest({ identity, tags, trustedTypesPolicies = [], bundles, files }) {
+  const bundleFiles = new Set(bundles.map(({ file }) => file));
+  return {
+    name: identity.name,
+    version: identity.version,
+    tags,
+    ...(trustedTypesPolicies.length ? { trustedTypesPolicies } : {}),
+    bundles: bundles.map(({ file, mode, content, sizes }) => ({
+      file,
+      mode,
+      bytes: sizes.min,
+      gzip: sizes.gzip,
+      brotli: sizes.brotli,
+      integrity: sriHash(content),
+      // Relative: next to the page that copies it. A host serving it elsewhere changes the URL; the
+      // integrity hash covers the file, not its URL.
+      snippet: embedSnippet(file, tags, content, { sri: true }),
+    })),
+    files: [...files.keys()]
+      .filter((file) => !bundleFiles.has(file))
+      .sort()
+      .map((file) => ({ path: file, sha256: crypto.createHash('sha256').update(files.get(file)).digest('hex') })),
+  };
+}
+
+// What the zip holds besides the manifest, path → content: dist/src's files (`distFiles`, from
+// checkRelease()) but OS files, then "widget.package.files" from the project's root. `unmarked`: the
+// listed Markdown files without PACKAGE_END_MARKER.
+function collectFiles(root, distFiles, packageFiles) {
+  const dist = path.join(root, 'dist', 'src');
+  const files = new Map();
+  for (const file of distFiles) {
+    if (NOT_PACKAGED.test(file)) continue;
+    if (clashes(file, [MANIFEST])) {
+      throw new UserError(`dist/src has "${file}", where package:widget writes its ${MANIFEST}: rename it in public/ (or src/).`);
+    }
+    files.set(file, fs.readFileSync(path.join(dist, file)));
+  }
+  const unmarked = [];
+  for (const file of packageFiles) {
+    if (clashes(file, [...files.keys(), MANIFEST])) {
+      throw new UserError(`nutin.config.js "widget.package.files" has "${file}", which clashes with a file dist/src or the manifest puts in the zip (the same name, but for case, or a folder of it): rename or move it.`);
+    }
+    const { content, whole } = readPackageFile(root, file);
+    if (whole) unmarked.push(file);
+    files.set(file, content);
+  }
+  return { files, unmarked };
+}
+
+// Whether `file` can't go next to `names` in the zip: the same name, but for case (one would
+// overwrite the other on macOS or Windows), or a file where the other has a folder.
+function clashes(file, names) {
+  const lower = file.toLowerCase();
+  return names.some((name) => {
+    const other = name.toLowerCase();
+    return other === lower || other.startsWith(`${lower}/`) || lower.startsWith(`${other}/`);
+  });
+}
+
+// One "widget.package.files" file, from the project's root, { content, whole }: a Markdown file cut at
+// PACKAGE_END_MARKER, `whole` when it has none.
+function readPackageFile(root, file) {
+  const filePath = path.join(root, file);
+  const stat = fs.statSync(filePath, { throwIfNoEntry: false });
+  if (!stat?.isFile()) {
+    throw new UserError(`nutin.config.js "widget.package.files" has "${file}", which ${stat ? 'isn\'t a file' : 'doesn\'t exist'} in the project's root.`);
+  }
+  const content = fs.readFileSync(filePath);
+  if (!/\.md$/i.test(file)) return { content, whole: false };
+  const text = content.toString('utf-8');
+  const cut = cutAtMarker(text);
+  return { content: Buffer.from(cut), whole: cut === text };
+}

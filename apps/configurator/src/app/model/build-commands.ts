@@ -1,4 +1,4 @@
-import { NEXT_STEPS, OPT_IN_PACKAGES } from './cli-options.js';
+import { FEATURE_INSTALLS, installCommand, NEXT_STEPS, OPT_IN_PACKAGES } from './cli-options.js';
 import { activeFeatures, compatibleFeatures, hasProblems, problemsOf } from './configurator-state.js';
 import type { ConfiguratorState } from './configurator-state.js';
 import { buildConfigSnippet } from './config-snippet.js';
@@ -16,16 +16,21 @@ export function createCommand(state: ConfiguratorState): string {
 }
 
 // `nutin add` lines. One feature per call, or `all` when every feature the type takes is picked.
-// A fresh project's files are uncommitted, which `nutin add` refuses: the commit comes first,
-// and keeps its undo command working.
+// `nutin add` refuses uncommitted changes: a fresh project's files are committed first, and each added
+// feature before the next one (which also keeps each add's undo command working).
+// Then one install, when an added feature listed packages in package.json (markdown, a11y).
 function featureCommands(state: ConfiguratorState): string[] {
   const picked = activeFeatures(state);
   if (picked.length === 0) return [];
   const available = compatibleFeatures(state.type);
   const adds = picked.length === available.length && available.length > 1
     ? [`${CLI} add all`]
-    : picked.map((feature) => `${CLI} add ${feature}`);
-  return ['git add -A && git commit -m "Initial commit"', ...adds];
+    : picked.flatMap((feature, index) => [
+      ...(index > 0 ? [`git add -A && git commit -m "Add ${picked[index - 1]}"`] : []),
+      `${CLI} add ${feature}`,
+    ]);
+  const install = picked.some((feature) => FEATURE_INSTALLS.includes(feature)) ? [installCommand(state.packageManager)] : [];
+  return ['git add -A && git commit -m "Initial commit"', ...adds, ...install];
 }
 
 // "a", "a and b", "a, b and c".
@@ -38,14 +43,10 @@ function argsSeparator(state: ConfiguratorState): string {
   return state.packageManager === 'npm' ? ' --' : '';
 }
 
-// Markdown and Tailwind need packages the project doesn't install at creation: the first build asks for them.
+// Tailwind needs packages the project doesn't install at creation: the first build asks for them.
 function installNote(state: ConfiguratorState): string[] {
-  const packages = [
-    ...(activeFeatures(state).includes('markdown') ? OPT_IN_PACKAGES.markdown : []),
-    ...(state.tailwind ? OPT_IN_PACKAGES.tailwind : []),
-  ];
-  if (packages.length === 0) return [];
-  return [`# The first build asks to install ${listOf(packages)}:\n# answer yes, or run "${state.packageManager} run build${argsSeparator(state)} -y".`];
+  if (!state.tailwind) return [];
+  return [`# The first build asks to install ${listOf(OPT_IN_PACKAGES.tailwind)}:\n# answer yes, or run "${state.packageManager} run build${argsSeparator(state)} -y".`];
 }
 
 // The type's next steps: commands as they are, explanations as shell comments.
