@@ -62,6 +62,25 @@ Shared scripts and stacks only exist while one of the repo's apps needs them; re
 | `scripts/db-backup/*.sh` | has a database (`DB=postgres`) |
 | `stacks/stack.yml` | is frontend |
 
+## Tests workflow (pull requests)
+
+`tests.yml` runs on every pull request, whatever its target branch. A newer push replaces the run in progress. It has three jobs:
+
+* `Detect changed workspaces`: lists the workspaces the pull request can affect (`get-changed-workspaces.sh`).
+* `Test <workspace>`: one job per listed workspace (`npm run testin-nutin -w <workspace>`), none if the list is empty. A failing suite doesn't stop the others.
+* `Tests result`: always runs, and fails if the detection or a suite failed. **It's the only check to require in branch protection**: a required `Test <workspace>` check would stay pending, and block the merge, when its suite isn't needed.
+
+| Changed files | Suites run |
+|---|---|
+| `packages/nutin/` | `@nutin/cli`, `nutin-configurator` (its `cli-options.test.js` compares its options with the CLI's) |
+| `apps/website/`, `resources/` (source of its markdown pages) | `website` |
+| `apps/tutorial/` | `tutorial` |
+| `apps/configurator/` | `nutin-configurator` |
+| root `package.json` / `package-lock.json`, `tests.yml`, `get-changed-workspaces.sh` | all |
+| anything else | none |
+
+When adding a workspace, or when one starts reading files from another folder, update `get-changed-workspaces.sh` and this table.
+
 ## Staging workflow (`staging` branch): 
 
 * **Staging STACK_NAME must be named "staging".** 
@@ -178,4 +197,5 @@ Restores `BACKUP_FILE` (default: the stack's most recent backup) into the stack'
 - `add-tag.sh` — sets the new tag on the built image(s) in the stack file; other images keep `image-placeholder`.
 - `build-and-publish.sh` — builds (context = repo root) and publishes the Docker image to ghcr.io: from `DOCKERFILE` (frontend) or one image per `COMPONENTS` entry (`name:dockerfile`, backend/fullstack).
 - `get-changed-components.sh` *(fullstack staging)* — fullstack staging builds: keeps the components whose directory changed since `origin/main`, all of them when a shared path (`SHARED_PATHS`) changed, nothing matched (first deployment, workflow-only change) or there's no `origin/main`. Unchanged images reuse their previous tag (`replace-placeholders.sh`).
+- `get-changed-workspaces.sh` *(`tests.yml`)* — lists the npm workspaces to test, from the files changed between the pull request's merge commit and its target branch (see "Tests workflow").
 - `recreate-staging.sh` *(staging pipeline)* — the script backing the `recreate-staging.yml` workflow described above (fast-forward, same-content reset with `--force-with-lease`, or refusal).
